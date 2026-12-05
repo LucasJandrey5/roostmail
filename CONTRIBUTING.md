@@ -64,6 +64,10 @@ Read [testing](docs/engineering/testing.md) for prerequisites, test isolation, a
 
 For documentation-only changes, verify links, referenced paths, and commands against their implementation. Application builds are unnecessary unless the change affects the application.
 
+## Commit completed work
+
+Create a focused commit for each completed feature created or changed, including its tests and required documentation. Commit completed fixes, refactors, configuration and documentation tasks too. When a task includes several independent features, commit each one as it is completed. Check the staged diff and use a clear English commit message. The [assistant task-commit rules](docs/engineering/assistant-context.md#task-commits) also cover scope, verification and completion reporting.
+
 ## Open a pull request
 
 Describe the problem, the resulting behavior, and how you verified it. Link the issue if there is one. Include screenshots for visible interface changes, relevant documentation updates, and any checks you could not run.

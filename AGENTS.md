@@ -23,6 +23,11 @@ Read [documentation conventions](docs/engineering/documentation-conventions.md) 
 3. Before finishing every task, compare the final changes and findings with the documentation. Reconcile all documentation impacts, verify affected links and actual code locations, and record verification evidence and anything that remains unverified. Follow the discrepancy rule below when documentation and implementation disagree.
 4. Do not mark a task complete while required documentation updates are missing. In the final response, identify the documentation checked or updated and summarize verification. If no documentation update was needed, explain why the existing notes remain accurate.
 
+## Required commit workflow
+
+- Create a focused Git commit for every completed feature created or changed. Commit completed fixes, refactors, configuration and documentation tasks as well. When a task covers several independent features, commit each one as it is completed.
+- Include the feature's related documentation and verification changes in the same commit. Follow the [task commit rules](docs/engineering/assistant-context.md#task-commits) before finishing; routine commits do not require another permission request.
+
 ## Working agreements
 
 - Write code, documentation, comments, translation keys, and source copy in English. Interface text uses the English and Brazilian Portuguese catalogs; English is the default. See [internationalization](docs/architecture/internationalization.md).

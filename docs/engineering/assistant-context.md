@@ -33,6 +33,16 @@ Every task follows the required documentation workflow in [shared instructions](
 
 For a ChatGPT conversation or another tool without repository access, attach the shared instructions and relevant notes, or provide them through that tool's supported context mechanism. Do not assume every chat product discovers files on disk.
 
+## Task commits
+
+On 2026-12-05 the owner required a Git commit for each completed feature created or changed. This also covers completed fixes, refactors, configuration changes and documentation tasks. Finish and commit each independent feature before moving to the next one in a larger task. Keep the implementation, its tests and required documentation together in that commit.
+
+Before committing, run the checks appropriate to the change, reconcile documentation, and inspect the staged diff for scope, credentials and local artifacts. Stage only files or hunks belonging to the completed change; preserve unrelated work. Use a clear English commit message describing the result. Routine local commits are already authorized by this policy.
+
+Do not report a change task as complete until its commit succeeds. If Git or a required check blocks completion, report the failure and what remains. Read-only questions and investigations with no file changes do not need empty commits. Include the commit hash and verification outcome in the final response.
+
+This policy requires local commits. Push when the user requests it or has already authorized it for the current task; publishing a release or deploying remains a separate action.
+
 ## Maintenance
 
 Keep general working instructions in `AGENTS.md`, and keep tool-specific loading syntax in its adapter file. Do not duplicate architecture or feature definitions there. When adding another assistant, add a small adapter only if its actual loading convention requires one.
@@ -40,6 +50,8 @@ Keep general working instructions in `AGENTS.md`, and keep tool-specific loading
 ## Implementation status and locations
 
 The three entry files exist at the repository root and point to the documentation home. Their paths and links are checked locally. They have not been exercised in separate Claude Code or Gemini CLI sessions.
+
+The task-commit policy is recorded in `AGENTS.md` and the contributor workflow. On 2026-12-05 the affected relative links and whitespace were checked. This changes working instructions only; no application tests or separate assistant sessions were run for this policy update.
 
 ## Sources
 
