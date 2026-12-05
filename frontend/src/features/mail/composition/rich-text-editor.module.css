@@ -1,0 +1,164 @@
+.editor {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.toolbar button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.toolbar button:hover,
+.toolbar button[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+.toolbar button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--text);
+}
+.toolbar button[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+.toolbar button:focus-visible,
+.content :global(.tiptap):focus-visible,
+.dialog input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.content :global(.tiptap) {
+  min-height: 240px;
+  max-height: 55dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  caret-color: var(--text);
+}
+.content :global(p) {
+  margin: 0 0 0.7em;
+}
+.content :global(ul),
+.content :global(ol) {
+  padding-inline-start: 1.5em;
+  list-style-position: outside;
+}
+.content :global(ul) {
+  list-style-type: disc;
+}
+.content :global(ol) {
+  list-style-type: decimal;
+}
+.content :global(a) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help {
+  padding: var(--space-2) var(--space-4);
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 32px));
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+.dialog form {
+  display: grid;
+  gap: var(--space-3);
+}
+.dialog h2 {
+  font-size: 18px;
+}
+.dialog p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.dialog input {
+  width: 100%;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+@media (pointer: coarse) {
+  .toolbar button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.editor[data-composer-editor] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 260px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.editor[data-composer-editor] .toolbar {
+  order: 2;
+  flex: none;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+.editor[data-composer-editor] .content {
+  display: flex;
+  flex: 1;
+}
+.editor[data-composer-editor] .content :global(.tiptap) {
+  flex: 1;
+  min-width: 0;
+  min-height: 180px;
+  max-height: none;
+  padding: var(--space-3) 2px;
+}
+.editor[data-composer-editor] .help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+}
+.limitError {
+  padding: var(--space-2);
+  font-size: 13px;
+  color: var(--text);
+}

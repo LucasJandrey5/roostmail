@@ -1,0 +1,26 @@
+---
+title: Platform Index
+type: index
+status: active
+tags: [platform]
+---
+
+# Platform Index
+
+- [Authentication](authentication.md), [TOTP](totp.md) and [sign-in notifications](sign-in-notifications.md)
+- [Provider credential operations](provider-credentials.md)
+- [Connection and mail foundation](../architecture/provider-connections.md)
+- [Mail synchronization](mail-synchronization.md): independent Hostinger history/receiving with verified official event/latency limits
+- [Hostinger mail integration](hostinger-integration.md): implemented automatic lifecycle, official API evidence, synthetic verification and remaining live validation
+- [Hostinger latency and history performance](hostinger-performance.md): historical bottlenecks, synthetic/live comparisons, implemented optimizations and remaining delivery checks
+- [Resend integration](resend.md): retained notice sender; full mail integration pending
+- [Background jobs](background-jobs.md): running local indexing and sign-in outbox
+- [PostgreSQL](postgresql.md), [Redis](redis.md), [service health](service-health.md) and [private attachment storage/downloads](attachment-storage.md)
+
+## Superseded history
+
+- [Resend domain/provisioning administration](resend-domains.md)
+- [One-time message history import](history-import.md)
+- [Hostinger lookup](hostinger-discovery.md), [Hostinger-to-Resend migration](hostinger-migration.md) and [connected-workspace analysis](hostinger-connected-workspace.md)
+
+Return to [Documentation Home](../index.md).

@@ -1,0 +1,56 @@
+.control,
+.indicator {
+  --favorite-color: light-dark(#ffbf00, #ffd43b);
+}
+.control {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mail-favorite-control-width, 44px);
+  height: 44px;
+  padding: 0;
+  color: var(--mail-row-control-color, var(--muted));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+.button[aria-pressed="true"] {
+  color: var(--favorite-color);
+}
+.button:hover {
+  background: var(--mail-favorite-hover-surface, var(--surface-subtle));
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.error {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  width: min(240px, 65vw);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mail-favorite-control-width, 44px);
+  height: 44px;
+  flex: 0 0 auto;
+  color: var(--favorite-color);
+}

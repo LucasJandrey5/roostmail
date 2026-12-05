@@ -1,0 +1,773 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T23:11:54.172126+00:00",
+  "title": "Design System: RoostMail Monochrome Reference",
+  "extensions": {
+    "scope": {
+      "status": "implemented-reference",
+      "source": "../visual-identity.html",
+      "documentation": "../../docs/product/visual-identity.md",
+      "productionIntegration": true,
+      "integrationScope": "Monochrome visual language in the Next.js setup, authentication/account administration, and authenticated inbox screens; approved logo in application headers, status, and browser identity; standalone email actions remain prototype-only."
+    },
+    "colorMeta": {
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "Light Canvas",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "pale-gray": {
+        "role": "neutral",
+        "displayName": "Pale Gray",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "light-line": {
+        "role": "neutral",
+        "displayName": "Light Line",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "pale-ink": {
+        "role": "neutral",
+        "displayName": "Pale Ink",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "light-muted": {
+        "role": "neutral",
+        "displayName": "Light Muted",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "light-control": {
+        "role": "neutral",
+        "displayName": "Light Control",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-control": {
+        "role": "neutral",
+        "displayName": "Dark Control",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "mid-gray": {
+        "role": "neutral",
+        "displayName": "Mid Gray",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "charcoal-hover": {
+        "role": "neutral",
+        "displayName": "Charcoal Hover",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Line",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-selection": {
+        "role": "neutral",
+        "displayName": "Dark Selection",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-subtle": {
+        "role": "neutral",
+        "displayName": "Dark Subtle",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "charcoal": {
+        "role": "primary",
+        "displayName": "Charcoal",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Dark Canvas",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      },
+      "brand-black": {
+        "role": "neutral",
+        "displayName": "Brand Black",
+        "purpose": "Approved positive logo export and preview artwork; interface text and action roles retain their existing assignments.",
+        "tonalRamp": [
+          "#171717",
+          "#202020",
+          "#363636",
+          "#686868",
+          "#949494",
+          "#cccccc",
+          "#ededed",
+          "#f7f7f7"
+        ]
+      }
+    },
+    "themeRoles": {
+      "light": {
+        "canvas": "{colors.light-canvas}",
+        "surface": "{colors.white}",
+        "surface-subtle": "{colors.pale-gray}",
+        "text": "{colors.charcoal}",
+        "muted": "{colors.mid-gray}",
+        "border": "{colors.light-line}",
+        "control-border": "{colors.light-control}",
+        "accent": "{colors.charcoal}",
+        "accent-hover": "{colors.charcoal-hover}",
+        "accent-soft": "{colors.pale-gray}",
+        "accent-text": "{colors.charcoal}",
+        "success": "{colors.dark-line}",
+        "success-soft": "{colors.pale-gray}",
+        "warning": "{colors.dark-line}",
+        "warning-soft": "{colors.pale-gray}",
+        "danger": "{colors.charcoal}",
+        "danger-soft": "{colors.light-line}",
+        "info": "{colors.dark-line}",
+        "info-soft": "{colors.pale-gray}",
+        "on-accent": "{colors.white}",
+        "focus": "{colors.mid-gray}"
+      },
+      "dark": {
+        "canvas": "{colors.dark-canvas}",
+        "surface": "{colors.dark-surface}",
+        "surface-subtle": "{colors.dark-subtle}",
+        "text": "{colors.pale-gray}",
+        "muted": "{colors.light-muted}",
+        "border": "{colors.dark-line}",
+        "control-border": "{colors.dark-control}",
+        "accent": "{colors.pale-gray}",
+        "accent-hover": "{colors.pale-ink}",
+        "accent-soft": "{colors.dark-selection}",
+        "accent-text": "{colors.pale-gray}",
+        "success": "{colors.pale-ink}",
+        "success-soft": "{colors.dark-subtle}",
+        "warning": "{colors.pale-ink}",
+        "warning-soft": "{colors.dark-subtle}",
+        "danger": "{colors.pale-gray}",
+        "danger-soft": "{colors.dark-line}",
+        "info": "{colors.pale-ink}",
+        "info-soft": "{colors.dark-subtle}",
+        "on-accent": "{colors.charcoal}",
+        "focus": "{colors.light-muted}"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Component-reference introduction and display sample."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Reference headline sample; email subject uses 1.35 line-height."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Reference section headings and title sample."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Readable email content, bounded to 70ch."
+      },
+      "interface": {
+        "displayName": "Interface",
+        "purpose": "Default interface copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation and action sample; actual buttons use weight 550."
+      },
+      "supporting": {
+        "displayName": "Supporting",
+        "purpose": "Supporting details and badges."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-light",
+        "value": "0 12px 40px rgb(0 0 0 / 12%)",
+        "purpose": "Composer and toast in light mode."
+      },
+      {
+        "name": "floating-dark",
+        "value": "0 12px 40px rgb(0 0 0 / 28%)",
+        "purpose": "Composer and toast in dark mode."
+      },
+      {
+        "name": "theme-selected",
+        "value": "0 1px 3px rgb(0 0 0 / 7%)",
+        "purpose": "Selected theme segment."
+      }
+    ],
+    "overlays": {
+      "light": "rgb(0 0 0 / 38%)",
+      "dark": "rgb(0 0 0 / 58%)"
+    },
+    "focus": {
+      "width": "2px",
+      "colorRole": "focus",
+      "controlOffset": "2px",
+      "buttonOffset": "3px"
+    },
+    "motion": [
+      {
+        "name": "state-duration",
+        "value": "160ms",
+        "purpose": "Color, border, switch, and toast state transitions."
+      },
+      {
+        "name": "translate-ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Switch movement and toast translation; color transitions use CSS ease."
+      },
+      {
+        "name": "skeleton",
+        "value": "1.8s ease-in-out infinite alternate",
+        "purpose": "Loading specimen opacity breathes to .4."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; transition: none; scroll-behavior: auto",
+        "purpose": "Applies when prefers-reduced-motion is reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "760px",
+        "purpose": "max-width; stacked mail rows and navigation drawer."
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1050px",
+        "purpose": "max-width with min-width 761px; 60px / 170px columns."
+      },
+      {
+        "name": "medium-desktop",
+        "value": "1230px",
+        "purpose": "max-width with min-width 761px; 64px / 180px columns."
+      },
+      {
+        "name": "wide-desktop",
+        "value": "1600px",
+        "purpose": "min-width; 68px / 216px columns."
+      }
+    ],
+    "accentPresets": {
+      "scope": "Standalone HTML reference; application still uses the neutral baseline.",
+      "default": "neutral",
+      "storageKey": "roostmail-visual-accent",
+      "presets": [
+        {
+          "id": "neutral",
+          "name": "Neutral",
+          "light": {
+            "accent": "#202020",
+            "accent-hover": "#3c3c3c",
+            "accent-soft": "#ededed",
+            "accent-text": "#202020",
+            "on-accent": "#ffffff",
+            "focus": "#686868"
+          },
+          "dark": {
+            "accent": "#ededed",
+            "accent-hover": "#cccccc",
+            "accent-soft": "#303030",
+            "accent-text": "#ededed",
+            "on-accent": "#202020",
+            "focus": "#aaaaaa"
+          }
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "light": {
+            "accent": "#2563eb",
+            "accent-hover": "#1d4ed8",
+            "accent-soft": "#eff6ff",
+            "accent-text": "#1e40af",
+            "on-accent": "#ffffff",
+            "focus": "#2563eb"
+          },
+          "dark": {
+            "accent": "#8ab4ff",
+            "accent-hover": "#a8c7ff",
+            "accent-soft": "#1e2c45",
+            "accent-text": "#bfd6ff",
+            "on-accent": "#101a2e",
+            "focus": "#8ab4ff"
+          }
+        },
+        {
+          "id": "violet",
+          "name": "Violet",
+          "light": {
+            "accent": "#7c3aed",
+            "accent-hover": "#6d28d9",
+            "accent-soft": "#f5f3ff",
+            "accent-text": "#6d28d9",
+            "on-accent": "#ffffff",
+            "focus": "#7c3aed"
+          },
+          "dark": {
+            "accent": "#bca4ff",
+            "accent-hover": "#d0bfff",
+            "accent-soft": "#312541",
+            "accent-text": "#e0d3ff",
+            "on-accent": "#211332",
+            "focus": "#bca4ff"
+          }
+        },
+        {
+          "id": "green",
+          "name": "Green",
+          "light": {
+            "accent": "#15803d",
+            "accent-hover": "#166534",
+            "accent-soft": "#f0fdf4",
+            "accent-text": "#166534",
+            "on-accent": "#ffffff",
+            "focus": "#15803d"
+          },
+          "dark": {
+            "accent": "#86ce9d",
+            "accent-hover": "#a8dfb9",
+            "accent-soft": "#203a2a",
+            "accent-text": "#b9e5c5",
+            "on-accent": "#102719",
+            "focus": "#86ce9d"
+          }
+        },
+        {
+          "id": "amber",
+          "name": "Amber",
+          "light": {
+            "accent": "#a16207",
+            "accent-hover": "#854d0e",
+            "accent-soft": "#fffbeb",
+            "accent-text": "#854d0e",
+            "on-accent": "#ffffff",
+            "focus": "#a16207"
+          },
+          "dark": {
+            "accent": "#eac779",
+            "accent-hover": "#f2d797",
+            "accent-soft": "#3b321f",
+            "accent-text": "#f4dba5",
+            "on-accent": "#2a2111",
+            "focus": "#eac779"
+          }
+        },
+        {
+          "id": "rose",
+          "name": "Rose",
+          "light": {
+            "accent": "#be185d",
+            "accent-hover": "#9d174d",
+            "accent-soft": "#fff1f2",
+            "accent-text": "#9d174d",
+            "on-accent": "#ffffff",
+            "focus": "#be185d"
+          },
+          "dark": {
+            "accent": "#f2a3be",
+            "accent-hover": "#f6c1d3",
+            "accent-soft": "#422735",
+            "accent-text": "#f8ccdc",
+            "on-accent": "#321322",
+            "focus": "#f2a3be"
+          }
+        }
+      ]
+    },
+    "brand": {
+      "status": "approved",
+      "approvedAt": "2026-12-02",
+      "pathBase": "repository-root",
+      "selectedConcept": {
+        "name": "Original first perched bird",
+        "source": "design/logo-concepts/01-perch.png",
+        "features": [
+          "Perched bird",
+          "Envelope-shaped wing",
+          "Outlined RoostMail lettering"
+        ],
+        "laterVariations": "Explorations retained; not the selected artwork"
+      },
+      "decision": "docs/decisions/product-logo.md",
+      "documentation": "docs/product/logo-assets.md",
+      "canonicalGeometry": "frontend/src/components/brand/geometry.json",
+      "component": "frontend/src/components/brand/brand-logo.tsx",
+      "builder": "scripts/build-brand-assets.py",
+      "regenerationCommand": "python3 scripts/build-brand-assets.py",
+      "regenerationDependencies": "Python standard library",
+      "exportDirectory": "frontend/public/brand",
+      "exportVariants": [
+        "symbol",
+        "wordmark",
+        "horizontal",
+        "stacked"
+      ],
+      "exportColors": {
+        "positive": "{colors.brand-black}",
+        "reversed": "{colors.white}"
+      },
+      "exportFormat": "Eight transparent path-only SVGs; outlined lettering; no bitmap, font, or external resource dependency",
+      "kit": "frontend/public/brand/roostmail-brand-kit.zip",
+      "kitContents": "Eight SVG files and README.txt; deterministic archive",
+      "sourceGuide": "design/visual-identity.html",
+      "servedGuide": "frontend/public/brand/visual-identity.html",
+      "guideURL": "/brand/visual-identity.html#design",
+      "downloadBaseURL": "/brand/",
+      "guideBehavior": "Embedded previews and SVG/ZIP downloads work offline; source and served guide are identical",
+      "application": {
+        "layout": "horizontal",
+        "width": "148px",
+        "colorRole": "text",
+        "light": "{colors.charcoal}",
+        "dark": "{colors.pale-gray}",
+        "locations": [
+          "Setup",
+          "Sign-in",
+          "Invitation",
+          "Password recovery and reset",
+          "Signed-in workspace",
+          "Operational status"
+        ],
+        "accessibleName": "RoostMail hidden equivalent text; artwork is decorative"
+      },
+      "prototype": {
+        "headerWidths": [
+          {
+            "maxWidth": null,
+            "width": "148px"
+          },
+          {
+            "maxWidth": "760px",
+            "width": "124px"
+          },
+          {
+            "maxWidth": "420px",
+            "width": "104px"
+          }
+        ],
+        "positivePreview": {
+          "artwork": "{colors.brand-black}",
+          "background": "{colors.white}"
+        },
+        "reversedPreview": {
+          "artwork": "{colors.white}",
+          "background": "{colors.charcoal}"
+        },
+        "accentBehavior": "Accent selection does not recolor the approved mark"
+      },
+      "browserIcon": {
+        "source": "frontend/src/app/icon.svg",
+        "size": "64px",
+        "cornerRadius": "14px",
+        "background": "{colors.charcoal}",
+        "artwork": "{colors.white}",
+        "geometry": "Same approved bird"
+      },
+      "taglineStatus": "proposed",
+      "verification": {
+        "date": "2026-12-02",
+        "scope": "Focused approved-logo integration; no broad audit approval",
+        "documentation": "docs/product/logo-assets.md#verification",
+        "browserEvidence": ".impeccable/review/brand-browser-checks.json",
+        "fidelityEvidence": ".impeccable/review/vector-fidelity.json",
+        "detectorEvidence": ".impeccable/review/brand-detector.json",
+        "chromiumRenders": 24,
+        "widths": [
+          "320px",
+          "390px",
+          "1440px"
+        ],
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "vectorSilhouetteOverlapPercent": {
+          "symbol": 99.663,
+          "wordmark": 99.064,
+          "stacked": 99.441
+        },
+        "downloadedSVGCount": 8,
+        "results": "No render overflow or JavaScript errors; SVG/ZIP bytes, paths-only XML, ZIP CRC, offline requests, public MIME types, served/offline parity, and deterministic rebuild passed",
+        "checks": "Frontend lint: zero errors, one unrelated existing inbox aria-description warning; typecheck/build passed; browser tests: ten passed, six guarded skips",
+        "notCanonized": "Six inherited prototype detector advisories; approved Brand Black is an intentional addition, not a replacement for interface roles",
+        "unverified": [
+          "Other browser engines",
+          "Assistive technology",
+          "Audience recognition"
+        ]
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action; inverts across themes.",
+      "html": "<button class=\"ds-button-primary\">Compose</button>",
+      "css": ".ds-button-primary{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid transparent;border-radius:var(--radius-md,6px);font-size:var(--text-sm,.8125rem);font-weight:550;line-height:1.5;white-space:nowrap;cursor:pointer;font-family:var(--font,\"DM Sans\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif);transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms);background:var(--accent,#202020);color:var(--on-accent,#ffffff);}.ds-button-primary:hover:not(:disabled){background:var(--accent-hover,#3c3c3c);}.ds-button-primary:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-button-primary:disabled{cursor:not-allowed;opacity:.45;}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none;}}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Bordered supporting action.",
+      "html": "<button class=\"ds-button-secondary\">Reply</button>",
+      "css": ".ds-button-secondary{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid transparent;border-radius:var(--radius-md,6px);font-size:var(--text-sm,.8125rem);font-weight:550;line-height:1.5;white-space:nowrap;cursor:pointer;font-family:var(--font,\"DM Sans\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif);transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms);background:var(--surface,#ffffff);color:var(--text,#202020);border-color:var(--control-border,#949494);}.ds-button-secondary:hover:not(:disabled){background:var(--surface-subtle,#ededed);}.ds-button-secondary:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-button-secondary:disabled{cursor:not-allowed;opacity:.45;}@media(prefers-reduced-motion:reduce){.ds-button-secondary{transition:none;}}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet contextual action.",
+      "html": "<button class=\"ds-button-ghost\">Forward</button>",
+      "css": ".ds-button-ghost{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid transparent;border-radius:var(--radius-md,6px);font-size:var(--text-sm,.8125rem);font-weight:550;line-height:1.5;white-space:nowrap;cursor:pointer;font-family:var(--font,\"DM Sans\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif);transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms);background:transparent;color:var(--muted,#686868);}.ds-button-ghost:hover:not(:disabled){background:var(--surface-subtle,#ededed);}.ds-button-ghost:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-button-ghost:disabled{cursor:not-allowed;opacity:.45;}@media(prefers-reduced-motion:reduce){.ds-button-ghost{transition:none;}}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Neutral destructive action with a stronger hover state.",
+      "html": "<button class=\"ds-button-destructive\">Delete</button>",
+      "css": ".ds-button-destructive{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid transparent;border-radius:var(--radius-md,6px);font-size:var(--text-sm,.8125rem);font-weight:550;line-height:1.5;white-space:nowrap;cursor:pointer;font-family:var(--font,\"DM Sans\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif);transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms);background:var(--danger-soft,#e5e5e5);color:var(--danger,#202020);}.ds-button-destructive:hover:not(:disabled){background:var(--danger,#202020);color:var(--surface,#ffffff);}.ds-button-destructive:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-button-destructive:disabled{cursor:not-allowed;opacity:.45;}@media(prefers-reduced-motion:reduce){.ds-button-destructive{transition:none;}}"
+    },
+    {
+      "name": "Labeled Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Persistent label and a distinct control boundary.",
+      "html": "<label class=\"ds-field\">Inbox name<input type=\"text\" placeholder=\"e.g. Customer support\" aria-describedby=\"ds-help\"><small id=\"ds-help\">Use a name your team will recognize.</small></label>",
+      "css": ".ds-field{display:grid;gap:7px;font:400 var(--text-sm,.8125rem)/1.5 var(--font,\"DM Sans\",sans-serif);color:var(--text,#202020)}.ds-field input{min-width:0;min-height:38px;padding:9px 11px;border:1px solid var(--control-border,#949494);border-radius:var(--radius-md,6px);background:var(--surface,#ffffff);color:var(--text,#202020);font:inherit;transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms)}.ds-field input::placeholder,.ds-field small{color:var(--muted,#686868)}.ds-field small{font-size:var(--text-xs,.75rem)}.ds-field input:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:2px;border-color:var(--focus,#686868)}@media(prefers-reduced-motion:reduce){.ds-field input{transition:none}}"
+    },
+    {
+      "name": "Selected Folder",
+      "kind": "nav",
+      "refersTo": "folder-selected",
+      "description": "Compact active folder with text, icon, and count.",
+      "html": "<nav aria-label=\"Folders\"><button class=\"ds-folder\" aria-current=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m4 4-2 10v6h20v-6L20 4Z\"/><path d=\"M2 14h6l2 3h4l2-3h6\"/></svg><span>Inbox</span><span class=\"ds-count\">12</span></button></nav>",
+      "css": ".ds-folder{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:0;border-radius:var(--radius-md,6px);text-align:left;background:var(--accent-soft,#ededed);color:var(--accent-text,#202020);font:550 var(--text-sm,.8125rem)/1.5 var(--font,\"DM Sans\",sans-serif);cursor:pointer;transition:background-color var(--duration,160ms),color var(--duration,160ms)}.ds-folder:hover{background:var(--surface-subtle,#ededed);color:var(--text,#202020)}.ds-folder:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-folder svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.ds-count{margin-left:auto;font-size:var(--text-xs,.75rem);font-weight:500;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.ds-folder{transition:none}}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Non-interactive neutral label; status meaning remains explicit.",
+      "html": "<span class=\"ds-badge\">General</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:5px;width:fit-content;min-height:23px;padding:2px 8px;border:1px solid var(--border,#e5e5e5);border-radius:var(--radius-sm,4px);background:var(--surface-subtle,#ededed);color:var(--muted,#686868);font:500 var(--text-xs,.75rem)/1.5 var(--font,\"DM Sans\",sans-serif);white-space:nowrap}"
+    },
+    {
+      "name": "Attachment Container",
+      "kind": "card",
+      "refersTo": "attachment",
+      "description": "Real reference container for a downloadable sample attachment.",
+      "html": "<button class=\"ds-attachment\"><span class=\"ds-file-symbol\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h5\"/></svg></span><span><span class=\"ds-attachment-name\">handoff.txt</span><span class=\"ds-attachment-size\">TXT · sample attachment</span></span><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5\"/></svg></button>",
+      "css": ".ds-attachment{display:flex;align-items:center;gap:12px;width:min(100%,300px);padding:12px;border:1px solid var(--border,#e5e5e5);border-radius:var(--radius-md,6px);background:var(--surface,#ffffff);color:var(--text,#202020);text-align:left;cursor:pointer;font:400 var(--text-base,.875rem)/1.5 var(--font,\"DM Sans\",sans-serif);transition:background-color var(--duration,160ms),border-color var(--duration,160ms),color var(--duration,160ms)}.ds-attachment:hover{border-color:var(--control-border,#949494);background:var(--canvas,#f7f7f7)}.ds-attachment:focus-visible{outline:2px solid var(--focus,#686868);outline-offset:3px;}.ds-attachment svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.ds-file-symbol{display:grid;place-items:center;width:33px;height:39px;border:1px solid var(--border,#e5e5e5);border-radius:var(--radius-sm,4px);background:var(--canvas,#f7f7f7);color:var(--muted,#686868)}.ds-attachment-name{display:block;font-size:var(--text-xs,.75rem);font-weight:550}.ds-attachment-size{display:block;margin-top:2px;font-size:11px;color:var(--muted,#686868)}.ds-attachment>svg{margin-left:auto;width:15px;height:15px;color:var(--muted,#686868)}@media(prefers-reduced-motion:reduce){.ds-attachment{transition:none}}"
+    },
+    {
+      "name": "Approved RoostMail identity",
+      "kind": "custom",
+      "refersTo": "brand-logo",
+      "description": "Approved horizontal bird and outlined wordmark, sharing the canonical geometry and neutral text role. Static identity specimen.",
+      "html": "<span class=\"ds-brand-logo\"><svg viewBox=\"0 0 585.176 152\" width=\"585.176\" height=\"152\" fill=\"currentColor\" stroke=\"none\" aria-hidden=\"true\" focusable=\"false\"><g transform=\"translate(20 20) scale(0.217476)\"><path d=\"M 396.500 16.693 C 365.300 19.074, 338.872 31.126, 316.940 52.976 C 301.076 68.781, 289.900 87.713, 282.392 111.500 L 278.604 123.500 261.168 134.949 C 241.231 148.039, 219.676 163.952, 203.001 177.889 C 188.295 190.181, 163.446 214.851, 164.615 215.999 C 165.102 216.477, 170.900 218.877, 177.500 221.332 C 184.100 223.788, 203.450 231.191, 220.500 237.783 C 288.979 264.260, 285.305 263.072, 292.606 261.106 C 294.843 260.504, 303.385 255.658, 311.587 250.338 C 364.195 216.214, 416.072 183.739, 416.805 184.472 C 418.005 185.672, 406.236 204.713, 395.154 219.500 C 372.452 249.791, 322.073 299.659, 305.500 308.244 C 300.482 310.843, 298.064 311.425, 290.722 311.800 C 283.368 312.175, 280.934 311.881, 275.722 309.989 C 264.818 306.030, 241.521 292.504, 179.500 254.123 L 148.500 234.939 143.500 240.235 C 140.750 243.147, 132.244 252.273, 124.597 260.515 C 104.662 282.003, 93.119 293.898, 52.141 335.179 L 15.732 371.857 16.207 376.801 C 17.197 387.103, 24.994 392.402, 41.926 394.282 C 55.133 395.747, 77.056 394.224, 119.676 388.881 L 151.851 384.847 161.551 390.556 C 184.602 404.122, 212.658 415.353, 235.082 419.990 C 240.812 421.175, 246.040 422.314, 246.700 422.522 C 248.030 422.940, 246.738 426.406, 237.764 446.500 L 232.404 458.500 222.452 459.124 C 216.978 459.467, 199.675 459.840, 184 459.953 C 168.325 460.066, 149.597 460.474, 142.382 460.859 C 130.488 461.494, 128.890 461.807, 125.253 464.214 C 120.195 467.561, 116.999 473.897, 117.004 480.566 C 117.008 486.422, 119.237 490.555, 124.592 494.634 L 128.353 497.500 194.927 497.150 C 231.542 496.958, 298.463 497.322, 343.640 497.960 C 433.271 499.224, 429.681 499.390, 435.868 493.702 C 439.089 490.742, 441.956 484.288, 441.956 480 C 441.956 475.712, 439.089 469.258, 435.868 466.298 C 430.501 461.363, 429.354 461.242, 380.928 460.463 L 335.355 459.730 344.079 439.764 C 348.877 428.782, 353.185 419.448, 353.651 419.022 C 354.118 418.595, 356.975 417.461, 360 416.502 C 383.604 409.017, 407.122 396.346, 426 380.941 C 468.920 345.916, 495.867 296.215, 502.959 239 C 505.989 214.547, 505.190 190.399, 500.354 160.319 C 498.410 148.227, 497.929 142.541, 498.452 137.819 L 499.151 131.500 522.744 119 C 535.719 112.125, 547.385 105.680, 548.668 104.677 C 551.120 102.761, 551.692 99.161, 550.035 96.066 C 549.407 94.892, 539.544 90.698, 521.777 84.050 L 494.484 73.836 490.158 65.577 C 477.448 41.316, 453.367 24.112, 424.453 18.637 C 416.140 17.063, 403.328 16.172, 396.500 16.693 M 421.502 73.575 C 419.853 74.435, 417.652 75.895, 416.611 76.819 C 413.871 79.251, 411.044 85.945, 411.044 90 C 411.044 94.075, 413.875 100.752, 416.645 103.212 C 419.451 105.704, 425.450 108, 429.152 108 C 436.957 108, 445.360 100.721, 446.636 92.854 C 447.854 85.349, 442.987 76.146, 436.329 73.364 C 431.985 71.549, 425.203 71.646, 421.502 73.575 M 293.370 425.747 L 278.239 426.051 275.496 432.275 C 265.480 455.004, 264.120 458.798, 265.829 459.241 C 266.748 459.480, 275.408 459.777, 285.073 459.903 C 298.618 460.079, 302.887 459.830, 303.696 458.816 C 304.274 458.092, 306.797 452.775, 309.303 447 C 311.809 441.225, 315.011 433.913, 316.417 430.750 L 318.975 425 313.737 425.222 C 310.857 425.344, 301.691 425.580, 293.370 425.747\" fill-rule=\"evenodd\"/></g><g transform=\"translate(167.308738 35) scale(0.418367)\"><path d=\"M 861.231 17.252 C 852.760 19.968, 848.076 30.673, 851.469 39.559 C 854.101 46.450, 858.677 49.397, 867.407 49.824 C 873.548 50.124, 874.967 49.854, 877.976 47.812 C 883.619 43.982, 886 39.587, 886 33 C 886 25.859, 883.298 21.417, 877.030 18.250 C 872.268 15.844, 866.717 15.494, 861.231 17.252 M 902.244 100.750 L 902.500 178.500 918.142 178.775 L 933.785 179.050 934.374 162.775 C 934.875 148.931, 934.796 104.533, 934.154 38.750 L 934 23 917.994 23 L 901.988 23 902.244 100.750 M 16 100.875 L 16 174.829 23.250 175.472 C 27.238 175.825, 34.100 175.885, 38.500 175.606 L 46.500 175.098 46.768 150.517 L 47.035 125.937 58.768 126.218 L 70.500 126.500 77.500 137.047 C 81.350 142.848, 88.700 153.985, 93.833 161.797 L 103.165 176 119.916 176 C 129.129 176, 136.938 175.728, 137.270 175.397 C 137.602 175.065, 130.038 163.046, 120.462 148.688 L 103.051 122.582 108.743 119.541 C 124.005 111.387, 133 95.807, 133 77.529 C 133 57.943, 124.443 43.163, 108.210 34.713 C 95.943 28.327, 90.811 27.656, 51.250 27.267 L 16 26.920 16 100.875 M 564 102.474 L 564 177 580 177 L 596 177 596 132.267 L 596 87.533 608.621 108.517 C 615.562 120.057, 624.804 135.463, 629.158 142.750 L 637.074 156 641.853 156 L 646.632 156 652.459 146.250 C 655.664 140.888, 664.860 125.703, 672.893 112.506 L 687.500 88.512 687.760 132.756 L 688.021 177 704.010 177 L 720 177 720 102.500 L 720 28 705.158 28 L 690.315 28 666.408 67.912 C 653.258 89.864, 642.189 107.527, 641.810 107.162 C 641.430 106.798, 630.572 88.950, 617.680 67.500 L 594.241 28.500 579.120 28.224 L 564 27.948 564 102.474 M 491.667 37.667 C 491.300 38.033, 491 44.313, 491 51.621 L 491 64.909 484.250 65.204 L 477.500 65.500 477.221 78.164 L 476.942 90.828 479.946 91.488 C 481.599 91.851, 483.423 91.857, 484 91.500 C 484.577 91.143, 486.388 91.146, 488.024 91.505 L 491 92.159 491.008 117.329 C 491.012 131.173, 491.483 145.386, 492.056 148.914 C 494.107 161.558, 501.245 171.459, 511.824 176.332 C 515.786 178.157, 518.257 178.477, 528 178.426 C 535.790 178.384, 540.791 177.871, 543.500 176.833 L 547.500 175.302 547.780 162.032 C 548.041 149.645, 547.941 148.812, 546.280 149.492 C 545.301 149.894, 541.546 150.451, 537.935 150.732 C 532.961 151.119, 530.578 150.833, 528.106 149.555 C 522.494 146.653, 522 143.980, 522 116.532 L 522 92 533.500 91.875 C 539.825 91.806, 545.563 91.694, 546.250 91.625 C 547.179 91.532, 547.500 88.167, 547.500 78.500 L 547.500 65.500 534.750 65.220 L 522 64.940 522 50.970 L 522 37 507.167 37 C 499.008 37, 492.033 37.300, 491.667 37.667 M 47.230 77.156 L 47.500 98.500 65 98.464 C 83.799 98.426, 87.921 97.680, 93.859 93.242 C 102.338 86.906, 103.376 72.054, 95.933 63.576 C 90.681 57.595, 86.811 56.651, 65.730 56.207 L 46.960 55.812 47.230 77.156 M 420.148 63.971 C 405.018 66.333, 393.179 74.925, 389.408 86.278 C 387.307 92.602, 387.819 105.985, 390.361 111.179 C 394.884 120.424, 403.503 125.782, 423.148 131.558 C 438.805 136.161, 443.125 138.449, 444.372 142.799 C 445.147 145.504, 444.957 146.584, 443.312 148.799 C 440.055 153.187, 437.284 154.138, 429 153.708 C 419.924 153.237, 413.087 150.498, 404.197 143.770 C 400.730 141.146, 397.703 139, 397.469 139 C 396.781 139, 382 157.003, 382 157.842 C 382 158.263, 383.462 160, 385.250 161.702 C 391.496 167.650, 400.441 173.053, 408.439 175.710 C 415.652 178.105, 417.972 178.386, 430.500 178.374 C 442.274 178.362, 445.412 178.023, 450.233 176.240 C 466.189 170.338, 474.343 159.256, 474.381 143.419 C 474.397 136.596, 473.969 134.457, 471.632 129.680 C 466.811 119.826, 458.332 114.512, 437.308 108.167 C 421.905 103.519, 418.224 101.739, 417.424 98.554 C 415.852 92.292, 420.272 88.620, 429.361 88.636 C 437.174 88.651, 444.302 91.043, 451.447 96.048 C 454.550 98.222, 457.285 100, 457.526 100 C 457.766 100, 461.222 95.663, 465.206 90.363 L 472.449 80.726 468.036 76.810 C 463.154 72.478, 451.955 66.822, 445 65.178 C 438.354 63.606, 426.249 63.018, 420.148 63.971 M 771.500 64.572 C 767.650 65.333, 761.285 67.542, 757.355 69.480 C 749.701 73.256, 740 81.209, 740 83.708 C 740 85.363, 754.742 101, 756.302 101 C 756.828 101, 759.058 99.373, 761.259 97.385 C 769.774 89.692, 783.214 86.535, 793.200 89.882 C 799.783 92.088, 805.033 100.368, 803.831 106.650 C 803.509 108.335, 801.958 108.554, 786.489 109.102 C 767.622 109.770, 762.791 110.691, 752.354 115.609 C 738.487 122.141, 732.382 132.267, 733.204 147.367 C 733.716 156.771, 736.014 162.796, 741.333 168.684 C 754.743 183.527, 785.008 183.724, 800.812 169.071 C 802.633 167.382, 804.321 166, 804.562 166 C 804.803 166, 805 168.700, 805 172 L 805 178 820 178 L 835 178 835 140.184 C 835 117.201, 834.573 100.058, 833.912 96.480 C 829.260 71.315, 803.641 58.218, 771.500 64.572 M 182 65.583 C 162.400 70.754, 146.694 86.435, 141.475 106.045 C 139.576 113.183, 139.603 128.055, 141.528 135.448 C 146.631 155.037, 162.791 171.205, 182.592 176.533 C 190.529 178.668, 205.733 178.660, 214 176.516 C 234.358 171.235, 250.651 154.373, 254.887 134.201 C 256.440 126.808, 256.250 114.684, 254.463 107.103 C 249.780 87.238, 232.762 70.220, 212.897 65.537 C 204.885 63.649, 189.243 63.672, 182 65.583 M 305.294 65.534 C 280.027 72.341, 263.024 94.656, 263.032 121 C 263.037 136.919, 269.733 152.749, 280.899 163.242 C 288.986 170.841, 295.385 174.413, 305.585 177.022 C 326.810 182.450, 347.778 177.111, 362.610 162.503 C 370.236 154.991, 375.809 145.232, 378.029 135.500 C 379.765 127.892, 379.501 112.240, 377.520 105.380 C 372 86.257, 355.842 70.580, 336.448 65.528 C 329.130 63.622, 312.379 63.625, 305.294 65.534 M 852.667 65.667 C 852.300 66.033, 852 91.458, 852 122.167 L 852 178 868 178 L 884 178 884 121.500 L 884 65 868.667 65 C 860.233 65, 853.033 65.300, 852.667 65.667 M 187 94.081 C 177.024 98.597, 171.911 106.911, 171.203 119.772 C 170.777 127.501, 170.954 128.465, 173.908 134.465 C 178.825 144.452, 187.410 150, 197.948 150 C 208.163 150, 216.514 144.984, 221.475 135.868 C 223.830 131.541, 224.465 128.972, 224.812 122.364 C 225.184 115.265, 224.920 113.509, 222.780 108.852 C 219.395 101.489, 215.860 97.608, 209.780 94.578 C 203.121 91.259, 193.688 91.054, 187 94.081 M 312.316 93.326 C 301.603 97.276, 294.854 106.884, 294.160 119.178 C 293.149 137.070, 304.801 150.342, 321.500 150.319 C 328.852 150.309, 333.518 148.407, 339.326 143.053 C 354.006 129.522, 350.265 102.620, 332.556 94.374 C 326.919 91.749, 317.865 91.280, 312.316 93.326 M 780.732 129.037 C 772.513 130.420, 767.013 133.716, 764.881 138.536 C 758.979 151.878, 775.118 161.288, 791.986 154.340 C 799.917 151.074, 804 144.344, 804 134.540 L 804 128 794.750 128.118 C 789.663 128.182, 783.354 128.596, 780.732 129.037\" fill-rule=\"evenodd\"/></g></svg><span class=\"ds-brand-name\">RoostMail</span></span>",
+      "css": ".ds-brand-logo { display: inline-flex; width: 148px; flex-shrink: 0; color: var(--text, #202020); } .ds-brand-logo svg { display: block; width: 100%; height: auto; } .ds-brand-name { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; } @media (max-width: 760px) { .ds-brand-logo { width: 124px; } } @media (max-width: 420px) { .ds-brand-logo { width: 104px; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Monochrome compact mail workspace",
+    "overview": "A compact mail workspace follows the supplied webmail reference: a narrow mailbox rail, folder navigation, full-width message rows, and a quiet reading area. Hierarchy comes from neutral surfaces, weight, spacing, explicit labels, and an optional user-selected accent.\n\nThis record describes the implemented [standalone HTML](visual-identity.html) reference. At the project owner's request, its monochrome palette, typography, and component language are also applied to the Next.js setup screen. The complete email prototype remains separate. The owner approved the [original first perched-bird logo](../docs/decisions/product-logo.md), preserving its envelope-shaped wing and outlined RoostMail lettering; the tagline remains proposed. The [subject note](../docs/product/visual-identity.md) owns behavior, limitations, and browser verification; the [root DESIGN.md](../DESIGN.md) records the application adaptation.",
+    "keyCharacteristics": [
+      "Neutral surfaces in both themes, with six accent presets.",
+      "Compact navigation and flat message rows.",
+      "Shared primitives for the inbox and component reference.",
+      "The approved original bird and outlined wordmark, shared with the application."
+    ],
+    "rules": [
+      {
+        "name": "The Accent Boundary Rule",
+        "body": "Keep surfaces and feedback neutral; use the selected preset for actions, focus, selection, and supporting details.",
+        "section": "colors"
+      },
+      {
+        "name": "The State Meaning Rule",
+        "body": "Pair status and selection with labels, icons, weight, or shape; tone alone does not carry meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Logo Fidelity Rule",
+        "body": "Preserve the approved bird, envelope-shaped wing, outlined lettering, and proportions. Keep exports black or white; application headers use the neutral text role.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Depth Rule",
+        "body": "Use surface tone and hairlines for the workspace; retain the observed soft shadows for floating UI and the selected theme control.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the same theme roles in the inbox and the component reference.",
+      "Do preserve visible keyboard focus and persistent field labels.",
+      "Do keep long email text in the bounded reading area.",
+      "Do honor reduced motion for transitions, scrolling, and loading examples.",
+      "Do use the canonical logo outlines and preserve space around the mark."
+    ],
+    "donts": [
+      "Don't spread the accent over workspace surfaces or reinterpret semantic feedback through the personal accent.",
+      "Don't present prototype actions as real email delivery or backend permissions.",
+      "Don't recolor the approved mark with the selected accent or substitute font-based lettering.",
+      "Don't present the proposed tagline as an accepted brand decision."
+    ]
+  }
+}

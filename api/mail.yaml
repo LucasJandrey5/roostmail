@@ -1,0 +1,1735 @@
+paths:
+  /api/v1/inboxes/{id}/messages/{message_id}/sender-avatar:
+    get:
+      operationId: getSenderAvatar
+      summary: Get a decorative cached sender-domain icon for an authorized message.
+      description: >-
+        Rechecks current session/MFA and inbox/message access on every request.
+        Accepts no query parameters or external URL. A cache miss queues bounded
+        background work without waiting for external traffic. Every response uses
+        Cache-Control no-store. The logo is decorative and never verifies a sender.
+      x-implementation-status: implemented
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Locally re-encoded PNG, at most 80px per side and 64 KiB.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '202':
+          description: Lookup queued or leased; keep initials and retry within a bounded window.
+          headers:
+            Retry-After:
+              schema: {type: string, const: '2'}
+            Cache-Control:
+              schema: {type: string, const: no-store}
+        '204':
+          description: No eligible or available image, or queue is full; retain initials.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/mail-events:
+    get:
+      operationId: streamMailChanges
+      summary: Receive content-free hints for an authorized local inbox.
+      description: >-
+        Same-origin cookie-authenticated SSE. Sends dirty events with empty JSON
+        data after local changes and on connection; unavailable ends the stream
+        after a session, MFA or inbox authority change. Authority is rechecked
+        before events and every five seconds. Events coalesce over 500 ms, have
+        no replay IDs, and carry no content or identifiers. Clients refetch local
+        APIs and retain periodic refresh as recovery. Heartbeats prevent buffering;
+        the stream closes after 45 seconds and reconnects with a three-second retry.
+        Limits are eight streams per user and 256 per API process; saturation returns 503.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: SSE dirty/unavailable events with data {}, plus heartbeat comments.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            X-Accel-Buffering:
+              schema:
+                type: string
+                const: 'no'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: "event: dirty\ndata: {}\n\n"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/mail-status:
+    get:
+      operationId: getMailStatus
+      summary: Read local mail availability and shared folder counts.
+      description: Counts, availability and capabilities are authorized locally. No provider request.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Successful local operation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: Private responses are not cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/threads:
+    get:
+      operationId: listMailThreads
+      summary: List authorized local conversations.
+      description: Sort by latest message activity descending then local UUID descending. Reject continuation
+        after list revision changes; reading alone does not invalidate it.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/Folder'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/ThreadLimit'
+      responses:
+        '200':
+          description: Successful local operation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: Private responses are not cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailThreadPage'
+              examples:
+                firstPage:
+                  value:
+                    items:
+                    - id: 20000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      subject: Delivery question
+                      latest_sender: Customer <customer@example.org>
+                      preview: Could you check the delivery date?
+                      last_activity_at: '2026-12-03T12:00:00Z'
+                      folder: inbox
+                      folder_version: '0'
+                      message_count: 1
+                      unread_message_count: 1
+                      has_unread: true
+                      has_outbound: false
+                      has_attachments: false
+                    next_cursor: example-signed-thread-cursor
+                    list_revision: '7'
+                    history_state: complete
+                empty:
+                  value:
+                    items: []
+                    list_revision: '0'
+                    history_state: complete
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/inboxes/{id}/threads/{thread_id}/message-headers:
+    get:
+      operationId: listMailMessageHeaders
+      summary: Browse a bounded range of compact message headers.
+      description: GET never changes shared inbox reading. Authorization is checked on every request.
+      x-implementation-status: implemented
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/thread_id'
+      - name: snapshot_token
+        in: query
+        required: false
+        description: Signed actor/inbox/thread ingestion snapshot, valid for 15 minutes. Omit on initial header request.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: offset
+        in: query
+        description: Zero-based range start, a multiple of 50. Nonzero offsets require snapshot_token; omitted on opening.
+        schema:
+          type: integer
+          minimum: 0
+          multipleOf: 50
+      - name: anchor_message_id
+        in: query
+        description: Opening search or favorite anchor; mutually exclusive with snapshot_token.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private local response, Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailHeaderPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/threads/{thread_id}/messages/{message_id}:
+    get:
+      operationId: getMailMessageBody
+      summary: Read one message inside an authorized frozen snapshot.
+      description: GET never changes shared inbox reading. Authorization is checked on every request.
+      x-implementation-status: implemented
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/thread_id'
+      - name: snapshot_token
+        in: query
+        required: true
+        description: Signed actor/inbox/thread ingestion snapshot, valid for 15 minutes. Omit on initial header request.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: message_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private local response, Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/threads/{thread_id}/messages:
+    get:
+      operationId: listMailMessages
+      summary: Read a frozen page of locally stored conversation messages.
+      description: GET has no read-state side effect. Oldest first, frozen ingestion watermark. Responses
+        have a 12 MiB encoded JSON budget. Refresh without cursor to see newly inserted content.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/thread_id'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/MessageLimit'
+      - name: anchor_message_id
+        in: query
+        description: Start at this authorized message; cannot be combined with cursor.
+        schema:
+          type: string
+          format: uuid
+      - name: start
+        in: query
+        description: Start at the current user's first unread inbound message, or the latest message if all are read. Cannot be combined with cursor or anchor_message_id. Selection uses the authorized frozen snapshot; skipped bodies are not fetched or marked read.
+        schema:
+          type: string
+          enum: [unread_or_latest]
+      responses:
+        '200':
+          description: Successful local operation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: Private responses are not cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailMessagePage'
+              examples:
+                firstPage:
+                  value:
+                    thread:
+                      id: 20000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      subject: Delivery question
+                      latest_sender: Customer <customer@example.org>
+                      preview: Could you check the delivery date?
+                      last_activity_at: '2026-12-03T12:00:00Z'
+                      folder: inbox
+                      folder_version: '0'
+                      message_count: 1
+                      unread_message_count: 1
+                      has_unread: true
+                      has_outbound: false
+                      has_attachments: false
+                    items:
+                    - id: 30000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      thread_id: 20000000-0000-4000-8000-000000000001
+                      direction: inbound
+                      from: Customer <customer@example.org>
+                      to:
+                      - support@example.com
+                      cc: []
+                      bcc: []
+                      reply_to: []
+                      subject: Delivery question
+                      internet_message_id: <delivery-1@example.org>
+                      occurred_at: '2026-12-03T12:00:00Z'
+                      is_read: false
+                      content_state: available
+                      content_error_code: null
+                      text: Could you check the delivery date?
+                      html: null
+                      attachments: []
+                    snapshot_token: example-signed-message-snapshot
+                    read_version: '0'
+                continued:
+                  value:
+                    thread:
+                      id: 20000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      subject: Delivery question
+                      latest_sender: Customer <customer@example.org>
+                      preview: Could you check the delivery date?
+                      last_activity_at: '2026-12-03T12:00:00Z'
+                      folder: inbox
+                      folder_version: '0'
+                      message_count: 1
+                      unread_message_count: 1
+                      has_unread: true
+                      has_outbound: false
+                      has_attachments: false
+                    items:
+                    - id: 30000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      thread_id: 20000000-0000-4000-8000-000000000001
+                      direction: inbound
+                      from: Customer <customer@example.org>
+                      to:
+                      - support@example.com
+                      cc: []
+                      bcc: []
+                      reply_to: []
+                      subject: Delivery question
+                      internet_message_id: <delivery-1@example.org>
+                      occurred_at: '2026-12-03T12:00:00Z'
+                      is_read: false
+                      content_state: available
+                      content_error_code: null
+                      text: Could you check the delivery date?
+                      html: null
+                      attachments: []
+                    next_cursor: example-signed-message-cursor
+                    snapshot_token: example-signed-message-snapshot
+                    read_version: '0'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/read-state:
+    patch:
+      operationId: updateBulkMailReadState
+      summary: Mark selected conversations read or unread, or an entire folder read, for everyone.
+      description: Every authorized reader may write. Atomic local operation with current inbox access and a committed ingestion cutoff. New arrivals remain unread. Selected IDs must all belong to this inbox. Folder targets include every page, independent of search filters. Explicit intent advances shared versions even when the flag already matches.
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailBulkReadInput'
+      responses:
+        '200':
+          description: Shared state saved; no-store. Selected targets return fresh conversation summaries; folder targets return an empty threads array.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailBulkReadResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/threads/{thread_id}/read-state:
+    patch:
+      operationId: updateMailReadState
+      summary: Change the inbox read state for every authorized reader.
+      description: Every authorized reader may change shared inbox reading, including read-only members. Compare
+        expected_read_version atomically. Explicit IDs must all belong to this thread. Snapshot targets
+        are only for explicit whole-thread actions.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/thread_id'
+      responses:
+        '200':
+          description: Successful local operation.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: Private responses are not cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailReadResult'
+              examples:
+                read:
+                  value:
+                    thread:
+                      id: 20000000-0000-4000-8000-000000000001
+                      inbox_id: 10000000-0000-4000-8000-000000000001
+                      subject: Delivery question
+                      latest_sender: Customer <customer@example.org>
+                      preview: Could you check the delivery date?
+                      last_activity_at: '2026-12-03T12:00:00Z'
+                      folder: inbox
+                      folder_version: '0'
+                      message_count: 1
+                      unread_message_count: 0
+                      has_unread: false
+                      has_outbound: false
+                      has_attachments: false
+                    read_version: '1'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailReadInput'
+            examples:
+              displayed:
+                value:
+                  is_read: true
+                  expected_read_version: '0'
+                  message_ids:
+                  - 30000000-0000-4000-8000-000000000001
+              markSnapshotUnread:
+                value:
+                  is_read: false
+                  expected_read_version: '1'
+                  snapshot_token: example-signed-message-snapshot
+  /api/v1/inboxes/{id}/outgoing:
+    post:
+      operationId: queueOutgoing
+      summary: Queue an immutable Hostinger send intent.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Persisted local result. Acceptance does not confirm delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailOutgoing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailOutgoingInput'
+  /api/v1/inboxes/{id}/outgoing/{outgoing_id}:
+    get:
+      operationId: getOutgoing
+      summary: Read your outgoing intent outcome.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: outgoing_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Persisted local result. Acceptance does not confirm delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailOutgoing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/messages/{message_id}/favorite:
+    patch:
+      operationId: setMailFavorite
+      summary: Set a message's shared inbox favorite.
+      description: Administrators and members with read-and-send access may set this shared state in active inboxes. Read-only members may consult it. The actor comes from the session. Repeated requests are idempotent; the last committed write wins. No provider call or reading change.
+      x-implementation-status: implemented
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: message_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailFavoriteInput'
+      responses:
+        '200':
+          description: Confirmed shared favorite and current conversation summary.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailFavoriteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/placement:
+    patch:
+      operationId: setMailPlacement
+      summary: Archive, trash or restore shared conversations locally.
+      description: Active-inbox administrators and read-and-send members may archive, trash or restore 1–100 conversations atomically. Trash accepts every placement; Inbox restores Archive/Trash. Desired placement is idempotent; conflicting actions follow commit order. Archiving Spam/Trash and restoring Spam return conflict. Reading, favorites and provider folders are unchanged.
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailPlacementInput'
+      responses:
+        '200':
+          description: Confirmed conversation placement and list revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailPlacementResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+components:
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    thread_id:
+      name: thread_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    cid:
+      name: cid
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    endpoint_id:
+      name: endpoint_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+        description: Opaque signed token scoped to the caller and query; illustrative examples are not
+          valid signatures.
+      description: Local opaque continuation token; not a provider cursor. Keep the same filter and limit.
+    ThreadLimit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    MessageLimit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+    Folder:
+      name: folder
+      in: query
+      schema:
+        $ref: '#/components/schemas/MailView'
+        default: inbox
+      description: Shared placement or derived Sent/Favorites view. Favorites includes conversations with a shared favorite in any folder.
+  responses:
+    BadRequest:
+      description: Invalid input or malformed/foreign/expired token.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            invalidCursor:
+              value:
+                code: mail_invalid_cursor
+                message: Refresh the message list.
+                fields: null
+            invalidSnapshot:
+              value:
+                code: mail_invalid_snapshot
+                message: Open the conversation again.
+                fields: null
+            invalidRequest:
+              value:
+                code: mail_invalid_request
+                message: Check the request fields.
+                fields: null
+    Unauthorized:
+      description: Sign in required.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            signIn:
+              value:
+                code: unauthorized
+                message: Sign in to continue.
+                fields: null
+    Forbidden:
+      description: Insufficient authority, incomplete second factor, or rejected CSRF/Origin.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            readOnly:
+              value:
+                code: forbidden
+                message: This action is not available for your account.
+                fields: null
+    NotFound:
+      description: Unknown or inaccessible inbox, thread, or message. No existence disclosure or partial
+        mutation.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            hidden:
+              value:
+                code: mail_not_found
+                message: This mail resource is not available.
+                fields: null
+    Conflict:
+      description: Stale cursor or shared read state. No partial mutation.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            stalePage:
+              value:
+                code: mail_cursor_stale
+                message: Refresh the message list.
+                fields: null
+            staleState:
+              value:
+                code: mail_state_conflict
+                message: Refresh the conversation before retrying.
+                fields: null
+    TooLarge:
+      description: Request exceeds the documented byte/count limits; no partial write.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            tooLarge:
+              value:
+                code: mail_request_too_large
+                message: The request is too large.
+                fields: null
+    Unavailable:
+      description: Local dependencies unavailable. Provider outages alone still return local history with
+        independent mail stage status.
+      headers:
+        Cache-Control:
+          schema:
+            type: string
+            const: no-store
+          description: Private responses are not cached.
+      content:
+        application/json:
+          schema:
+            $ref: ./openapi.yaml#/components/schemas/Error
+          examples:
+            dependency:
+              value:
+                code: service_unavailable
+                message: The service is temporarily unavailable.
+                fields: null
+  schemas:
+    MailPlacementInput:
+      type: object
+      additionalProperties: false
+      required: [folder, thread_ids]
+      properties:
+        folder: {type: string, enum: [inbox, archive, trash]}
+        thread_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: {type: string, format: uuid}
+    MailPlacementResult:
+      type: object
+      required: [inbox_id, list_revision, threads]
+      properties:
+        inbox_id: {type: string, format: uuid}
+        list_revision: {type: string, pattern: '^[0-9]+$'}
+        threads:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/MailThread'
+    MailView:
+      type: string
+      enum: [inbox, favorites, sent, archive, spam, trash]
+    MailFolder:
+      type: string
+      enum:
+      - inbox
+      - sent
+      - archive
+      - spam
+      - trash
+    MailPlacement:
+      type: string
+      enum:
+      - inbox
+      - archive
+      - spam
+      - trash
+    MailCapabilities:
+      type: object
+      additionalProperties: false
+      required:
+      - can_change_own_read_state
+      properties:
+        can_change_shared_state:
+          type: boolean
+          description: Active inbox and administrator/read-and-send authority; independent of provider readiness.
+        can_change_read_state:
+          type: boolean
+          description: Every authorized reader can change inbox-wide reading, including read-only members.
+        can_change_own_read_state:
+          type: boolean
+          deprecated: true
+          description: Compatibility alias for can_change_read_state; reading is shared.
+        can_manage_drafts:
+          type: boolean
+          description: Current active-inbox send assignment, independent of provider readiness.
+        can_send:
+          type: boolean
+    MailFolderCount:
+      type: object
+      additionalProperties: false
+      required:
+      - folder
+      - total_threads
+      - unread_threads
+      properties:
+        folder:
+          $ref: '#/components/schemas/MailFolder'
+        total_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Local canonical messages in this placement; Sent counts outbound messages only, excluding spam/trash.
+        total_threads:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        unread_threads:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+    MailStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - inbox_id
+      - history_state
+      - unread_threads
+      - folders
+      - capabilities
+      - connection
+      - history
+      - receiving
+      - sending
+      properties:
+        inbox_id:
+          type: string
+          format: uuid
+        favorite_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Shared starred canonical messages across all placements, including spam/trash.
+        total_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: All locally stored messages across all folders, counted once.
+        unread_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Locally stored inbound messages unread by the current user, across all folders.
+        received_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: All locally stored inbound messages, including spam and trash.
+        sent_messages:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: All locally stored outbound copies; this is not recipient delivery confirmation.
+        history_state:
+          type: string
+          enum:
+          - none
+          - partial
+          - complete
+        unread_threads:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+          description: Shared unread conversations in Inbox, for the account badge.
+        folders:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailFolderCount'
+          minItems: 5
+          maxItems: 5
+          description: Exactly one entry for each supported folder/view. Sent overlaps Inbox/Archive;
+            do not sum these totals.
+        capabilities:
+          $ref: '#/components/schemas/MailCapabilities'
+        connection:
+          $ref: '#/components/schemas/MailStageStatus'
+        history:
+          $ref: '#/components/schemas/MailStageStatus'
+        receiving:
+          $ref: '#/components/schemas/MailStageStatus'
+        sending:
+          $ref: '#/components/schemas/MailStageStatus'
+        hostinger:
+          $ref: '#/components/schemas/HostingerMailStatus'
+      description: Independent mail stages; Hostinger progress is observed scan work, not a fixed snapshot.
+    MailThread:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - inbox_id
+      - subject
+      - latest_sender
+      - preview
+      - last_activity_at
+      - folder
+      - folder_version
+      - message_count
+      - unread_message_count
+      - has_unread
+      - has_outbound
+      - has_attachments
+      properties:
+        read_version:
+          type: string
+          pattern: '^(0|[1-9][0-9]*)$'
+          description: Shared conversation read version; server always supplies it.
+        latest_message_id:
+          type: string
+          format: uuid
+          description: Latest message in this conversation, used when adding its first favorite.
+        favorite_message_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Most recent shared favorite in this conversation; null when none exist.
+        id:
+          type: string
+          format: uuid
+        inbox_id:
+          type: string
+          format: uuid
+        subject:
+          anyOf:
+          - type: string
+            maxLength: 16384
+          - type: 'null'
+        latest_sender:
+          anyOf:
+          - type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          - type: 'null'
+        preview:
+          anyOf:
+          - type: string
+            maxLength: 240
+            description: Optional local plain-text snippet; never raw HTML.
+          - type: 'null'
+        last_activity_at:
+          type: string
+          format: date-time
+        folder:
+          $ref: '#/components/schemas/MailPlacement'
+        folder_version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          maxLength: 19
+          description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an opaque
+            version.
+        message_count:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        unread_message_count:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        has_unread:
+          type: boolean
+        has_outbound:
+          type: boolean
+        has_attachments:
+          type: boolean
+      description: Current local summary. Unread fields count inbound messages for the session user only.
+        IDs are local, not provider identities.
+    MailThreadPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - list_revision
+      - history_state
+      properties:
+        total_threads:
+          type: integer
+          minimum: 0
+          description: Exact local conversation count for this view, before pagination, in the same authorized snapshot.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailThread'
+          maxItems: 100
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Opaque signed token scoped to the caller and query; illustrative examples are not
+            valid signatures.
+        list_revision:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          maxLength: 19
+          description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an opaque
+            version.
+        history_state:
+          type: string
+          enum:
+          - none
+          - partial
+          - complete
+      description: Newest activity first, then local ID descending. next_cursor is omitted on the last
+        page. A changed list revision invalidates continuation.
+    MailAttachment:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - filename
+      - content_type
+      - size_bytes
+      - content_id
+      properties:
+        download_url:
+          type: string
+          pattern: '^/api/v1/inboxes/[0-9a-fA-F-]{36}/messages/[0-9a-fA-F-]{36}/attachments/[0-9a-fA-F-]{36}/download$'
+          description: Same-origin authorized original download. Prepare old files explicitly first.
+        preview_url:
+          type: string
+          pattern: '^/api/v1/inboxes/[0-9a-fA-F-]{36}/messages/[0-9a-fA-F-]{36}/attachments/[0-9a-fA-F-]{36}/preview$'
+          description: Authorized same-origin preview endpoint for eligible raster images; may return pending or unavailable.
+        id:
+          type: string
+          format: uuid
+        filename:
+          anyOf:
+          - type: string
+            maxLength: 4096
+          - type: 'null'
+        content_type:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+        size_bytes:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        content_id:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+      description: Private metadata and optional authorized raster preview URL. Original file downloads remain unavailable.
+    MailMessage:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - inbox_id
+      - thread_id
+      - direction
+      - from
+      - to
+      - cc
+      - bcc
+      - reply_to
+      - subject
+      - internet_message_id
+      - occurred_at
+      - is_read
+      - content_state
+      - content_error_code
+      - text
+      - html
+      - attachments
+      properties:
+        sender_avatar_url:
+          type: string
+          pattern: '^/api/v1/inboxes/[0-9a-fA-F-]{36}/messages/[0-9a-fA-F-]{36}/sender-avatar$'
+          description: Optional same-origin authorized decorative icon reference; omitted for ineligible senders. Never a verified identity indication.
+        is_favorite:
+          type: boolean
+          description: Shared local inbox state, identical for all authorized readers.
+        id:
+          type: string
+          format: uuid
+        inbox_id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        direction:
+          type: string
+          enum:
+          - inbound
+          - outbound
+        from:
+          anyOf:
+          - type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          - type: 'null'
+        to:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          maxItems: 1000
+        cc:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          maxItems: 1000
+        bcc:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          maxItems: 1000
+        reply_to:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+            description: Provider mailbox display string; render as text, not HTML. Not necessarily a
+              bare email address.
+          maxItems: 1000
+        subject:
+          anyOf:
+          - type: string
+            maxLength: 16384
+          - type: 'null'
+        internet_message_id:
+          anyOf:
+          - type: string
+            maxLength: 2048
+          - type: 'null'
+        occurred_at:
+          type: string
+          format: date-time
+        is_read:
+          type: boolean
+        content_state:
+          type: string
+          enum:
+          - available
+          - unavailable
+        content_error_code:
+          anyOf:
+          - type: string
+            enum:
+            - mail_content_too_large
+            - mail_content_missing
+            - mail_content_invalid
+          - type: 'null'
+        text:
+          anyOf:
+          - type: string
+            maxLength: 8388608
+          - type: 'null'
+        html:
+          anyOf:
+          - type: string
+            maxLength: 8388608
+          - type: 'null'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAttachment'
+          maxItems: 100
+      description: Untrusted message content. Combined decoded text/HTML is bounded to 8 MiB and metadata
+        to 256 KiB. At most 1,000 addresses across all fields. HTML requires safe rendering. Unavailable
+        content has null bodies and a safe reason.
+    MailMessageHeader:
+      type: object
+      additionalProperties: false
+      description: Body-free compact header. Preview is at most 240 plain-text characters; no recipient lists or attachment payloads.
+      required: [id, inbox_id, thread_id, from, subject, preview, direction, occurred_at, is_read, is_favorite, has_attachments]
+      properties:
+        id:
+          $ref: '#/components/schemas/MailMessage/properties/id'
+        inbox_id:
+          $ref: '#/components/schemas/MailMessage/properties/inbox_id'
+        thread_id:
+          $ref: '#/components/schemas/MailMessage/properties/thread_id'
+        from:
+          $ref: '#/components/schemas/MailMessage/properties/from'
+        subject:
+          $ref: '#/components/schemas/MailMessage/properties/subject'
+        direction:
+          $ref: '#/components/schemas/MailMessage/properties/direction'
+        occurred_at:
+          $ref: '#/components/schemas/MailMessage/properties/occurred_at'
+        is_read:
+          $ref: '#/components/schemas/MailMessage/properties/is_read'
+        is_favorite:
+          $ref: '#/components/schemas/MailMessage/properties/is_favorite'
+        sender_avatar_url:
+          $ref: '#/components/schemas/MailMessage/properties/sender_avatar_url'
+        preview:
+          type: [string, 'null']
+          maxLength: 240
+        has_attachments:
+          type: boolean
+    MailHeaderPage:
+      type: object
+      additionalProperties: false
+      required: [thread, items, offset, total, focus_id, snapshot_token, read_version]
+      description: Chronological fixed ranges of 50 headers. The opening range contains the explicit anchor, first shared unread inbound message or latest message. Subsequent ranges use offset and the same snapshot. Focus ID is supplied only on opening. Current thread summary may include newer arrivals.
+      properties:
+        thread:
+          $ref: '#/components/schemas/MailThread'
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MailMessageHeader'
+        offset:
+          type: integer
+          minimum: 0
+          multipleOf: 50
+        total:
+          type: integer
+          minimum: 0
+        focus_id:
+          type: string
+        snapshot_token:
+          $ref: '#/components/schemas/MailMessagePage/properties/snapshot_token'
+        read_version:
+          $ref: '#/components/schemas/MailMessagePage/properties/read_version'
+    MailMessagePage:
+      type: object
+      additionalProperties: false
+      required:
+      - thread
+      - items
+      - snapshot_token
+      - read_version
+      properties:
+        thread:
+          $ref: '#/components/schemas/MailThread'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailMessage'
+          maxItems: 50
+        previous_cursor:
+          type: string
+          maxLength: 2048
+          description: Load the preceding bounded page in the same snapshot.
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Opaque signed token scoped to the caller and query; illustrative examples are not
+            valid signatures.
+        snapshot_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: Opaque signed token scoped to the caller and query; illustrative examples are not
+            valid signatures.
+        read_version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          maxLength: 19
+          description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an opaque
+            version.
+      description: Oldest occurrence first, then local ID ascending, within a frozen committed ingestion
+        watermark. Current summary may include newer messages. Byte budget may return fewer items than
+        requested. GET does not mark messages read.
+    MailBulkReadInput:
+      type: object
+      additionalProperties: false
+      required: [is_read]
+      properties:
+        is_read:
+          type: boolean
+        thread_ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        folder:
+          $ref: '#/components/schemas/MailView'
+      oneOf:
+      - required: [thread_ids]
+        not:
+          required: [folder]
+      - required: [folder]
+        properties:
+          is_read:
+            const: true
+        not:
+          required: [thread_ids]
+    MailBulkReadResult:
+      type: object
+      additionalProperties: false
+      required: [inbox_id, changed_messages, threads]
+      properties:
+        inbox_id:
+          type: string
+          format: uuid
+        changed_messages:
+          type: integer
+          minimum: 0
+        threads:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MailThread'
+    MailReadInput:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - is_read
+        - expected_read_version
+        - message_ids
+        properties:
+          is_read:
+            type: boolean
+          expected_read_version:
+            type: string
+            pattern: ^(0|[1-9][0-9]*)$
+            maxLength: 19
+            description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an
+              opaque version.
+          message_ids:
+            type: array
+            items:
+              type: string
+              format: uuid
+            minItems: 1
+            maxItems: 100
+            uniqueItems: true
+        description: Automatic reading uses only successfully displayed local IDs. All IDs must belong
+          to this thread.
+      - type: object
+        additionalProperties: false
+        required:
+        - is_read
+        - expected_read_version
+        - snapshot_token
+        properties:
+          is_read:
+            type: boolean
+          expected_read_version:
+            type: string
+            pattern: ^(0|[1-9][0-9]*)$
+            maxLength: 19
+            description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an
+              opaque version.
+          snapshot_token:
+            type: string
+            minLength: 1
+            maxLength: 2048
+            description: Opaque signed token scoped to the caller and query; illustrative examples are
+              not valid signatures.
+        description: Explicit whole-thread action only; targets messages at or below the signed snapshot
+          watermark.
+      description: Exactly one target form. User identity comes exclusively from the session. A version
+        conflict applies no changes.
+    MailReadResult:
+      type: object
+      additionalProperties: false
+      required:
+      - thread
+      - read_version
+      properties:
+        thread:
+          $ref: '#/components/schemas/MailThread'
+        read_version:
+          type: string
+          pattern: ^(0|[1-9][0-9]*)$
+          maxLength: 19
+          description: Nonnegative PostgreSQL bigint represented as a decimal string; compare as an opaque
+            version.
+    MailStageStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - error_code
+      - updated_at
+      properties:
+        state:
+          type: string
+          enum:
+          - unbound
+          - not_implemented
+          - connected
+          - disconnected
+          - unavailable
+          - restricted
+          - pending
+          - running
+          - complete
+          - ready
+          - delayed
+          - paused
+          - failed
+        error_code:
+          type: string
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+
+    HostingerMailStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        receiving_mode:
+          type: string
+          enum:
+          - polling
+          - webhook
+        poll_interval_seconds:
+          type: integer
+          minimum: 0
+        callback_error:
+          type: string
+        last_reconciled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_callback_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        processed:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+        passes:
+          type: integer
+          minimum: 0
+        sent_observed:
+          type: integer
+          minimum: 0
+      required:
+      - receiving_mode
+      - poll_interval_seconds
+      - callback_error
+      - last_reconciled_at
+      - last_callback_at
+      - processed
+      - total
+      - passes
+      - sent_observed
+
+    MailOutgoingInput:
+      type: object
+      additionalProperties: false
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        to:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: email
+        cc:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: email
+        bcc:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            format: email
+        subject:
+          type: string
+          maxLength: 998
+        text:
+          type: string
+          maxLength: 49152
+        reply_message_id:
+          type: string
+          format: uuid
+      required:
+      - request_id
+      - to
+      - subject
+      - text
+
+    MailOutgoing:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - queued
+          - dispatching
+          - accepted
+          - sent
+          - delivered
+          - uncertain
+          - rejected
+        error_code:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - state
+      - error_code
+      - created_at
+      - updated_at
+    MailFavoriteInput:
+      type: object
+      additionalProperties: false
+      required: [is_favorite]
+      properties:
+        is_favorite: {type: boolean}
+    MailFavoriteResult:
+      type: object
+      additionalProperties: false
+      required: [inbox_id, message_id, is_favorite, thread, list_revision]
+      properties:
+        inbox_id: {type: string, format: uuid}
+        message_id: {type: string, format: uuid}
+        is_favorite: {type: boolean}
+        list_revision: {type: string, pattern: '^(0|[1-9][0-9]*)$', maxLength: 19}
+        thread:
+          $ref: '#/components/schemas/MailThread'

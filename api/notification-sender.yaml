@@ -1,0 +1,116 @@
+paths:
+  /api/v1/admin/notification-sender:
+    get:
+      operationId: getNotificationSender
+      summary: Read the installation's sign-in email sender (administrator only).
+      tags: [Authentication]
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Saved sender and locally cached delivery readiness. No credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSenderSettings'
+        '401': &error
+          description: Request rejected with a safe stable code.
+          content:
+            application/json:
+              schema:
+                $ref: './openapi.yaml#/components/schemas/Error'
+        '403': *error
+        '503': *error
+    put:
+      operationId: setNotificationSender
+      summary: Configure or disable sign-in notices using a saved Resend connection.
+      description: Requires an administrator, full MFA assurance, CSRF, and current password. Enabling checks the exact domain with its owning connection; no mailbox or remote resource is created. Version prevents overwriting another administrator's changes.
+      tags: [Authentication]
+      security:
+        - SessionCookie: []
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Origin
+          required: true
+          schema:
+            type: string
+            format: uri
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled, version, password]
+              properties:
+                enabled:
+                  type: boolean
+                version:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                connection_id:
+                  type: string
+                  description: UUID of the saved connection; required when enabled.
+                domain_id:
+                  type: string
+                  description: UUID of an active domain owned by the selected connection; required when enabled.
+                local_part:
+                  type: string
+                  maxLength: 64
+                  description: ASCII address name; required when enabled. Normalized to lowercase; leading, trailing, and consecutive dots are rejected.
+                password:
+                  type: string
+                  format: password
+                  minLength: 1
+      responses:
+        '200':
+          description: Saved configuration, including its new version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSenderSettings'
+        '400': *error
+        '401': *error
+        '403': *error
+        '409': *error
+        '429': *error
+        '503': *error
+components:
+  schemas:
+    NotificationSenderSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, local_part, from_address, connection_name, domain_name, version, ready, error_code]
+      properties:
+        enabled:
+          type: boolean
+        connection_id:
+          type: string
+          format: uuid
+        domain_id:
+          type: string
+          format: uuid
+        local_part:
+          type: string
+        from_address:
+          type: string
+          description: Full address, or an empty string when unconfigured.
+        connection_name:
+          type: string
+        domain_name:
+          type: string
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        ready:
+          type: boolean
+        error_code:
+          type: string

@@ -1,0 +1,243 @@
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+.heading .actions {
+  margin-bottom: var(--space-6);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  margin-bottom: var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+}
+.back:hover {
+  color: var(--text);
+}
+.list,
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.inboxRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-5);
+  text-align: left;
+  padding: var(--space-5) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.inboxRow:hover {
+  background: var(--surface-subtle);
+}
+.identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.identity strong {
+  font-weight: 600;
+}
+.identity > span,
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.note {
+  max-width: 70ch;
+  margin: var(--space-3) 0 var(--space-6);
+}
+.permission {
+  font-size: 13px;
+  color: var(--muted);
+}
+.empty {
+  padding: var(--space-12) var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: var(--space-3);
+}
+.empty h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.empty p {
+  max-width: 55ch;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.empty button {
+  margin-top: var(--space-3);
+}
+.form {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 560px;
+}
+.form input {
+  max-width: 100%;
+}
+.compactForm {
+  gap: var(--space-4);
+}
+.compactForm :global(.form-field) {
+  margin-bottom: 0;
+}
+.compactForm .note {
+  margin-block: var(--space-1) 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-8);
+}
+.tabs button {
+  min-height: 48px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  padding: var(--space-2) 0;
+}
+.tabs button[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+  font-weight: 600;
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.address {
+  overflow-wrap: anywhere;
+}
+.grant {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-block: var(--space-6) var(--space-8);
+}
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 160px;
+  font-size: 13px;
+}
+.grant select,
+.member select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.member select {
+  width: auto;
+}
+.grant select:focus-visible,
+.member select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--border);
+}
+.member .identity {
+  min-width: 120px;
+}
+@media (max-width: 760px) {
+  .heading {
+    gap: 0;
+  }
+  .heading .actions {
+    width: 100%;
+  }
+  .inboxRow {
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .inboxRow .identity {
+    flex-basis: calc(100% - 30px);
+  }
+  .inboxRow .permission {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .empty {
+    padding: var(--space-8) var(--space-4);
+  }
+  .member {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .grant {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .selectField {
+    min-width: 0;
+  }
+  .member .actions {
+    width: 100%;
+  }
+}

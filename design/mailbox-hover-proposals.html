@@ -1,0 +1,105 @@
+<div id="mailbox-hover-proposals">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
+    #mailbox-hover-proposals { --rail-bg:#1c1c1c; --rail-canvas:#171717; --rail-text:#ededed; --rail-muted:#aaa; --rail-border:#363636; --rail-hover:#2b2b2b; --rail-control:#818181; font:14px/1.5 'DM Sans',sans-serif; }
+    #mailbox-hover-proposals * { box-sizing:border-box; }
+    #mailbox-hover-proposals .stage { padding:20px 0 8px; min-height:465px; }
+    #mailbox-hover-proposals .window { position:relative; isolation:isolate; display:flex; width:100%; max-width:630px; min-height:380px; margin:auto; border:1px solid var(--rail-border); border-radius:10px; color:var(--rail-text); background:var(--rail-canvas); color-scheme:dark; }
+    #mailbox-hover-proposals .rail { position:relative; width:64px; flex-shrink:0; padding:14px 10px; border-right:1px solid var(--rail-border); background:var(--rail-bg); border-radius:9px 0 0 9px; }
+    #mailbox-hover-proposals .account-row { position:relative; height:50px; width:44px; z-index:2; }
+    #mailbox-hover-proposals .account-row[data-open="true"] { z-index:6; }
+    #mailbox-hover-proposals .account { position:relative; z-index:3; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--rail-text); font:inherit; touch-action:manipulation; }
+    #mailbox-hover-proposals .circle { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--rail-control); border-radius:50%; background:var(--rail-bg); font-size:12px; font-weight:600; }
+    #mailbox-hover-proposals .account[aria-current="page"] { outline:1px solid var(--rail-text); outline-offset:-1px; }
+    #mailbox-hover-proposals .account[aria-current="page"] .circle { color:var(--rail-bg); background:var(--rail-text); border-color:var(--rail-text); }
+    #mailbox-hover-proposals button:focus-visible { outline:2px solid var(--rail-text); outline-offset:3px; }
+    #mailbox-hover-proposals .badge { position:absolute; top:0; right:0; min-width:17px; height:17px; padding:0 4px; border-radius:10px; color:var(--rail-bg); background:var(--rail-text); font-size:10px; font-weight:600; line-height:17px; font-variant-numeric:tabular-nums; }
+    #mailbox-hover-proposals .folders { width:200px; padding:23px 14px; border-right:1px solid var(--rail-border); }
+    #mailbox-hover-proposals .identity { padding:0 8px 17px; border-bottom:1px solid var(--rail-border); margin-bottom:14px; }
+    #mailbox-hover-proposals .identity strong { display:block; font-size:15px; font-weight:500; }
+    #mailbox-hover-proposals .identity span { color:var(--rail-muted); font-size:12px; }
+    #mailbox-hover-proposals .folder { display:flex; align-items:center; gap:10px; height:36px; padding:0 10px; color:var(--rail-muted); font-size:13px; }
+    #mailbox-hover-proposals .folder.active { background:var(--rail-hover); border-radius:6px; color:var(--rail-text); }
+    #mailbox-hover-proposals .folder svg { width:16px; height:16px; }
+    #mailbox-hover-proposals .mail-area { flex:1; min-width:0; padding:26px 18px; }
+    #mailbox-hover-proposals .mail-line { height:5px; max-width:190px; background:var(--rail-border); margin-bottom:13px; border-radius:3px; }
+    #mailbox-hover-proposals .mail-line.short { width:60%; margin-bottom:36px; }
+    #mailbox-hover-proposals .reveal { position:absolute; z-index:2; left:54px; top:3px; width:max-content; max-width:min(380px,calc(var(--stage-width,630px) - 86px)); padding:10px 13px; background:var(--rail-hover); border:1px solid var(--rail-border); border-radius:6px; color:var(--rail-text); box-shadow:0 6px 18px #0004; opacity:0; visibility:hidden; pointer-events:none; transform:translateX(-7px); transition:opacity 180ms ease-out,transform 180ms cubic-bezier(.16,1,.3,1),visibility 180ms; }
+    #mailbox-hover-proposals .reveal::before { content:''; position:absolute; right:100%; top:0; width:14px; height:100%; }
+    #mailbox-hover-proposals .address { display:block; overflow-wrap:anywhere; font-size:13px; }
+    #mailbox-hover-proposals [data-open="true"] .reveal { opacity:1; visibility:visible; pointer-events:auto; transform:translateX(0); }
+    #mailbox-hover-proposals [data-kind="capsule"] .reveal { left:0; top:0; min-height:44px; max-width:min(420px,calc(var(--stage-width,630px) - 32px)); padding:11px 17px 11px 53px; border-radius:24px; clip-path:inset(0 calc(100% - 44px) 0 0 round 24px); transform:none; transition:clip-path 220ms cubic-bezier(.16,1,.3,1),opacity 180ms ease-out,visibility 220ms; }
+    #mailbox-hover-proposals [data-kind="capsule"] [data-open="true"] .reveal { clip-path:inset(0 0 0 0 round 24px); }
+    #mailbox-hover-proposals [data-kind="card"] .reveal { top:-11px; padding:12px 16px; background:var(--rail-bg); transform:translateX(-6px) scale(.97); transform-origin:left center; transition-duration:200ms; }
+    #mailbox-hover-proposals [data-kind="card"] [data-open="true"] .reveal { transform:translateX(0) scale(1); }
+    #mailbox-hover-proposals .reveal-name { display:block; margin-bottom:3px; font-size:14px; font-weight:500; }
+    #mailbox-hover-proposals [data-kind="card"] .address { color:var(--rail-muted); }
+    #mailbox-hover-proposals .preview-controls { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:16px; }
+    #mailbox-hover-proposals .timing { color:light-dark(#686868,#aaa); font:12px/1.5 'DM Sans',sans-serif; }
+    @media (max-width:420px) { #mailbox-hover-proposals .folders { width:calc(100% - 64px); } #mailbox-hover-proposals .mail-area { display:none; } }
+    @media (prefers-reduced-motion:reduce) { #mailbox-hover-proposals .reveal, #mailbox-hover-proposals [data-kind] .reveal { transition:none; transform:none; } }
+  </style>
+  <div class="viz-carousel viz-dotted-background" aria-label="Mailbox address hover options" data-previous-label="Anterior" data-next-label="Próximo">
+    <section class="stage" data-variant="Cápsula" data-kind="capsule" aria-label="Email extends from the avatar">
+      <div class="window"><div class="rail" aria-label="Mailboxes"></div><div class="folders"></div><div class="mail-area" aria-hidden="true"></div></div>
+      <div class="preview-controls"><button type="button" class="btn replay">Replay animation</button><span class="timing">220 ms</span></div>
+    </section>
+    <section class="stage" data-variant="Etiqueta" data-kind="label" aria-label="Floating email label" hidden>
+      <div class="window"><div class="rail" aria-label="Mailboxes"></div><div class="folders"></div><div class="mail-area" aria-hidden="true"></div></div>
+      <div class="preview-controls"><button type="button" class="btn replay">Replay animation</button><span class="timing">180 ms</span></div>
+    </section>
+    <section class="stage" data-variant="Cartão" data-kind="card" aria-label="Mailbox name and full email card" hidden>
+      <div class="window"><div class="rail" aria-label="Mailboxes"></div><div class="folders"></div><div class="mail-area" aria-hidden="true"></div></div>
+      <div class="preview-controls"><button type="button" class="btn replay">Replay animation</button><span class="timing">200 ms</span></div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('mailbox-hover-proposals');
+      const accounts = [
+        ['DE','Design','design@example.com',''],
+        ['NO','Notifications','notifications@example.com',''],
+        ['SA','Sales','sales@sample-business.example','1'],
+        ['CO','Contact','contact@example.com','99+'],
+        ['LU','Lucas','lucas@example.com','14'],
+        ['SI','Support','support@example.com','17'],
+        ['SI','Systems','systems@example.com','99+']
+      ];
+      root.querySelectorAll('.stage').forEach((stage,stageIndex) => {
+        const rail = stage.querySelector('.rail');
+        const windowEl = stage.querySelector('.window');
+        new ResizeObserver(entries => windowEl.style.setProperty('--stage-width',entries[0].contentRect.width+'px')).observe(windowEl);
+        let closing;
+        const close = () => { clearTimeout(closing); rail.querySelectorAll('.account-row').forEach(row => row.dataset.open='false'); };
+        const show = row => { close(); row.dataset.open='true'; };
+        accounts.forEach(([initials,name,address,count],index) => {
+          const row=document.createElement('div'); row.className='account-row'; row.dataset.open=index===2?'true':'false';
+          const button=document.createElement('button'); button.type='button'; button.className='account cursor-interaction'; button.setAttribute('aria-label',name+' '+address+(count?', '+count+' unread':''));
+          if(index===1) button.setAttribute('aria-current','page');
+          const circle=document.createElement('span'); circle.className='circle'; circle.textContent=initials; circle.setAttribute('aria-hidden','true'); button.append(circle);
+          if(count) { const badge=document.createElement('span'); badge.className='badge'; badge.textContent=count; badge.setAttribute('aria-hidden','true'); button.append(badge); }
+          const reveal=document.createElement('div'); reveal.className='reveal'; reveal.id='hover-address-'+stageIndex+'-'+index; reveal.setAttribute('role','tooltip');
+          if(stage.dataset.kind==='card') { const title=document.createElement('span'); title.className='reveal-name'; title.textContent=name; reveal.append(title); }
+          const email=document.createElement('span'); email.className='address'; email.textContent=address; reveal.append(email);
+          button.setAttribute('aria-describedby',reveal.id); row.append(button,reveal); rail.append(row);
+          row.addEventListener('pointerenter',event => { if(event.pointerType!=='touch') show(row); });
+          row.addEventListener('pointerleave',() => { closing=setTimeout(close,140); });
+          button.addEventListener('focus',() => show(row));
+          row.addEventListener('focusout',event => { if(!row.contains(event.relatedTarget)) close(); });
+          button.addEventListener('pointerdown',event => { if(event.pointerType==='touch') event.preventDefault(); });
+          button.addEventListener('click',event => { if(event.pointerType==='touch') row.dataset.open==='true'?close():show(row); else show(row); });
+        });
+        stage.querySelector('.folders').innerHTML='<div class="identity"><strong>notifications</strong><span>@example.com</span></div><div class="folder active"><i data-lucide="inbox" aria-hidden="true"></i>Inbox</div><div class="folder"><i data-lucide="star" aria-hidden="true"></i>Favorites</div><div class="folder"><i data-lucide="send" aria-hidden="true"></i>Sent</div><div class="folder"><i data-lucide="archive" aria-hidden="true"></i>Archive</div>';
+        stage.querySelector('.mail-area').innerHTML='<div class="mail-line"></div><div class="mail-line short"></div><div class="mail-line"></div><div class="mail-line short"></div><div class="mail-line"></div><div class="mail-line short"></div>';
+        stage.querySelector('.replay').addEventListener('click',() => { close(); rail.children[2].querySelector('.reveal').getBoundingClientRect(); show(rail.children[2]); });
+        stage.addEventListener('keydown',event => { if(event.key==='Escape') close(); });
+        if(globalThis.Tweak) {
+          const settings={duration:stage.dataset.kind==='capsule'?220:stage.dataset.kind==='card'?200:180};
+          const tweak=new Tweak({container:windowEl,onChange:() => stage.querySelectorAll('.reveal').forEach(el => el.style.transitionDuration=settings.duration+'ms')});
+          tweak.addSlider(settings,'duration',{label:'Reveal duration',min:120,max:350,step:10,unit:'ms'});
+        }
+      });
+      if(globalThis.lucide) lucide.createIcons({attrs:{width:16,height:16}});
+    })();
+  </script>
+</div>

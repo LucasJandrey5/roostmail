@@ -1,0 +1,189 @@
+"use client";
+
+import {
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { useTranslations } from "next-intl";
+import {
+  Activity,
+  Bell,
+  CircleCheck,
+  CircleX,
+  Inbox,
+  KeyRound,
+  Plug,
+  RefreshCw,
+  Settings2,
+  ShieldAlert,
+  Unplug,
+} from "lucide-react";
+import { useErrorMessage } from "@/i18n/api-errors";
+import type { Connection } from "./api";
+import { HostingerConnection } from "./hostinger-connection";
+import styles from "./providers.module.css";
+
+const tabs = ["mailboxes", "credentials", "diagnostics"] as const;
+export type ConnectionTab = (typeof tabs)[number];
+const tabIcons = {
+  mailboxes: Inbox,
+  credentials: KeyRound,
+  diagnostics: Activity,
+};
+
+export function SavedConnection({
+  connection,
+  disabled,
+  pending,
+  onCheck,
+  onManage,
+  children,
+}: {
+  connection: Connection;
+  disabled: boolean;
+  pending: boolean;
+  onCheck: (event: MouseEvent<HTMLButtonElement>) => void;
+  onManage: (event: MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Connections");
+  const common = useTranslations("Common");
+  const errorMessage = useErrorMessage();
+  const id = useId();
+  const [tab, setTab] = useState<ConnectionTab>("mailboxes");
+  const buttons = useRef<
+    Partial<Record<ConnectionTab, HTMLButtonElement | null>>
+  >({});
+  const mail = connection.provider === "hostinger";
+  const ProviderIcon = mail ? Plug : Bell;
+  const StatusIcon = {
+    connected: CircleCheck,
+    unavailable: CircleX,
+    restricted: ShieldAlert,
+    disconnected: Unplug,
+  }[connection.status];
+
+  return (
+    <article className={styles.connection} aria-labelledby={`${id}-title`}>
+      <header className={styles.connectionHeader}>
+        <div className={styles.identity}>
+          <span className={styles.providerIcon}>
+            <ProviderIcon aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id={`${id}-title`}>{connection.name}</h2>
+            <p className={styles.connectionStatus}>
+              <StatusIcon aria-hidden="true" />
+              {t(`states.${connection.status}`)}
+            </p>
+          </div>
+        </div>
+        <button
+          className="secondary-button"
+          disabled={disabled}
+          onClick={(event) => {
+            setTab("credentials");
+            onManage(event);
+          }}
+        >
+          <Settings2 aria-hidden="true" />
+          {t("manage")}
+        </button>
+      </header>
+      {connection.error_code && (
+        <p role="alert" className={styles.connectionError}>
+          {errorMessage(connection.error_code)}
+        </p>
+      )}
+      {mail && (
+        <div
+          className={styles.tabs}
+          role="tablist"
+          aria-label={t("tabsFor", { name: connection.name })}
+        >
+          {tabs.map((value, index) => {
+            const Icon = tabIcons[value];
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                id={`${id}-${value}-tab`}
+                aria-controls={`${id}-${value}`}
+                aria-selected={tab === value}
+                tabIndex={tab === value ? 0 : -1}
+                disabled={Boolean(children) && value !== "credentials"}
+                ref={(element) => {
+                  buttons.current[value] = element;
+                }}
+                onClick={() => setTab(value)}
+                onKeyDown={(event) => {
+                  if (children) return;
+                  const next =
+                    event.key === "ArrowRight"
+                      ? tabs[(index + 1) % tabs.length]
+                      : event.key === "ArrowLeft"
+                        ? tabs[(index + tabs.length - 1) % tabs.length]
+                        : event.key === "Home"
+                          ? tabs[0]
+                          : event.key === "End"
+                            ? tabs[tabs.length - 1]
+                            : null;
+                  if (next) {
+                    event.preventDefault();
+                    setTab(next);
+                    buttons.current[next]?.focus();
+                  }
+                }}
+              >
+                <Icon aria-hidden="true" />
+                {t(value)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {mail && (
+        <HostingerConnection id={connection.id} tab={tab} panelPrefix={id} />
+      )}
+      <section
+        className={styles.tabPanel}
+        id={`${id}-credentials`}
+        role={mail ? "tabpanel" : undefined}
+        aria-labelledby={mail ? `${id}-credentials-tab` : undefined}
+        hidden={mail && tab !== "credentials"}
+        tabIndex={mail ? 0 : undefined}
+      >
+        <h3 className={styles.sectionHeading}>
+          <KeyRound aria-hidden="true" />
+          {t("credentials")}
+        </h3>
+        <dl className={styles.diagnostics}>
+          <div>
+            <dt>{t("provider")}</dt>
+            <dd>{mail ? "Hostinger" : "Resend"}</dd>
+          </div>
+          <div>
+            <dt>{t("fingerprintLabel")}</dt>
+            <dd>{connection.fingerprint || common("unavailable")}</dd>
+          </div>
+        </dl>
+        {connection.status !== "disconnected" && (
+          <button
+            className="secondary-button"
+            disabled={disabled}
+            aria-busy={pending}
+            onClick={onCheck}
+          >
+            <RefreshCw aria-hidden="true" />
+            {t("check")}
+          </button>
+        )}
+        {children}
+      </section>
+    </article>
+  );
+}

@@ -1,0 +1,351 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import { Bell, Plus } from "lucide-react";
+import { APIError, authRequest, leaveOnExpired } from "@/lib/api/auth";
+import { Feedback } from "@/features/auth/auth-forms";
+import { SavedConnection } from "./saved-connection";
+import { all, base, type Connection } from "./api";
+import styles from "./providers.module.css";
+
+export function ProviderWorkspace() {
+  const t = useTranslations("Connections");
+  const common = useTranslations("Common");
+  const [items, setItems] = useState<Connection[] | null>(null);
+  const [error, setError] = useState<APIError | null>(null);
+  const [configured, setConfigured] = useState(false);
+  const [version, setVersion] = useState(0);
+  const [editing, setEditing] = useState<Connection | "new" | null>(null);
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState("");
+  const busy = useRef(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const feedback = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      all<Connection>(base),
+      authRequest<{ configured: boolean }>(base),
+    ])
+      .then(([connections, meta]) => {
+        if (active) {
+          setItems(connections);
+          setConfigured(meta.configured);
+          setError(null);
+        }
+      })
+      .catch((e) => {
+        if (active) setError(leaveOnExpired(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [version]);
+  useEffect(() => {
+    if (done) feedback.current?.focus();
+    else if (editing === null) trigger.current?.focus();
+  }, [done, editing]);
+  function finish(message: string) {
+    setEditing(null);
+    setDone(message);
+    setVersion((v) => v + 1);
+  }
+  async function check(connection: Connection) {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(null);
+    setDone("");
+    try {
+      await authRequest(`${base}/${connection.id}/check`, "POST", {});
+      finish(t("checked"));
+    } catch (e) {
+      setError(leaveOnExpired(e));
+      setVersion((v) => v + 1);
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  return (
+    <div className={styles.workspace}>
+      <header className={styles.pageHeader}>
+        <h1>{t("title")}</h1>
+        {configured && (
+          <button
+            className="primary-button"
+            disabled={pending || editing !== null}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setDone("");
+              setEditing("new");
+            }}
+          >
+            <Plus aria-hidden="true" />
+            {t("add")}
+          </button>
+        )}
+      </header>
+      <div className={styles.feedback}>
+        <Feedback message={error} />
+        {done && (
+          <p ref={feedback} role="status" tabIndex={-1}>
+            {done}
+          </p>
+        )}
+        {items === null && !error && <p role="status">{common("loading")}</p>}
+        {items === null && error && (
+          <button
+            className="secondary-button"
+            onClick={() => setVersion((v) => v + 1)}
+          >
+            {common("retry")}
+          </button>
+        )}
+        {items !== null && !configured && <p>{t("keyMissing")}</p>}
+        {items?.length === 0 && <p>{t("empty")}</p>}
+      </div>
+      {editing === "new" && (
+        <section className={styles.newConnection} aria-label={t("add")}>
+          <ConnectionForm
+            saved={finish}
+            cancel={() => {
+              setEditing(null);
+            }}
+          />
+        </section>
+      )}
+      {(["hostinger", "resend"] as const).map((provider) => {
+        const connections = items?.filter((item) => item.provider === provider);
+        if (!connections?.length) return null;
+        return (
+          <section
+            className={styles.connectionGroup}
+            key={provider}
+            aria-label={t(provider === "resend" ? "notices" : "mailTitle")}
+          >
+            {provider === "resend" && (
+              <h2 className={styles.sectionHeading}>
+                <Bell aria-hidden="true" />
+                {t("notices")}
+              </h2>
+            )}
+            {connections.map((connection) => (
+              <SavedConnection
+                key={connection.id}
+                connection={connection}
+                disabled={pending || editing !== null}
+                pending={pending}
+                onCheck={(event) => {
+                  trigger.current = event.currentTarget;
+                  void check(connection);
+                }}
+                onManage={(event) => {
+                  trigger.current = event.currentTarget;
+                  setDone("");
+                  setEditing(connection);
+                }}
+              >
+                {typeof editing === "object" &&
+                  editing?.id === connection.id && (
+                    <ConnectionForm
+                      key={connection.id}
+                      connection={connection}
+                      saved={finish}
+                      cancel={() => {
+                        setEditing(null);
+                      }}
+                    />
+                  )}
+              </SavedConnection>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+function ConnectionForm({
+  connection,
+  saved,
+  cancel,
+}: {
+  connection?: Connection;
+  saved: (message: string) => void;
+  cancel: () => void;
+}) {
+  const t = useTranslations("Connections");
+  const common = useTranslations("Common");
+  const [error, setError] = useState<APIError | null>(null);
+  const [pending, setPending] = useState(false);
+  const [provider, setProvider] = useState<"hostinger" | "resend">(
+    connection?.provider ?? "hostinger",
+  );
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [replacingKey, setReplacingKey] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const busy = useRef(false);
+  useEffect(() => {
+    form.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, []);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(null);
+    const element = event.currentTarget;
+    const data = new FormData(element);
+    try {
+      if (disconnecting) {
+        await authRequest(`${base}/${connection!.id}/disconnect`, "POST", {
+          password: data.get("password"),
+        });
+        saved(t("disconnected"));
+      } else {
+        await authRequest<Connection>(
+          `${base}${connection ? `/${connection.id}` : ""}`,
+          connection ? "PATCH" : "POST",
+          {
+            provider,
+            name: data.get("name"),
+            api_key: data.get("api_key"),
+            password: data.get("password") || "",
+          },
+        );
+        saved(t(provider === "hostinger" ? "hostingerSaved" : "saved"));
+      }
+    } catch (e) {
+      setError(leaveOnExpired(e));
+    } finally {
+      for (const name of ["api_key", "password"]) {
+        const input = element.elements.namedItem(name);
+        if (input instanceof HTMLInputElement) {
+          input.value = "";
+          setReplacingKey(false);
+        }
+      }
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  return (
+    <form ref={form} className={styles.form} onSubmit={submit}>
+      <h3>
+        {t(
+          disconnecting ? "disconnectTitle" : connection ? "editTitle" : "add",
+        )}
+      </h3>
+      {disconnecting ? (
+        <p>{t("disconnectHelp")}</p>
+      ) : (
+        <>
+          {!connection && (
+            <label className={styles.field}>
+              <span>{t("provider")}</span>
+              <select
+                value={provider}
+                disabled={pending}
+                onChange={(e) =>
+                  setProvider(e.target.value as "hostinger" | "resend")
+                }
+              >
+                <option value="hostinger">Hostinger</option>
+                <option value="resend">{t("resendNotices")}</option>
+              </select>
+            </label>
+          )}
+          <label className={styles.field}>
+            <span>{t("name")}</span>
+            <input
+              name="name"
+              defaultValue={connection?.name ?? ""}
+              placeholder={provider === "hostinger" ? "Hostinger" : undefined}
+              required={provider === "resend"}
+              maxLength={100}
+              disabled={pending}
+            />
+          </label>
+          <label className={styles.field}>
+            <span>
+              {t(
+                connection
+                  ? "replacementKey"
+                  : provider === "hostinger"
+                    ? "hostingerToken"
+                    : "apiKey",
+              )}
+            </span>
+            <input
+              name="api_key"
+              type="password"
+              autoComplete="new-password"
+              required={!connection}
+              onChange={(event) =>
+                setReplacingKey(Boolean(event.currentTarget.value))
+              }
+              maxLength={provider === "hostinger" ? 4096 : 512}
+              disabled={pending}
+            />
+          </label>
+          <details className={styles.formHelp}>
+            <summary>{t("credentialHelp")}</summary>
+            <p>{t(provider === "hostinger" ? "hostingerHelp" : "keyHelp")}</p>
+          </details>
+        </>
+      )}
+      {connection && (
+        <label className={styles.field}>
+          <span>{t("password")}</span>
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required={disconnecting || replacingKey}
+            disabled={pending}
+          />
+        </label>
+      )}
+      <Feedback message={error} />
+      <div className={styles.actions}>
+        <button className="primary-button" disabled={pending}>
+          {pending
+            ? common("saving")
+            : t(disconnecting ? "disconnect" : "save")}
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={pending}
+          onClick={cancel}
+        >
+          {common("cancel")}
+        </button>
+        {connection &&
+          connection.status !== "disconnected" &&
+          !disconnecting && (
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={pending}
+              onClick={() => {
+                setDisconnecting(true);
+                setError(null);
+                form.current?.reset();
+                setTimeout(
+                  () =>
+                    form.current
+                      ?.querySelector<HTMLInputElement>('[name="password"]')
+                      ?.focus(),
+                  0,
+                );
+              }}
+            >
+              {t("disconnect")}
+            </button>
+          )}
+      </div>
+    </form>
+  );
+}

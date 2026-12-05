@@ -1,0 +1,821 @@
+paths:
+  /api/v1/admin/connections:
+    get:
+      operationId: listProviderConnections
+      summary: List saved connections.
+      tags:
+      - Providers
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderConnectionPage'
+        '400':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '429':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: createProviderConnection
+      summary: Validate and save a connection credential.
+      tags:
+      - Providers
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderConnection'
+        '400':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '429':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider
+              properties:
+                name:
+                  type: string
+                api_key:
+                  type: string
+                  writeOnly: true
+                password:
+                  type: string
+                  writeOnly: true
+                provider:
+                  type: string
+                  enum:
+                  - resend
+                  - hostinger
+              description: Resend credentials support sign-in notices. Hostinger Mail API tokens start automatic independent discovery, receiving and history. Hostinger name defaults automatically.
+  /api/v1/admin/connections/{cid}:
+    patch:
+      operationId: updateProviderConnection
+      summary: Update a saved connection.
+      tags:
+      - Providers
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderConnection'
+        '400':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '429':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - name: cid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider
+              properties:
+                name:
+                  type: string
+                api_key:
+                  type: string
+                  writeOnly: true
+                password:
+                  type: string
+                  writeOnly: true
+                provider:
+                  type: string
+                  enum:
+                  - resend
+                  - hostinger
+              description: Resend credentials support sign-in notices. Hostinger Mail API tokens start automatic independent discovery, receiving and history. Hostinger name defaults automatically.
+  /api/v1/admin/connections/{cid}/check:
+    post:
+      operationId: checkProviderConnection
+      summary: Check saved credentials.
+      tags:
+      - Providers
+      security:
+      - SessionCookie: []
+      responses:
+        '204':
+          description: Successful response.
+        '400':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '429':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - name: cid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /api/v1/admin/connections/{cid}/disconnect:
+    post:
+      operationId: disconnectProviderConnection
+      summary: Disconnect without deleting local inboxes or messages.
+      tags:
+      - Providers
+      security:
+      - SessionCookie: []
+      responses:
+        '204':
+          description: Successful response.
+        '400':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '429':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Request could not be completed. Stable code; no provider secrets.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      parameters:
+      - name: cid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+                  writeOnly: true
+  /api/v1/admin/connections/{cid}/sender-domains:
+    get:
+      operationId: listResendSenderDomains
+      summary: Refresh the Resend sign-in sender catalog; no mailbox discovery.
+      tags:
+      - Connections
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResendSenderDomainPage'
+        '400':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: &id001
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '503':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+      parameters:
+      - name: cid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/admin/providers:
+    get:
+      operationId: listProviderDefinitions
+      summary: List implemented credential and mail capabilities.
+      tags:
+      - Connections
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProviderDefinition'
+        '400':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+        '503':
+          description: Safe error response.
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/admin/connections/{cid}/hostinger:
+    get:
+      operationId: getHostingerConnectionStatus
+      summary: Read discovery conflicts and independent mailbox stages.
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: cid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Discovery and mailbox status.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  discovered_at:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        address:
+                          type: string
+                        code:
+                          type: string
+                      required:
+                      - address
+                      - code
+                  mailboxes:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        source_id:
+                          type: string
+                          format: uuid
+                        inbox_id:
+                          type: string
+                          format: uuid
+                        address:
+                          type: string
+                        history:
+                          type: string
+                        receiving:
+                          type: string
+                        sending:
+                          type: string
+                        available:
+                          type: boolean
+                        receiving_mode:
+                          type: string
+                        callback_error:
+                          type: string
+                        last_reconciled_at:
+                          type:
+                          - string
+                          - 'null'
+                          format: date-time
+                        processed:
+                          type: integer
+                          minimum: 0
+                        total:
+                          type: integer
+                          minimum: 0
+                      required:
+                      - source_id
+                      - inbox_id
+                      - address
+                      - history
+                      - receiving
+                      - sending
+                      - available
+                      - receiving_mode
+                      - callback_error
+                      - last_reconciled_at
+                      - processed
+                      - total
+                  poll_interval_seconds:
+                    type: integer
+                    minimum: 0
+                required:
+                - discovered_at
+                - issues
+                - mailboxes
+                - poll_interval_seconds
+        '403':
+          description: Administrator authority required.
+        '404':
+          description: Hostinger connection not found.
+  /api/v1/webhooks/hostinger/{sid}/{owner}:
+    post:
+      operationId: hostingerCallback
+      summary: Authenticate an opaque callback and durably wake mailbox reconciliation.
+      security:
+      - HostingerWebhookBearer: []
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        '204':
+          description: Reconciliation persisted.
+        '400':
+          description: Invalid JSON.
+        '401':
+          description: Invalid bearer secret or association.
+        '413':
+          description: Body exceeds 64 KiB.
+        '503':
+          description: Work could not be persisted.
+components:
+  schemas:
+    ProviderConnection:
+      type: object
+      required:
+      - id
+      - name
+      - fingerprint
+      - generation
+      - status
+      - last_checked_at
+      - error_code
+      - created_at
+      - provider
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        fingerprint:
+          type: string
+        generation:
+          type: integer
+        status:
+          type: string
+          enum:
+          - connected
+          - unavailable
+          - restricted
+          - disconnected
+        last_checked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        error_code:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        provider:
+          type: string
+          enum:
+          - resend
+          - hostinger
+    ProviderConnectionPage:
+      type: object
+      required:
+      - items
+      - configured
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderConnection'
+        next_cursor:
+          type: string
+        configured:
+          type: boolean
+    ResendDNSRecord:
+      type: object
+      required:
+      - record
+      - name
+      - type
+      - value
+      - ttl
+      - status
+      properties:
+        record:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        value:
+          type: string
+        ttl:
+          type: string
+        status:
+          type: string
+        priority:
+          type: integer
+    ResendCapabilities:
+      type: object
+      required:
+      - sending
+      - receiving
+      properties:
+        sending:
+          type: string
+        receiving:
+          type: string
+    ResendDomain:
+      type: object
+      required:
+      - id
+      - name
+      - region
+      - status
+      - open_tracking
+      - click_tracking
+      - capabilities
+      - records
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        region:
+          type: string
+        status:
+          type: string
+        open_tracking:
+          type: boolean
+        click_tracking:
+          type: boolean
+        tls:
+          type: string
+        capabilities:
+          $ref: '#/components/schemas/ResendCapabilities'
+        records:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ResendDNSRecord'
+    ResendSenderDomain:
+      type: object
+      required:
+      - id
+      - connection_id
+      - provider_id
+      - name
+      - region
+      - snapshot
+      - lifecycle
+      - error_code
+      properties:
+        id:
+          type: string
+          format: uuid
+        connection_id:
+          type: string
+          format: uuid
+        provider_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        region:
+          type: string
+        snapshot:
+          $ref: '#/components/schemas/ResendDomain'
+        lifecycle:
+          type: string
+        error_code:
+          type: string
+    ProviderDefinition:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      - credentials_available
+      - mail_available
+      properties:
+        provider:
+          type: string
+          enum:
+          - resend
+          - hostinger
+        credentials_available:
+          type: boolean
+        mail_available:
+          type: boolean
+    ResendSenderDomainPage:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResendSenderDomain'

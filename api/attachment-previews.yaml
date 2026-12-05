@@ -1,0 +1,54 @@
+paths:
+  /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/preview:
+    get:
+      operationId: getAttachmentPreview
+      summary: Get a bounded passive PNG preview of an authorized attachment.
+      description: >-
+        Rechecks live session/MFA and inbox/message/attachment access, including cached
+        bytes. Missing Hostinger previews queue bounded background original retrieval;
+        the request never downloads a provider original. PNG/JPEG/GIF only, with the
+        first GIF frame rendered as PNG. No original file or download is exposed.
+      x-implementation-status: implemented
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: message_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: attachment_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: size
+        in: query
+        schema: {type: string, enum: [thumbnail]}
+        description: Omit for the 1600px/2MiB preview; thumbnail uses at most 320px/512KiB.
+      responses:
+        '200':
+          description: Re-encoded image/png, with no-store, nosniff and same-origin resource policy.
+          content:
+            image/png:
+              schema: {type: string, format: binary}
+        '202':
+          description: Background retrieval pending; retry in a bounded window.
+          headers:
+            Retry-After:
+              schema: {type: string, const: '2'}
+        '204':
+          description: Unsupported, oversized, unavailable, changed original or exhausted retrieval attempts.
+        '400':
+          $ref: './mail.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './mail.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './mail.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './mail.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './mail.yaml#/components/responses/Unavailable'

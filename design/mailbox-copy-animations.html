@@ -1,0 +1,122 @@
+<div id="mailbox-copy-animations">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
+    #mailbox-copy-animations { --mail-surface: light-dark(#fff,#1c1c1c); --mail-text: light-dark(#202020,#ededed); --mail-muted: light-dark(#686868,#aaa); --mail-line: light-dark(#e5e5e5,#363636); --mail-hover: light-dark(#ededed,#2b2b2b); --mail-focus: light-dark(#686868,#aaa); }
+    #mailbox-copy-animations .stage { display: grid; place-items: center; min-height: 350px; padding: 32px 12px; }
+    #mailbox-copy-animations .mail-sidebar { box-sizing: border-box; width: 224px; padding: 24px 12px; background: var(--mail-surface); color: var(--mail-text); border: 1px solid var(--mail-line); border-radius: 10px; font: 14px/1.5 'DM Sans',sans-serif; }
+    #mailbox-copy-animations .mail-identity { position: relative; box-sizing: border-box; display: block; width: 100%; min-height: 64px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; font: inherit; isolation: isolate; overflow: hidden; }
+    #mailbox-copy-animations .mail-identity:focus-visible { outline: 2px solid var(--mail-focus); outline-offset: 3px; }
+    #mailbox-copy-animations .name { display: block; font-size: 15px; font-weight: 600; }
+    #mailbox-copy-animations .domain { display: block; margin-top: 4px; color: var(--mail-muted); font-size: 12px; overflow-wrap: anywhere; }
+    #mailbox-copy-animations .divider { margin: 10px 0 16px; border: 0; border-top: 1px solid var(--mail-line); }
+    #mailbox-copy-animations .folder { display: flex; align-items: center; gap: 10px; min-height: 38px; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; color: var(--mail-muted); font-size: 13px; }
+    #mailbox-copy-animations .folder.selected { color: var(--mail-text); background: var(--mail-hover); font-weight: 500; }
+    #mailbox-copy-animations .folder svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.65; }
+    #mailbox-copy-animations .indicator { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 20px; height: 20px; pointer-events: none; }
+    #mailbox-copy-animations .indicator svg { position: absolute; width: 16px; height: 16px; stroke-width: 1.8; }
+    #mailbox-copy-animations .success-icon { opacity: 0; }
+    #mailbox-copy-animations [data-effect="icon"] .copy-icon { opacity: .55; }
+    #mailbox-copy-animations .trace { position: absolute; right: 10px; left: 10px; bottom: 4px; height: 2px; border-radius: 1px; background: var(--mail-text); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+    #mailbox-copy-animations .stamp { position: absolute; inset: 0; display: grid; place-items: center; background: var(--mail-hover); opacity: 0; pointer-events: none; }
+    #mailbox-copy-animations .stamp svg { width: 24px; height: 24px; stroke-width: 1.8; }
+    #mailbox-copy-animations .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (hover:hover) { #mailbox-copy-animations .mail-identity:hover { background: var(--mail-hover); } }
+    @media(max-width:380px) { #mailbox-copy-animations .stage { min-height: 350px; padding: 24px 8px; } }
+  </style>
+  <div class="viz-carousel viz-dotted-background" aria-label="Copy animation options" data-previous-label="Anterior" data-next-label="Próximo">
+    <section class="stage" data-variant="Ícone" aria-label="Copy icon changes to a check">
+      <div class="mail-sidebar">
+        <button type="button" class="mail-identity cursor-interaction" data-effect="icon" aria-label="Preview copy animation for sales@sample-business.example">
+          <span class="name">sales</span><span class="domain">@sample-business.example</span>
+          <span class="indicator" aria-hidden="true"><i data-lucide="copy" class="copy-icon"></i><i data-lucide="check" class="success-icon"></i></span>
+        </button>
+        <hr class="divider">
+        <div class="folder selected"><i data-lucide="inbox" aria-hidden="true"></i>Inbox</div>
+        <div class="folder"><i data-lucide="star" aria-hidden="true"></i>Favorites</div>
+        <div class="folder"><i data-lucide="send" aria-hidden="true"></i>Sent</div>
+        <span class="sr-only" role="status"></span>
+      </div>
+    </section>
+    <section class="stage" data-variant="Traço" aria-label="A line follows the email address" hidden>
+      <div class="mail-sidebar">
+        <button type="button" class="mail-identity cursor-interaction" data-effect="trace" aria-label="Preview copy animation for sales@sample-business.example">
+          <span class="name">sales</span><span class="domain">@sample-business.example</span>
+          <span class="trace" aria-hidden="true"></span>
+        </button>
+        <hr class="divider">
+        <div class="folder selected"><i data-lucide="inbox" aria-hidden="true"></i>Inbox</div>
+        <div class="folder"><i data-lucide="star" aria-hidden="true"></i>Favorites</div>
+        <div class="folder"><i data-lucide="send" aria-hidden="true"></i>Sent</div>
+        <span class="sr-only" role="status"></span>
+      </div>
+    </section>
+    <section class="stage" data-variant="Selo" aria-label="A centered check briefly replaces the identity" hidden>
+      <div class="mail-sidebar">
+        <button type="button" class="mail-identity cursor-interaction" data-effect="stamp" aria-label="Preview copy animation for sales@sample-business.example">
+          <span class="name">sales</span><span class="domain">@sample-business.example</span>
+          <span class="stamp" aria-hidden="true"><i data-lucide="check"></i></span>
+        </button>
+        <hr class="divider">
+        <div class="folder selected"><i data-lucide="inbox" aria-hidden="true"></i>Inbox</div>
+        <div class="folder"><i data-lucide="star" aria-hidden="true"></i>Favorites</div>
+        <div class="folder"><i data-lucide="send" aria-hidden="true"></i>Sent</div>
+        <span class="sr-only" role="status"></span>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('mailbox-copy-animations');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const settings = { duration: 1100 };
+      const motions = new Map();
+      const ease = 'cubic-bezier(0.16,1,0.3,1)';
+      root.querySelectorAll('[data-effect]').forEach(button => {
+        button.addEventListener('click', () => {
+          const previous = motions.get(button) || [];
+          previous.forEach(animation => animation.cancel());
+          const animations = [];
+          const duration = settings.duration;
+          function animate(target, frames) {
+            if (target) animations.push(target.animate(frames, { duration, easing: 'linear' }));
+          }
+          const type = button.dataset.effect;
+          if (type === 'icon') {
+            animate(button.querySelector('.copy-icon'), [
+              { opacity: .55, offset: 0 }, { opacity: 0, offset: .1 }, { opacity: 0, offset: .8 }, { opacity: .55, offset: 1 }
+            ]);
+            animate(button.querySelector('.success-icon'), [
+              { opacity: 0, transform: reduced.matches ? 'none' : 'scale(.65)', offset: 0, easing: ease },
+              { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0, offset: 1 }
+            ]);
+          } else if (type === 'trace') {
+            animate(button.querySelector('.trace'), reduced.matches ? [
+              { transform: 'scaleX(1)', opacity: 0, offset: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .1 },
+              { transform: 'scaleX(1)', opacity: 1, offset: .8 }, { transform: 'scaleX(1)', opacity: 0, offset: 1 }
+            ] : [
+              { transform: 'scaleX(0)', opacity: 1, offset: 0, easing: ease },
+              { transform: 'scaleX(1)', opacity: 1, offset: .32 }, { transform: 'scaleX(1)', opacity: 1, offset: .8 },
+              { transform: 'scaleX(1)', opacity: 0, offset: 1 }
+            ]);
+          } else {
+            animate(button.querySelector('.stamp'), [
+              { opacity: 0, offset: 0 }, { opacity: 1, offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0, offset: 1 }
+            ]);
+            animate(button.querySelector('.stamp svg'), [
+              { transform: reduced.matches ? 'none' : 'translateY(5px) scale(.85)', offset: 0, easing: ease },
+              { transform: 'none', offset: .22 }, { transform: 'none', offset: 1 }
+            ]);
+          }
+          motions.set(button, animations);
+          const status = button.closest('.mail-sidebar').querySelector('[role="status"]');
+          status.textContent = '';
+          requestAnimationFrame(() => { status.textContent = 'Copy animation preview'; });
+        });
+      });
+      if (globalThis.Tweak) {
+        const tweak = new Tweak({ container: root, onChange: () => {} });
+        tweak.addSlider(settings, 'duration', { label: 'Duração', min: 700, max: 1600, step: 100, unit: 'ms' });
+      }
+    })();
+  </script>
+</div>

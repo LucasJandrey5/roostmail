@@ -1,0 +1,55 @@
+paths:
+  /api/v1/auth/preferences:
+    get:
+      operationId: getUserPreferences
+      summary: Read the authenticated user's regional format independently of UI language.
+      responses:
+        '200':
+          description: Current personal preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '401':
+          description: An active authenticated session is required.
+        '403':
+          description: Complete MFA before accessing preferences.
+        '503':
+          description: Preferences are temporarily unavailable.
+    put:
+      operationId: setUserPreferences
+      summary: Save only the authenticated user's regional format.
+      security:
+        - CSRF: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferences'
+      responses:
+        '200':
+          description: Saved personal preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '400':
+          description: Unsupported format or invalid request body.
+        '401':
+          description: An active authenticated session is required.
+        '403':
+          description: MFA, same-origin or CSRF checks failed.
+        '503':
+          description: Preferences are temporarily unavailable.
+components:
+  schemas:
+    UserPreferences:
+      type: object
+      additionalProperties: false
+      required: [regional_format]
+      properties:
+        regional_format:
+          type: string
+          enum: [en-US, pt-BR]
+          default: en-US

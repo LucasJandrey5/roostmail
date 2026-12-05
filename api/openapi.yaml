@@ -1,0 +1,1654 @@
+openapi: 3.1.0
+info:
+  title: RoostMail API
+  version: 0.16.0
+  description: RoostMail authentication, TOTP, inbox permissions, local mail reading/search, Resend sign-in notices
+    and independent Hostinger discovery, history, receiving, authorized outgoing intents and private user/inbox drafts. Provider acceptance
+    does not confirm recipient delivery.
+servers:
+- url: /
+  description: Same-origin Go API, including the frontend development proxy.
+paths:
+  /api/v1/auth/preferences:
+    $ref: ./user-preferences.yaml#/paths/~1api~1v1~1auth~1preferences
+  /api/v1/inboxes/{id}/drafts:
+    $ref: ./mail-drafts.yaml#/paths/~1api~1v1~1inboxes~1{id}~1drafts
+  /api/v1/inboxes/{id}/drafts/{draft_id}:
+    $ref: ./mail-drafts.yaml#/paths/~1api~1v1~1inboxes~1{id}~1drafts~1{draft_id}
+  /api/v1/inboxes/{id}/drafts/{draft_id}/send:
+    $ref: ./mail-drafts.yaml#/paths/~1api~1v1~1inboxes~1{id}~1drafts~1{draft_id}~1send
+  /api/v1/inboxes/{id}/placement:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1placement
+  /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/download:
+    $ref: ./attachment-downloads.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1attachments~1{attachment_id}~1download
+  /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/download-status:
+    $ref: ./attachment-downloads.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1attachments~1{attachment_id}~1download-status
+  /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/download-requests:
+    $ref: ./attachment-downloads.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1attachments~1{attachment_id}~1download-requests
+  /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/preview:
+    $ref: ./attachment-previews.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1attachments~1{attachment_id}~1preview
+  /api/v1/admin/notification-sender:
+    $ref: ./notification-sender.yaml#/paths/~1api~1v1~1admin~1notification-sender
+  /api/v1/inboxes/{id}/mail-search:
+    $ref: ./mail-search.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-search
+  /api/v1/inboxes:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1inboxes
+  /api/v1/inboxes/{id}:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1inboxes~1{id}
+  /api/v1/admin/inboxes:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1admin~1inboxes
+  /api/v1/admin/inboxes/{id}:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1admin~1inboxes~1{id}
+  /api/v1/admin/inboxes/{id}/members:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1admin~1inboxes~1{id}~1members
+  /api/v1/admin/inboxes/{id}/members/{user_id}:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1admin~1inboxes~1{id}~1members~1{user_id}
+  /api/v1/health/live:
+    get:
+      operationId: getLiveness
+      security: []
+      summary: Check whether the API process can respond.
+      responses:
+        '200':
+          description: The API process is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/v1/health/ready:
+    get:
+      operationId: getReadiness
+      security: []
+      summary: Check PostgreSQL, Redis, and the worker heartbeat.
+      responses:
+        '200':
+          description: All foundation services are reachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: At least one foundation service is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /api/v1/auth/context:
+    get:
+      operationId: getAuthContext
+      security: []
+      summary: Get setup state, the current user, and a session-bound CSRF token.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthContext'
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: &id001
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+  /api/v1/setup/status:
+    get:
+      operationId: getSetupStatus
+      security: []
+      summary: Check whether initial setup is complete.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - initialized
+                properties:
+                  initialized:
+                    type: boolean
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+  /api/v1/setup/administrator:
+    post:
+      operationId: createFirstAdministrator
+      summary: Create the first administrator and session exactly once.
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema: &id002
+                type: object
+                additionalProperties: false
+                required:
+                - user
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              - email
+              - password
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      security:
+      - CSRF: []
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Authenticate and persist the outcome in login_attempts.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      security:
+      - CSRF: []
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the current active user.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session and clear its cookie.
+      responses:
+        '204':
+          description: Successful response.
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+        CSRF: []
+  /api/v1/auth/change-password:
+    post:
+      operationId: changePassword
+      summary: Change the password, revoke other sessions, and renew this session.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - current_password
+              - password
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                password:
+                  type: string
+                  format: password
+      security:
+      - SessionCookie: []
+        CSRF: []
+  /api/v1/auth/invitation:
+    post:
+      operationId: inspectInvitation
+      summary: Inspect a valid invitation without putting its token in a URL.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - email
+                - expires_at
+                properties:
+                  email:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+      security:
+      - CSRF: []
+  /api/v1/auth/accept-invitation:
+    post:
+      operationId: acceptInvitation
+      summary: Create a member from a single-use invitation and start a session.
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              - name
+              - password
+              properties:
+                token:
+                  type: string
+                name:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      security:
+      - CSRF: []
+  /api/v1/auth/reset-password:
+    post:
+      operationId: resetPassword
+      summary: Consume an operator-issued recovery link and revoke existing sessions.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              - password
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  format: password
+      security:
+      - CSRF: []
+  /api/v1/admin/users:
+    get:
+      operationId: listUsers
+      summary: List up to 500 workspace users. Requires administrator authority.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - users
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+  /api/v1/admin/users/{id}:
+    patch:
+      operationId: setUserActive
+      summary: Activate or deactivate a member and revoke sessions on deactivation.
+      responses:
+        '204':
+          description: Successful response.
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - active
+              properties:
+                active:
+                  type: boolean
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/admin/invitations:
+    get:
+      operationId: listInvitations
+      summary: List the 100 most recent invitations without their tokens.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - invitations
+                properties:
+                  invitations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invitation'
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+    post:
+      operationId: createInvitation
+      summary: Create a 72-hour invitation; return its token once. Reissue revokes the prior link.
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - invitation
+                - token
+                properties:
+                  invitation:
+                    $ref: '#/components/schemas/Invitation'
+                  token:
+                    type: string
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - email
+              properties:
+                email:
+                  type: string
+                  format: email
+      security:
+      - SessionCookie: []
+        CSRF: []
+  /api/v1/admin/invitations/{id}:
+    delete:
+      operationId: revokeInvitation
+      summary: Revoke an unused invitation.
+      responses:
+        '204':
+          description: Successful response.
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+        CSRF: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+  /api/v1/admin/login-attempts:
+    get:
+      operationId: listLoginAttempts
+      summary: List 50 audit records, newest first. Requires administrator authority.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - attempts
+                properties:
+                  attempts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LoginAttempt'
+        '400':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '401':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '403':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '409':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '410':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '429':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+        '503':
+          description: Safe application error. Login failures do not disclose whether the account exists.
+          content: *id001
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+  /api/v1/auth/mfa:
+    get:
+      operationId: getMFAStatus
+      summary: Read factor status for a full or restricted session.
+      security:
+      - SessionCookie: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MFAState'
+  /api/v1/auth/mfa/enroll:
+    post:
+      operationId: beginTOTPEnrollment
+      summary: Begin verified enrollment, bound to this session for ten minutes.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MFAEnrollment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - password
+              properties:
+                password: &id003
+                  type: string
+  /api/v1/auth/mfa/confirm:
+    post:
+      operationId: confirmTOTPEnrollment
+      summary: Confirm a six-digit code, rotate the session and reveal recovery codes once.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MFARecoveryCodes'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              properties:
+                code: *id003
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: verifyTOTP
+      summary: Complete restricted sign-in using an unused TOTP or recovery code.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - user
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              properties:
+                code: *id003
+  /api/v1/auth/mfa/disable:
+    post:
+      operationId: disableTOTP
+      summary: Disable the factor only while policy is optional; revoke prior sessions.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '204':
+          description: Successful response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - password
+              - code
+              properties:
+                password: *id003
+                code: *id003
+  /api/v1/auth/mfa/recovery-codes:
+    post:
+      operationId: regenerateMFARecoveryCodes
+      summary: Replace recovery codes with password and fresh factor proof; revoke prior sessions.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MFARecoveryCodes'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - password
+              - code
+              properties:
+                password: *id003
+                code: *id003
+  /api/v1/admin/auth-policy:
+    put:
+      operationId: setMFAPolicy
+      summary: Administrator-only installation policy; require own enrollment before making TOTP mandatory.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      responses:
+        '400':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Safe application error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - required
+                properties:
+                  required:
+                    type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - required
+              - password
+              properties:
+                required:
+                  type: boolean
+                password: *id003
+                code: *id003
+  /api/v1/admin/connections:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections
+  /api/v1/admin/connections/{cid}:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}
+  /api/v1/admin/connections/{cid}/check:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1check
+  /api/v1/admin/connections/{cid}/disconnect:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1disconnect
+  /api/v1/admin/connections/{cid}/sender-domains:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1sender-domains
+  /api/v1/admin/providers:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1providers
+  /api/v1/inboxes/{id}/mail-status:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-status
+  /api/v1/inboxes/{id}/mail-events:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-events
+  /api/v1/inboxes/{id}/threads:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1threads
+  /api/v1/inboxes/{id}/threads/{thread_id}/message-headers:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1threads~1{thread_id}~1message-headers
+  /api/v1/inboxes/{id}/threads/{thread_id}/messages/{message_id}:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1threads~1{thread_id}~1messages~1{message_id}
+  /api/v1/inboxes/{id}/threads/{thread_id}/messages:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1threads~1{thread_id}~1messages
+  /api/v1/inboxes/{id}/messages/{message_id}/favorite:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1favorite
+  /api/v1/inboxes/{id}/messages/{message_id}/sender-avatar:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1messages~1{message_id}~1sender-avatar
+  /api/v1/inboxes/{id}/read-state:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1read-state
+  /api/v1/inboxes/{id}/threads/{thread_id}/read-state:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1threads~1{thread_id}~1read-state
+  /api/v1/inboxes/{id}/outgoing:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1outgoing
+  /api/v1/inboxes/{id}/outgoing/{outgoing_id}:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1outgoing~1{outgoing_id}
+  /api/v1/admin/connections/{cid}/hostinger:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1hostinger
+  /api/v1/webhooks/hostinger/{sid}/{owner}:
+    $ref: ./providers.yaml#/paths/~1api~1v1~1webhooks~1hostinger~1{sid}~1{owner}
+components:
+  schemas:
+    MailAttachmentDownload:
+      $ref: ./attachment-downloads.yaml#/components/schemas/MailAttachmentDownload
+    NotificationSenderSettings:
+      $ref: ./notification-sender.yaml#/components/schemas/NotificationSenderSettings
+    MailSearchPage:
+      $ref: ./mail-search.yaml#/components/schemas/MailSearchPage
+    MailSearchHit:
+      $ref: ./mail-search.yaml#/components/schemas/MailSearchHit
+    MFAState:
+      type: object
+      additionalProperties: false
+      required:
+      - required
+      - enrolled
+      - state
+      - recovery_codes_remaining
+      properties:
+        required:
+          type: boolean
+        enrolled:
+          type: boolean
+        state:
+          type: string
+          enum:
+          - ready
+          - verify
+          - enroll
+        recovery_codes_remaining:
+          type: integer
+          minimum: 0
+          maximum: 10
+    MFAEnrollment:
+      type: object
+      additionalProperties: false
+      required:
+      - secret
+      - uri
+      properties:
+        secret: &id004
+          type: string
+        uri:
+          type: string
+          format: uri
+    MFARecoveryCodes:
+      type: object
+      additionalProperties: false
+      required:
+      - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          items: *id004
+          minItems: 10
+          maxItems: 10
+    Inbox:
+      $ref: ./inboxes.yaml#/components/schemas/Inbox
+    InboxMember:
+      $ref: ./inboxes.yaml#/components/schemas/InboxMember
+    InboxCreate:
+      $ref: ./inboxes.yaml#/components/schemas/InboxCreate
+    InboxUpdate:
+      $ref: ./inboxes.yaml#/components/schemas/InboxUpdate
+    InboxMembershipInput:
+      $ref: ./inboxes.yaml#/components/schemas/InboxMembershipInput
+    InboxPage:
+      $ref: ./inboxes.yaml#/components/schemas/InboxPage
+    InboxMemberPage:
+      $ref: ./inboxes.yaml#/components/schemas/InboxMemberPage
+    Readiness:
+      type: object
+      required:
+      - status
+      - checks
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - unavailable
+        checks:
+          type: object
+          required:
+          - postgresql
+          - redis
+          - worker
+          additionalProperties: false
+          properties:
+            postgresql:
+              $ref: '#/components/schemas/CheckState'
+            redis:
+              $ref: '#/components/schemas/CheckState'
+            worker:
+              $ref: '#/components/schemas/CheckState'
+    CheckState:
+      type: string
+      enum:
+      - ok
+      - unavailable
+    UserPreferences:
+      $ref: ./user-preferences.yaml#/components/schemas/UserPreferences
+    User:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - email
+      - role
+      - active
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    AuthContext:
+      type: object
+      additionalProperties: false
+      required:
+      - initialized
+      - user
+      - csrf_token
+      - mfa
+      properties:
+        initialized:
+          type: boolean
+        user:
+          anyOf:
+          - $ref: '#/components/schemas/User'
+          - type: 'null'
+        csrf_token:
+          type: string
+        mfa:
+          anyOf:
+          - $ref: '#/components/schemas/MFAState'
+          - type: 'null'
+    Invitation:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - email
+      - created_at
+      - expires_at
+      - accepted_at
+      - revoked_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        accepted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        revoked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    LoginAttempt:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - occurred_at
+      - attempted_email
+      - user_id
+      - ip_address
+      - user_agent
+      - outcome
+      - reason_code
+      - request_id
+      properties:
+        id:
+          type: integer
+          format: int64
+        occurred_at:
+          type: string
+          format: date-time
+        attempted_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+        user_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        ip_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+        user_agent:
+          type: string
+        outcome:
+          type: string
+          enum:
+          - success
+          - failure
+          - throttled
+          - error
+          - pending
+        reason_code:
+          type: string
+        request_id:
+          type: string
+          format: uuid
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - fields
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          anyOf:
+          - type: object
+            additionalProperties:
+              type: string
+          - type: 'null'
+        field_errors:
+          type: object
+          description: Locale-independent validation errors. English fields remain for existing consumers.
+          additionalProperties:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      properties:
+        code:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 10000
+    ProviderConnection:
+      $ref: ./providers.yaml#/components/schemas/ProviderConnection
+    ProviderConnectionPage:
+      $ref: ./providers.yaml#/components/schemas/ProviderConnectionPage
+    ResendDNSRecord:
+      $ref: ./providers.yaml#/components/schemas/ResendDNSRecord
+    ResendCapabilities:
+      $ref: ./providers.yaml#/components/schemas/ResendCapabilities
+    ResendDomain:
+      $ref: ./providers.yaml#/components/schemas/ResendDomain
+    ResendSenderDomain:
+      $ref: ./providers.yaml#/components/schemas/ResendSenderDomain
+    ProviderDefinition:
+      $ref: ./providers.yaml#/components/schemas/ProviderDefinition
+    ResendSenderDomainPage:
+      $ref: ./providers.yaml#/components/schemas/ResendSenderDomainPage
+    MailView:
+      $ref: ./mail.yaml#/components/schemas/MailView
+    MailFolder:
+      $ref: ./mail.yaml#/components/schemas/MailFolder
+    MailPlacement:
+      $ref: ./mail.yaml#/components/schemas/MailPlacement
+    MailCapabilities:
+      $ref: ./mail.yaml#/components/schemas/MailCapabilities
+    MailFolderCount:
+      $ref: ./mail.yaml#/components/schemas/MailFolderCount
+    MailStatus:
+      $ref: ./mail.yaml#/components/schemas/MailStatus
+    MailThread:
+      $ref: ./mail.yaml#/components/schemas/MailThread
+    MailThreadPage:
+      $ref: ./mail.yaml#/components/schemas/MailThreadPage
+    MailAttachment:
+      $ref: ./mail.yaml#/components/schemas/MailAttachment
+    MailMessage:
+      $ref: ./mail.yaml#/components/schemas/MailMessage
+    MailMessageHeader:
+      $ref: ./mail.yaml#/components/schemas/MailMessageHeader
+    MailHeaderPage:
+      $ref: ./mail.yaml#/components/schemas/MailHeaderPage
+    MailMessagePage:
+      $ref: ./mail.yaml#/components/schemas/MailMessagePage
+    MailBulkReadInput:
+      $ref: ./mail.yaml#/components/schemas/MailBulkReadInput
+    MailBulkReadResult:
+      $ref: ./mail.yaml#/components/schemas/MailBulkReadResult
+    MailReadInput:
+      $ref: ./mail.yaml#/components/schemas/MailReadInput
+    MailPlacementInput:
+      $ref: ./mail.yaml#/components/schemas/MailPlacementInput
+    MailPlacementResult:
+      $ref: ./mail.yaml#/components/schemas/MailPlacementResult
+    MailFavoriteInput:
+      $ref: ./mail.yaml#/components/schemas/MailFavoriteInput
+    MailFavoriteResult:
+      $ref: ./mail.yaml#/components/schemas/MailFavoriteResult
+    MailReadResult:
+      $ref: ./mail.yaml#/components/schemas/MailReadResult
+    MailStageStatus:
+      $ref: ./mail.yaml#/components/schemas/MailStageStatus
+    HostingerMailStatus:
+      $ref: ./mail.yaml#/components/schemas/HostingerMailStatus
+    MailOutgoingInput:
+      $ref: ./mail.yaml#/components/schemas/MailOutgoingInput
+    MailOutgoing:
+      $ref: ./mail.yaml#/components/schemas/MailOutgoing
+    MailRichDocument:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailRichDocument
+    MailRichNode:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailRichNode
+    MailDraftInput:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailDraftInput
+    MailDraftVersion:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailDraftVersion
+    MailDraft:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailDraft
+    MailDraftSummary:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailDraftSummary
+    MailDraftPage:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailDraftPage
+  securitySchemes:
+    HostingerWebhookBearer:
+      type: http
+      scheme: bearer
+      description: Purpose-bound per-mailbox secret from Hostinger webhook creation.
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-ti_session
+      description: HttpOnly opaque session cookie. Local HTTP development uses ti_session instead.
+    CSRF:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Obtain from GET /api/v1/auth/context with same-origin cookies. Unsafe requests also
+        require the exact configured Origin, JSON content type, and matching HttpOnly CSRF cookie.

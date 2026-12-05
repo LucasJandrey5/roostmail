@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info:
+  title: Mail search
+  version: 1.0.0
+paths:
+  /api/v1/inboxes/{id}/mail-search:
+    get:
+      operationId: searchMail
+      summary: Search messages in the authorized inbox using PostgreSQL.
+      description: All words and filters match the same message. Results are grouped by conversation. Accents and bounded small typos are supported. Exact literals and quoted phrases are not corrected. Queries are limited to 256 Unicode characters and eight words. No reading side effect. Pending indexing and partial history are reported separately. Continuations expire after fifteen minutes and restart when relevant state changes.
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: './mail.yaml#/components/parameters/id'
+      - $ref: './mail.yaml#/components/parameters/Cursor'
+      - {name: q, in: query, schema: {type: string, maxLength: 256}}
+      - {name: from, in: query, schema: {type: string, maxLength: 254}, description: Exact parsed sender address.}
+      - {name: to, in: query, schema: {type: string, maxLength: 254}, description: Exact To/CC/BCC recipient address.}
+      - {name: folder, in: query, schema: {$ref: './mail.yaml#/components/schemas/MailView'}, description: Defaults to Inbox and Archive. Sent requires the matching message to be outbound. Favorites requires that same matching message to be a shared favorite, across all folders.}
+      - {name: after, in: query, schema: {type: string, format: date-time}, description: Inclusive timestamp.}
+      - {name: before, in: query, schema: {type: string, format: date-time}, description: Exclusive timestamp.}
+      - {name: unread, in: query, schema: {type: boolean}, description: Matching inbound message is unread for the current user.}
+      - {name: attachments, in: query, schema: {type: boolean}}
+      - {name: sort, in: query, schema: {type: string, enum: [relevance, newest], default: relevance}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Authorized results. Empty text requires at least one filter.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailSearchPage'}
+        '400': {$ref: './mail.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './mail.yaml#/components/responses/Unauthorized'}
+        '404': {$ref: './mail.yaml#/components/responses/NotFound'}
+        '409': {$ref: './mail.yaml#/components/responses/Conflict'}
+        '503': {$ref: './mail.yaml#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    SessionCookie: {type: apiKey, in: cookie, name: ti_session}
+  schemas:
+    MailSearchHit:
+      type: object
+      additionalProperties: false
+      required: [thread, message_id, subject, sender, occurred_at, excerpt, match]
+      properties:
+        thread: {$ref: './mail.yaml#/components/schemas/MailThread'}
+        message_id: {type: string, format: uuid}
+        is_favorite: {type: boolean, description: Shared favorite state of the matching message.}
+        subject: {type: [string, 'null']}
+        sender: {type: [string, 'null']}
+        occurred_at: {type: string, format: date-time}
+        excerpt: {type: string, maxLength: 480, description: "Untrusted plain text; render as text, never HTML."}
+        match: {type: string, enum: [exact, prefix, corrected]}
+    MailSearchPage:
+      type: object
+      additionalProperties: false
+      required: [items, history_state, pending_messages, failed_messages, backend]
+      properties:
+        total_threads: {type: integer, minimum: 0, description: Exact matching conversation count before pagination in the authorized search snapshot.}
+        items: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/MailSearchHit'}}
+        next_cursor: {type: string, maxLength: 2048}
+        history_state: {type: string, enum: [none, partial, complete]}
+        pending_messages: {type: integer, minimum: 0}
+        failed_messages: {type: integer, minimum: 0}
+        backend: {type: string, enum: [postgresql]}

@@ -1,0 +1,375 @@
+.workspace {
+  max-width: 960px;
+}
+.workspace svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.65;
+  flex-shrink: 0;
+}
+.pageHeader,
+.connectionHeader,
+.panelHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.pageHeader {
+  margin-bottom: var(--space-8);
+}
+.pageHeader h1 {
+  margin: 0;
+}
+.workspace :global(.primary-button),
+.workspace :global(.secondary-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.feedback:empty {
+  display: none;
+}
+.feedback p {
+  margin: 0 0 var(--space-4);
+}
+.connectionGroup + .connectionGroup {
+  margin-top: var(--space-8);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-6);
+}
+.connection + .connection {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.identity > div {
+  min-width: 0;
+}
+.connectionHeader h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.providerIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-md);
+}
+.providerIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.connectionStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: 12px;
+}
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--border);
+  margin-top: var(--space-6);
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  min-height: 44px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.tabs button:hover:not(:disabled),
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.tabPanel {
+  padding-top: var(--space-6);
+}
+.tabPanel[hidden] {
+  display: none;
+}
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.connectionGroup > .sectionHeading {
+  margin-bottom: var(--space-5);
+}
+.supporting {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mailboxes {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+.mailbox {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.75fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.mailboxIdentity {
+  min-width: 0;
+  padding-right: var(--space-4);
+  border-right: 1px solid var(--border);
+}
+.mailboxName > span {
+  display: block;
+}
+.mailboxDomain {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.detailsButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: var(--space-1) 0 -3px var(--space-4);
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.detailsButton:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+.detailsButton[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.mailboxError,
+.mailboxDetails {
+  grid-column: 1 / -1;
+}
+.mailboxDetails {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.mailboxDetails[hidden] {
+  display: none;
+}
+.mailboxDetails .diagnostics {
+  margin: 0;
+}
+.address {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+.address span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.address svg {
+  margin-top: 2px;
+}
+.states {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.states > div {
+  padding: 0 var(--space-3);
+  min-width: 0;
+}
+.states > div:first-child {
+  padding-left: 0;
+}
+.states > div:last-child {
+  padding-right: 0;
+}
+.states > div + div {
+  border-left: 1px solid var(--border);
+}
+.states dt,
+.states dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+}
+.states svg {
+  width: 16px;
+  height: 16px;
+}
+.states dt {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.states dd {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.diagnostics {
+  display: grid;
+  margin: var(--space-4) 0;
+}
+.diagnostics > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 1.8fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) 0;
+  font-size: 13px;
+}
+.diagnostics > div + div {
+  border-top: 1px solid var(--border);
+}
+.diagnostics dt {
+  color: var(--muted);
+}
+.diagnostics dd {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.diagnosticMailbox {
+  margin-top: var(--space-5);
+}
+.diagnosticMailbox + .diagnosticMailbox {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.connectionError {
+  margin: var(--space-4) 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.newConnection {
+  margin-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-6);
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 440px;
+  padding: var(--space-5) 0;
+}
+.form h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.form p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.form input,
+.form select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  padding: 9px 11px;
+  font-size: 16px;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.formHelp summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .tabs {
+    gap: var(--space-5);
+  }
+  .tabs button {
+    gap: var(--space-1);
+  }
+  .mailbox {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .mailboxIdentity {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .states {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 0;
+  }
+  .states > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+  }
+  .states > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .states dt {
+    margin-bottom: 0;
+  }
+  .diagnostics > div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (pointer: coarse) {
+  .detailsButton {
+    min-height: 44px;
+  }
+}

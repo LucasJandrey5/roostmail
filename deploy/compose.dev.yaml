@@ -1,0 +1,143 @@
+name: roostmail
+
+x-go: &go
+  image: golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+  working_dir: /app
+  user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+  environment: &backend-environment
+    DATABASE_URL: postgres://roostmail:local_development_only@postgres:5432/roostmail?sslmode=disable
+    REDIS_URL: redis://redis:6379/0
+    API_ADDR: :8080
+    APP_ORIGIN: http://localhost:${APP_PORT:-3100}
+    AUTH_ALLOW_INSECURE_HTTP: "true"
+    AUTH_TOTP_KEY_FILE: /run/auth-keys/totp.key
+    PROVIDER_KEY_FILE: /run/auth-keys/provider.key
+    HOSTINGER_CALLBACK_ORIGIN: ${HOSTINGER_CALLBACK_ORIGIN:-}
+    ATTACHMENT_STORAGE_DIR: /run/mailfiles
+    ATTACHMENT_STORAGE_MAX_BYTES: ${ATTACHMENT_STORAGE_MAX_BYTES:-10737418240}
+    ATTACHMENT_STORAGE_RESERVE_BYTES: ${ATTACHMENT_STORAGE_RESERVE_BYTES:-268435456}
+    # Next.js rewrites preserve caller-supplied forwarding headers. Do not
+    # trust them without an ingress that replaces them with verified values.
+    TRUSTED_PROXY_CIDRS: ""
+    GOCACHE: /tmp/go-build
+    GOMODCACHE: /tmp/go-mod
+  volumes:
+    - ../backend:/app
+    - ../.cache/go-build:/tmp/go-build
+    - ../.cache/go-mod:/tmp/go-mod
+    - auth_keys:/run/auth-keys:ro
+
+services:
+  auth-key:
+    image: golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+    volumes:
+      - auth_keys:/run/auth-keys
+    # Keep the encryption key outside source, environment dumps, and logs.
+    command: [sh, -c, "umask 077; if [ ! -e /run/auth-keys/totp.key ]; then head -c 32 /dev/urandom > /run/auth-keys/totp.key.tmp && mv /run/auth-keys/totp.key.tmp /run/auth-keys/totp.key; fi; if [ ! -e /run/auth-keys/provider.key ]; then head -c 32 /dev/urandom > /run/auth-keys/provider.key.tmp && mv /run/auth-keys/provider.key.tmp /run/auth-keys/provider.key; fi; chown ${LOCAL_UID:-1000}:${LOCAL_GID:-1000} /run/auth-keys/totp.key /run/auth-keys/provider.key"]
+  attachment-storage:
+    image: golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+    volumes:
+      - mail_files:/files
+    command: [sh, -c, "chown ${LOCAL_UID:-1000}:${LOCAL_GID:-1000} /files && chmod 700 /files"]
+  postgres:
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    environment:
+      POSTGRES_USER: roostmail
+      POSTGRES_PASSWORD: local_development_only
+      POSTGRES_DB: roostmail
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U roostmail -d roostmail"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *go
+    command: [go, run, ./cmd/migrate, up]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *go
+    volumes:
+      - ../backend:/app
+      - ../.cache/go-build:/tmp/go-build
+      - ../.cache/go-mod:/tmp/go-mod
+      - auth_keys:/run/auth-keys:ro
+      - mail_files:/run/mailfiles:ro
+    command: [sh, -c, "go build -o /tmp/roostmail-api ./cmd/api && exec /tmp/roostmail-api"]
+    init: true
+    depends_on:
+      attachment-storage:
+        condition: service_completed_successfully
+      auth-key:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *go
+    volumes:
+      - ../backend:/app
+      - ../.cache/go-build:/tmp/go-build
+      - ../.cache/go-mod:/tmp/go-mod
+      - auth_keys:/run/auth-keys:ro
+      - mail_files:/run/mailfiles
+    command: [sh, -c, "go build -o /tmp/roostmail-worker ./cmd/worker && exec /tmp/roostmail-worker"]
+    init: true
+    depends_on:
+      attachment-storage:
+        condition: service_completed_successfully
+      auth-key:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    image: node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
+    working_dir: /app
+    init: true
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      NEXT_TELEMETRY_DISABLED: "1"
+      HOME: /tmp
+    volumes:
+      - ../frontend:/app
+      - frontend_modules:/app/node_modules
+      - frontend_build:/app/.next
+    ports:
+      - "127.0.0.1:${APP_PORT:-3100}:3000"
+    command: [sh, -c, "npm exec --yes pnpm@10.13.1 -- install --frozen-lockfile && npm exec --yes pnpm@10.13.1 -- dev --hostname 0.0.0.0"]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 8s
+      start_period: 90s
+      retries: 12
+    depends_on:
+      - api
+      - worker
+
+volumes:
+  mail_files:
+  auth_keys:
+  postgres_data:
+  redis_data:
+  frontend_modules:
+  frontend_build:

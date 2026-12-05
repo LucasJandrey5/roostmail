@@ -1,0 +1,154 @@
+<div id="roostmail-theme-proposals">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap');
+    #roostmail-theme-proposals { --motion-ease: cubic-bezier(.16,1,.3,1); }
+    #roostmail-theme-proposals .stage { display:grid; place-items:center; min-height:500px; padding:28px 12px; box-sizing:border-box; }
+    #roostmail-theme-proposals .preferences {
+      --rm-surface:light-dark(#fff,#1c1c1c); --rm-text:light-dark(#202020,#ededed);
+      --rm-muted:light-dark(#686868,#aaa); --rm-line:light-dark(#e5e5e5,#363636);
+      --rm-subtle:light-dark(#f7f7f7,#171717); --rm-selected:light-dark(#ededed,#303030);
+      --rm-control:light-dark(#949494,#818181); --rm-focus:light-dark(#686868,#aaa);
+      box-sizing:border-box; width:min(292px,100%); padding:20px;
+      background:var(--rm-surface); color:var(--rm-text); border:1px solid var(--rm-line);
+      border-radius:6px; box-shadow:0 6px 20px light-dark(rgb(0 0 0 / 10%),rgb(0 0 0 / 30%));
+      font:14px/1.5 'DM Sans',sans-serif; transition:background-color 180ms,color 180ms,border-color 180ms;
+    }
+    #roostmail-theme-proposals .preferences h2 { margin:0 0 20px; font-size:15px; font-weight:600; }
+    #roostmail-theme-proposals .language { display:grid; gap:8px; color:var(--rm-muted); font-size:12px; }
+    #roostmail-theme-proposals select { font:inherit; font-size:13px; width:100%; min-height:44px; padding:6px 8px; border:1px solid var(--rm-control); border-radius:6px; background:var(--rm-surface); color:var(--rm-text); }
+    #roostmail-theme-proposals .appearance { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:68px; margin-top:16px; }
+    #roostmail-theme-proposals .appearance-label { display:grid; gap:3px; font-size:13px; }
+    #roostmail-theme-proposals .mode-label { color:var(--rm-muted); font-size:12px; }
+    #roostmail-theme-proposals button { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent; }
+    #roostmail-theme-proposals button:focus-visible, #roostmail-theme-proposals select:focus-visible { outline:2px solid var(--rm-focus); outline-offset:3px; }
+    #roostmail-theme-proposals .theme-control { flex-shrink:0; position:relative; padding:0; border:1px solid var(--rm-line); background:var(--rm-subtle); isolation:isolate; }
+    #roostmail-theme-proposals .theme-control:hover { border-color:var(--rm-control); }
+    #roostmail-theme-proposals .icon { display:block; position:absolute; width:22px; height:22px; stroke-width:1.7; pointer-events:none; }
+    #roostmail-theme-proposals .orbit { width:48px; height:48px; border-radius:50%; overflow:hidden; }
+    #roostmail-theme-proposals .orbit .icon { top:12px; left:12px; transition:transform var(--duration) var(--motion-ease),opacity calc(var(--duration)*.75),filter calc(var(--duration)*.75); }
+    #roostmail-theme-proposals .orbit .moon { transform:rotate(-100deg) scale(.3); opacity:0; filter:blur(1.5px); }
+    #roostmail-theme-proposals [data-dark="true"] .orbit .sun { transform:rotate(150deg) scale(.3); opacity:0; filter:blur(1.5px); }
+    #roostmail-theme-proposals [data-dark="true"] .orbit .moon { transform:rotate(0deg) scale(1); opacity:1; filter:blur(0); }
+    #roostmail-theme-proposals .slider { width:88px; height:44px; border-radius:24px; }
+    #roostmail-theme-proposals .slider .track-icon { width:16px; height:16px; top:13px; opacity:.55; }
+    #roostmail-theme-proposals .slider .track-sun { left:12px; }
+    #roostmail-theme-proposals .slider .track-moon { right:12px; }
+    #roostmail-theme-proposals .thumb { position:absolute; top:5px; left:5px; width:32px; height:32px; border-radius:50%; background:var(--rm-text); color:var(--rm-surface); box-shadow:0 2px 4px light-dark(rgb(0 0 0 / 15%),rgb(0 0 0 / 25%)); transition:transform var(--duration) var(--motion-ease); }
+    #roostmail-theme-proposals [data-dark="true"] .thumb { transform:translateX(44px); }
+    #roostmail-theme-proposals .thumb .icon { width:18px; height:18px; left:7px; top:7px; transition:transform var(--duration) var(--motion-ease),opacity calc(var(--duration)*.7); }
+    #roostmail-theme-proposals .thumb .moon { transform:rotate(-80deg) scale(.4); opacity:0; }
+    #roostmail-theme-proposals [data-dark="true"] .thumb .sun { transform:rotate(100deg) scale(.4); opacity:0; }
+    #roostmail-theme-proposals [data-dark="true"] .thumb .moon { transform:rotate(0) scale(1); opacity:1; }
+    #roostmail-theme-proposals .horizon-row { width:100%; min-height:76px; display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:16px; padding:10px 12px; text-align:left; border:1px solid var(--rm-line); border-radius:6px; background:var(--rm-subtle); }
+    #roostmail-theme-proposals .horizon-row:hover { border-color:var(--rm-control); }
+    #roostmail-theme-proposals .sky { display:block; position:relative; width:72px; height:38px; flex-shrink:0; overflow:hidden; }
+    #roostmail-theme-proposals .sky .icon { transition:transform var(--duration) var(--motion-ease),opacity calc(var(--duration)*.7); }
+    #roostmail-theme-proposals .sky .sun { width:24px; height:24px; top:6px; left:26px; }
+    #roostmail-theme-proposals .sky .moon { top:4px; left:34px; transform:translateY(34px) rotate(-35deg); opacity:0; }
+    #roostmail-theme-proposals .sky .stars { width:15px; height:15px; top:1px; left:9px; transform:translateY(7px) scale(.5); opacity:0; }
+    #roostmail-theme-proposals .sky::after { content:''; position:absolute; inset:28px 0 0; border-top:1px solid var(--rm-control); border-radius:50% 50% 0 0; background:var(--rm-subtle); }
+    #roostmail-theme-proposals [data-dark="true"] .sky .sun { transform:translateY(28px) rotate(40deg); opacity:0; }
+    #roostmail-theme-proposals [data-dark="true"] .sky .moon { transform:translateY(0) rotate(0); opacity:1; transition-delay:calc(var(--duration)*.1); }
+    #roostmail-theme-proposals [data-dark="true"] .sky .stars { transform:translateY(0) scale(1); opacity:.8; transition-delay:calc(var(--duration)*.25); }
+    #roostmail-theme-proposals .layout-section { margin-top:20px; }
+    #roostmail-theme-proposals .layout-title { margin:0 0 8px; color:var(--rm-muted); font-size:12px; }
+    #roostmail-theme-proposals .layout-choices { display:flex; gap:4px; }
+    #roostmail-theme-proposals .layout-choice { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; min-height:40px; padding:8px; font-size:12px; color:var(--rm-muted); border:1px solid transparent; border-radius:4px; background:transparent; }
+    #roostmail-theme-proposals .layout-choice.active { border-color:var(--rm-control); color:var(--rm-text); background:var(--rm-selected); }
+    #roostmail-theme-proposals .small-icon { width:16px; height:16px; flex-shrink:0; stroke-width:1.7; }
+    #roostmail-theme-proposals .settings-link { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; margin-top:20px; padding-top:12px; border-top:1px solid var(--rm-line); font-size:13px; }
+    #roostmail-theme-proposals [data-reduced="true"] *, #roostmail-theme-proposals [data-reduced="true"] *::after { transition-duration:0ms!important; transition-delay:0ms!important; }
+    @media(prefers-reduced-motion:reduce) { #roostmail-theme-proposals *, #roostmail-theme-proposals *::after { transition-duration:0ms!important; transition-delay:0ms!important; } }
+    @media(pointer:coarse) { #roostmail-theme-proposals .layout-choice { min-height:44px; } }
+  </style>
+  <div class="viz-carousel viz-dotted-background" aria-label="Animated theme switch proposals" data-previous-label="Anterior" data-next-label="Próximo">
+    <section class="stage" data-variant="Orbit" aria-label="Orbit: rotating sun and moon">
+      <div class="preferences" data-design="orbit" data-dark="false" style="--duration:300ms" aria-label="Orbit preferences preview">
+        <h2>Preferences</h2>
+        <label class="language">Language<select aria-label="Language"><option>English</option><option>Português (Brasil)</option></select></label>
+        <div class="appearance">
+          <span class="appearance-label">Appearance<span class="mode-label" aria-live="polite">Light mode</span></span>
+          <button type="button" class="theme-control orbit cursor-interaction" role="switch" aria-checked="false" aria-label="Dark mode">
+            <i data-lucide="sun" class="icon sun" aria-hidden="true"></i><i data-lucide="moon" class="icon moon" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="layout-section"><p class="layout-title">Message layout</p><div class="layout-choices"><span class="layout-choice active"><i data-lucide="rows-3" class="small-icon" aria-hidden="true"></i>Rows</span><span class="layout-choice"><i data-lucide="columns-2" class="small-icon" aria-hidden="true"></i>Side by side</span></div></div>
+        <span class="settings-link">Open settings<i data-lucide="arrow-up-right" class="small-icon" aria-hidden="true"></i></span>
+      </div>
+    </section>
+    <section class="stage" data-variant="Slider" aria-label="Slider: sliding thumb and changing sun and moon" hidden>
+      <div class="preferences" data-design="slider" data-dark="false" style="--duration:380ms" aria-label="Slider preferences preview">
+        <h2>Preferences</h2>
+        <label class="language">Language<select aria-label="Language"><option>English</option><option>Português (Brasil)</option></select></label>
+        <div class="appearance">
+          <span class="appearance-label">Appearance<span class="mode-label" aria-live="polite">Light mode</span></span>
+          <button type="button" class="theme-control slider cursor-interaction" role="switch" aria-checked="false" aria-label="Dark mode">
+            <i data-lucide="sun" class="icon track-icon track-sun" aria-hidden="true"></i><i data-lucide="moon" class="icon track-icon track-moon" aria-hidden="true"></i>
+            <span class="thumb" aria-hidden="true"><i data-lucide="sun" class="icon sun"></i><i data-lucide="moon" class="icon moon"></i></span>
+          </button>
+        </div>
+        <div class="layout-section"><p class="layout-title">Message layout</p><div class="layout-choices"><span class="layout-choice active"><i data-lucide="rows-3" class="small-icon" aria-hidden="true"></i>Rows</span><span class="layout-choice"><i data-lucide="columns-2" class="small-icon" aria-hidden="true"></i>Side by side</span></div></div>
+        <span class="settings-link">Open settings<i data-lucide="arrow-up-right" class="small-icon" aria-hidden="true"></i></span>
+      </div>
+    </section>
+    <section class="stage" data-variant="Horizon" aria-label="Horizon: setting sun and rising moon" hidden>
+      <div class="preferences" data-design="horizon" data-dark="false" style="--duration:520ms" aria-label="Horizon preferences preview">
+        <h2>Preferences</h2>
+        <label class="language">Language<select aria-label="Language"><option>English</option><option>Português (Brasil)</option></select></label>
+        <button type="button" class="horizon-row cursor-interaction" role="switch" aria-checked="false" aria-label="Dark mode">
+          <span class="appearance-label">Appearance<span class="mode-label" aria-live="polite">Light mode</span></span>
+          <span class="sky" aria-hidden="true"><i data-lucide="sun" class="icon sun"></i><i data-lucide="moon" class="icon moon"></i><i data-lucide="sparkles" class="icon stars"></i></span>
+        </button>
+        <div class="layout-section"><p class="layout-title">Message layout</p><div class="layout-choices"><span class="layout-choice active"><i data-lucide="rows-3" class="small-icon" aria-hidden="true"></i>Rows</span><span class="layout-choice"><i data-lucide="columns-2" class="small-icon" aria-hidden="true"></i>Side by side</span></div></div>
+        <span class="settings-link">Open settings<i data-lucide="arrow-up-right" class="small-icon" aria-hidden="true"></i></span>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const root = document.getElementById('roostmail-theme-proposals');
+      const previews = Array.from(root.querySelectorAll('[data-design]'));
+      const settings = {};
+      const visited = new Set();
+      const saved = window.openai?.widgetState?.privateContent?.themes ?? {};
+      const scheme = getComputedStyle(document.documentElement).colorScheme;
+      const initiallyDark = scheme === 'dark' || (scheme.includes('dark') && matchMedia('(prefers-color-scheme: dark)').matches);
+      function render(preview, dark, motion) {
+        preview.dataset.dark = String(dark);
+        preview.style.colorScheme = dark ? 'dark' : 'light';
+        preview.querySelector('[role="switch"]').setAttribute('aria-checked', String(dark));
+        preview.querySelector('.mode-label').textContent = dark ? 'Dark mode' : 'Light mode';
+        preview.style.setProperty('--duration', `${motion.duration}ms`);
+        preview.dataset.reduced = String(motion.reduced);
+      }
+      function save() {
+        const themes = Object.fromEntries(previews.map(p => [p.dataset.design, p.dataset.dark === 'true']));
+        window.openai?.setWidgetState?.({ modelContent: { previewed: Array.from(visited) }, privateContent: { themes } }).catch(() => {});
+      }
+      previews.forEach(preview => {
+        const key = preview.dataset.design;
+        const motion = { duration: key === 'orbit' ? 300 : key === 'slider' ? 380 : 520, reduced: false };
+        settings[key] = motion;
+        render(preview, typeof saved[key] === 'boolean' ? saved[key] : initiallyDark, motion);
+        preview.querySelector('[role="switch"]').addEventListener('click', () => {
+          render(preview, preview.dataset.dark !== 'true', motion);
+          visited.add(key);
+          save();
+        });
+        if (globalThis.Tweak) {
+          const tweak = new Tweak({ container: preview, onChange: () => render(preview, preview.dataset.dark === 'true', motion) });
+          tweak.addSlider(motion, 'duration', { label: 'Animation duration', min: 150, max: 800, step: 50, unit: 'ms' });
+          tweak.addToggle(motion, 'reduced', { label: 'Reduce motion' });
+        }
+      });
+      window.addEventListener('openai:set_globals', event => {
+        const themes = event.detail?.globals?.widgetState?.privateContent?.themes;
+        if (!themes) return;
+        previews.forEach(preview => {
+          const value = themes[preview.dataset.design];
+          if (typeof value === 'boolean') render(preview, value, settings[preview.dataset.design]);
+        });
+      });
+    })();
+  </script>
+</div>

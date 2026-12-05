@@ -1,0 +1,465 @@
+paths:
+  /api/v1/inboxes/{id}/drafts:
+    get:
+      operationId: listMailDrafts
+      summary: List your private draft summaries, including unresolved submissions.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: List your private draft summaries, including unresolved submissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDraftPage'
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: The content, request or active draft count exceeds its bound.
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+  /api/v1/inboxes/{id}/drafts/{draft_id}:
+    get:
+      operationId: getMailDraft
+      summary: Read your draft and its linked outgoing outcome.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Read your draft and its linked outgoing outcome.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDraft'
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: The content, request or active draft count exceeds its bound.
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+    put:
+      operationId: saveMailDraft
+      summary: Save incomplete content with optimistic revision and idempotent
+        mutation UUID.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Save incomplete content with optimistic revision and idempotent
+            mutation UUID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDraft'
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: The content, request or active draft count exceeds its bound.
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailDraftInput'
+    delete:
+      operationId: discardMailDraft
+      summary: Discard your active draft while retaining an empty anti-resurrection
+        tombstone.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Discard your active draft while retaining an empty anti-resurrection
+            tombstone.
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: The content, request or active draft count exceeds its bound.
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailDraftVersion'
+  /api/v1/inboxes/{id}/drafts/{draft_id}/send:
+    post:
+      operationId: sendMailDraft
+      summary: Atomically submit one saved revision through the existing immutable
+        outgoing queue.
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Atomically submit one saved revision through the existing immutable
+            outgoing queue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDraft'
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: The content, request or active draft count exceeds its bound.
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailDraftVersion'
+components:
+  schemas:
+    MailDraftInput:
+      type: object
+      additionalProperties: false
+      required:
+      - to_input
+      - cc_input
+      - bcc_input
+      - subject
+      - body
+      - reply_message_id
+      - version
+      - mutation_id
+      properties:
+        to_input:
+          type: string
+          maxLength: 10000
+        cc_input:
+          type: string
+          maxLength: 10000
+        bcc_input:
+          type: string
+          maxLength: 10000
+        subject:
+          type: string
+          maxLength: 998
+        body:
+          type: string
+          maxLength: 49152
+        body_document:
+          anyOf:
+          - $ref: '#/components/schemas/MailRichDocument'
+          - type: 'null'
+          description: Optional versioned rich body. Omit or null for legacy plain text. Body must equal its server-defined plain rendering.
+        reply_message_id:
+          type: string
+          description: Empty, or the UUID of a local message in this inbox.
+        version:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,18})$
+          description: Decimal revision; zero creates a client-selected UUID.
+        mutation_id:
+          type: string
+          format: uuid
+    MailDraftVersion:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      properties:
+        version: &id001
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+    MailDraft:
+      type: object
+      additionalProperties: false
+      required:
+      - to_input
+      - cc_input
+      - bcc_input
+      - subject
+      - body
+      - reply_message_id
+      - id
+      - inbox_id
+      - owner_id
+      - version
+      - state
+      - outgoing
+      - created_at
+      - updated_at
+      properties:
+        to_input: &id004
+          type: string
+          maxLength: 10000
+        cc_input:
+          type: string
+          maxLength: 10000
+        bcc_input:
+          type: string
+          maxLength: 10000
+        subject: &id003
+          type: string
+          maxLength: 998
+        body:
+          type: string
+          maxLength: 49152
+        body_document:
+          anyOf:
+          - $ref: '#/components/schemas/MailRichDocument'
+          - type: 'null'
+          description: Optional versioned rich body. Omit or null for legacy plain text. Body must equal its server-defined plain rendering.
+        reply_message_id:
+          type: string
+          description: Empty, or the UUID of a local message in this inbox.
+        id: &id002
+          type: string
+          format: uuid
+        inbox_id: &id007
+          type: string
+          format: uuid
+        owner_id: &id008
+          type: string
+          format: uuid
+        version: *id001
+        state: &id005
+          type: string
+          enum:
+          - active
+          - submitted
+        outgoing:
+          anyOf:
+          - $ref: ./mail.yaml#/components/schemas/MailOutgoing
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at: &id006
+          type: string
+          format: date-time
+    MailDraftSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - subject
+      - to_input
+      - state
+      - updated_at
+      properties:
+        id: *id002
+        subject: *id003
+        to_input: *id004
+        state: *id005
+        updated_at: *id006
+    MailDraftPage:
+      type: object
+      additionalProperties: false
+      required:
+      - inbox_id
+      - owner_id
+      - items
+      - next_cursor
+      properties:
+        inbox_id: *id007
+        owner_id: *id008
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MailDraftSummary'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    MailRichDocument:
+      type: object
+      additionalProperties: false
+      required: [version, doc]
+      description: Version 1 supports paragraphs, hard breaks, bold, italic, underline, explicit HTTP/HTTPS/mailto links and lists. Maximum 256 KiB canonical JSON, 2048 nodes and depth 12. No client HTML is accepted.
+      properties:
+        version:
+          type: integer
+          const: 1
+        doc:
+          $ref: '#/components/schemas/MailRichNode'
+    MailRichNode:
+      type: object
+      additionalProperties: false
+      required: [type]
+      description: Backend validates context-dependent children, marks and attributes. Root is doc; listItem starts with a paragraph. Text alternative is limited to 48 KiB and HTML to 256 KiB.
+      properties:
+        type:
+          type: string
+          enum: [doc, paragraph, text, hardBreak, bulletList, orderedList, listItem]
+        content:
+          type: array
+          maxItems: 2048
+          items:
+            $ref: '#/components/schemas/MailRichNode'
+        text:
+          type: string
+          maxLength: 49152
+        attrs:
+          type: object
+          additionalProperties: false
+          properties:
+            start:
+              type: integer
+              minimum: 1
+              maximum: 999999
+            type:
+              type: 'null'
+        marks:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [type]
+            properties:
+              type:
+                type: string
+                enum: [bold, italic, underline, link]
+              attrs:
+                type: object
+                additionalProperties: false
+                properties:
+                  href:
+                    type: string
+                    maxLength: 2048
+                  target:
+                    type: 'null'
+                  rel:
+                    type: [string, 'null']
+                    enum: [noopener noreferrer, null]
+                  class:
+                    type: 'null'
+                  title:
+                    type: 'null'

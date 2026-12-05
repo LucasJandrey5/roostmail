@@ -1,0 +1,51 @@
+# Personal Obsidian state; shared Markdown notes remain tracked.
+**/.obsidian/workspace*.json
+**/.obsidian/cache/
+.trash/
+
+# Local configuration and credentials.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.aws/
+.ssh/
+/.codex/
+/secrets/
+
+# Private runtime data, exports, backups, and diagnostic captures.
+/auth_keys/
+/mail_files/
+/backups/
+/exports/
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.eml
+*.mbox
+*.har
+*.log
+.DS_Store
+Thumbs.db
+
+# Dependencies, build outputs, and temporary tooling.
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+.cache/
+test-results/
+playwright-report/
+**/.impeccable/mocks/
+**/.impeccable/review/
+**/.impeccable/critique/
+**/.impeccable/config.local.json

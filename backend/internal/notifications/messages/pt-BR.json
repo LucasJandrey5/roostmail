@@ -1,0 +1,10 @@
+{
+  "subject": "Novo acesso ao RoostMail",
+  "intro": "Um novo acesso à sua conta do RoostMail foi concluído.",
+  "time": "Data e hora (UTC)",
+  "browser": "Navegador (informado)",
+  "ip": "Endereço de rede",
+  "unknown": "Indisponível",
+  "action": "Se não foi você, altere sua senha e entre em contato com o administrador da instalação.",
+  "open": "Abrir RoostMail"
+}

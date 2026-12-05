@@ -1,0 +1,10 @@
+{
+  "subject": "New sign-in to RoostMail",
+  "intro": "A new sign-in to your RoostMail account was completed.",
+  "time": "Time (UTC)",
+  "browser": "Browser (reported)",
+  "ip": "Network address",
+  "unknown": "Unavailable",
+  "action": "If this wasn't you, change your password and contact your installation administrator.",
+  "open": "Open RoostMail"
+}
