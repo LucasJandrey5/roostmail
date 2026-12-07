@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 — Unreleased
+## 0.1.1 — 2026-12-07
 
 - Unified inbox and provider settings, clearer connection actions and Hostinger mailbox setup/discovery.
 - Personal inbox colors and ordering, direct sidebar drag-and-drop, semantic status colors, corrected Inbox unread totals and browser-theme favicon contrast.
@@ -9,6 +9,8 @@
 - Bounded streaming original retention (64 MiB by default), independent local conversion and attachment repair from verified saved originals.
 - Legacy pending listing pages are captured durably before source retrieval.
 - Private backup archives retain the invoking operator’s ownership, including non-root Docker operators.
+
+This release contains the 24 completed commits through `4ebfdc8`, release metadata and a backup ownership correction. Subsequent resumable receiving/search changes and migrations 31–32 remain for a later release.
 
 Upgrade from 0.1.0 with a coordinated database/file/key backup and stopped application writers; preserve existing volumes. This remains an early release: message enumeration, large/slow proxy traffic and full live provider delivery require the documented checks.
 

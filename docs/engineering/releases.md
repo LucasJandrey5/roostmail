@@ -13,7 +13,7 @@ Publish identifiable installation versions independently from ongoing developmen
 
 ## Versions and source
 
-[VERSION](../../VERSION) is the application release version; the frontend package version tracks it. OpenAPI has its own contract version and does not need the same number. Development continues on `main`. An annotated `v0.1.0` tag identifies the first release commit; a maintenance branch is only needed if supporting an older release while `main` has incompatible new work.
+[VERSION](../../VERSION) is the application release version; the frontend package version tracks it. OpenAPI has its own contract version and does not need the same number. Development continues on `main`. Annotated version tags identify immutable release commits. Use an isolated release branch when ongoing development must be excluded from the selected snapshot.
 
 Use `0.1.1` for compatible corrections and `0.2.0` for the next feature increment. During `0.x`, explain any incompatible configuration/data/API change explicitly. A release candidate can use `0.1.0-rc.1` when server validation is not complete. Never move a published version tag or replace its image archive with different content; publish a new version for corrections.
 
@@ -23,8 +23,8 @@ The first release uses the repository's existing private visibility and manual p
 
 A GitHub Release contains:
 
-- `roostmail-0.1.0-source.tar.gz`: clean versioned source with Dockerfiles, Compose and operator instructions.
-- `roostmail-0.1.0-linux-amd64-images.tar.gz`: the tagged `roostmail/backend:0.1.0` and `roostmail/frontend:0.1.0` images from that source.
+- `roostmail-0.1.1-source.tar.gz`: clean versioned source with Dockerfiles, Compose and operator instructions.
+- `roostmail-0.1.1-linux-amd64-images.tar.gz`: the tagged `roostmail/backend:0.1.1` and `roostmail/frontend:0.1.1` images from that source.
 - `SHA256SUMS`: hashes of both archives. Dependency containers retain their pinned Compose digests and are pulled separately.
 
 Image archives support the initial Linux amd64 server. Runtime images declare source, application version and Apache 2.0 metadata. Other architectures and automated registry publication are not part of this release.
@@ -40,7 +40,15 @@ Image archives support the initial Linux amd64 server. Runtime images declare so
 
 For subsequent releases, back up the existing installation first. Load/build the new explicit images, select the matching versioned source/configuration and run the documented upgrade command. Review migrations before relying on an image rollback. Never update a live installation by following an unpinned `main` checkout or a mutable `latest` image.
 
+## 0.1.1 scope
+
+The owner selected the 24 completed commits through `4ebfdc8` for 0.1.1. Branch `release/0.1.1` isolates that baseline from subsequent receiving/search work on `main`. The release adds version metadata and the verified backup archive ownership correction, and contains migrations through 30. Migrations 31–32 and resumable receiving/partial-search recovery remain outside this tag for a later version. Do not tag the newer development branch as 0.1.1 or merge its work into this release.
+
+Both application images use the validated release application input. Later operator-script and documentation commits do not change their compiled application contents. [Testing](testing.md#011-release-verification) records build, upgrade, fresh-start and restoration evidence. Production source selection must match the tag even when development continues independently.
+
 ## Verification and limits
+
+Version 0.1.1 was deployed on the authorized existing installation after a coordinated 0.1.0 backup. Schema 30, public HTTPS login/readiness and retained canonical identities/keys were verified; the scheduled backup timer remains active. The pre-upgrade source, images and backup remain available for recovery.
 
 The 0.1.0 release is an early self-hosted baseline, not a claim that all production/provider scenarios have been validated. [Testing](testing.md) records the executed packaging and installation checks. Hostinger complete live delivery/callback checks, off-server backup transport and installation sizing remain stated limits. Secrets, administrator identity and server-specific credentials are not release assets.
 
