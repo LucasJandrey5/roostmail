@@ -93,7 +93,10 @@ export function HostingerConnection({
               history: box.progress
                 ? t(`phases.${box.progress.phase}`)
                 : stageTitle(box.history),
-              receiving: stageTitle(box.receiving),
+              receiving:
+                box.receiving === "ready" && box.capture?.catching_up
+                  ? t("receivingCatchupShort")
+                  : stageTitle(box.receiving),
               sending: stageTitle(box.sending),
             }),
           )
@@ -137,6 +140,26 @@ export function HostingerConnection({
           <p>{connections("emptyMailboxes")}</p>
         )}
         <div className={styles.mailboxes}>
+          {data?.storage && (
+            <p className={styles.supporting}>
+              {data.storage.state === "available"
+                ? t("storageCapacity", {
+                    available: format.number(
+                      (data.storage.available_bytes ?? 0) / 1048576,
+                      { maximumFractionDigits: 0 },
+                    ),
+                    quota: format.number(
+                      (data.storage.quota_bytes ?? 0) / 1048576,
+                      { maximumFractionDigits: 0 },
+                    ),
+                    limit: format.number(
+                      data.storage.raw_limit_bytes / 1048576,
+                      { maximumFractionDigits: 0 },
+                    ),
+                  })
+                : t("storageUnavailable")}
+            </p>
+          )}
           {data?.mailboxes.map((box) => (
             <MailboxCard
               key={box.source_id}
@@ -230,12 +253,16 @@ function MailboxCard({
       <dl className={styles.states}>
         {(["history", "receiving", "sending"] as const).map((stage) => {
           const StateIcon =
-            stage === "history" && box.progress?.phase === "partial"
-              ? CircleAlert
-              : stage === "history" &&
-                  ["retrying", "waiting"].includes(box.progress?.phase ?? "")
-                ? Clock3
-                : stateIcon(box[stage]);
+            stage === "receiving" &&
+            box.receiving === "ready" &&
+            box.capture?.catching_up
+              ? Clock3
+              : stage === "history" && box.progress?.phase === "partial"
+                ? CircleAlert
+                : stage === "history" &&
+                    ["retrying", "waiting"].includes(box.progress?.phase ?? "")
+                  ? Clock3
+                  : stateIcon(box[stage]);
           return (
             <div key={stage}>
               <dt>{stages(stage)}</dt>
@@ -252,7 +279,11 @@ function MailboxCard({
                   ? t(`phases.${box.progress.phase}`)
                   : stage === "sending" && box.sending === "pending"
                     ? t("sendingUnverifiedShort")
-                    : stageTitle(box[stage])}
+                    : stage === "receiving" &&
+                        box.receiving === "ready" &&
+                        box.capture?.catching_up
+                      ? t("receivingCatchupShort")
+                      : stageTitle(box[stage])}
               </dd>
             </div>
           );
@@ -279,6 +310,7 @@ function MailboxCard({
             </p>
           )}
           {box.progress.phase === "waiting" && <p>{t("waitingProgress")}</p>}
+          {box.capture?.catching_up && <p>{t("receivingCatchup")}</p>}
           {box.last_reconciled_at && (
             <p>
               {t("receivingChecked", {
@@ -376,6 +408,36 @@ function MailboxDiagnostics({
           {box.progress.exception_retry_at && (
             <Detail label={t("exceptionRetryLabel")}>
               {format.dateTime(new Date(box.progress.exception_retry_at), {
+                dateStyle: "short",
+                timeStyle: "medium",
+              })}
+            </Detail>
+          )}
+        </>
+      )}
+      {box.capture && (
+        <>
+          <Detail label={t("capturePendingLabel")}>
+            {format.number(box.capture.pending_observations)}
+          </Detail>
+          <Detail label={t("captureUnavailableLabel")}>
+            {format.number(box.capture.unavailable_observations)}
+          </Detail>
+          <Detail label={t("rawSavedLabel")}>
+            {format.number(box.capture.saved_originals)}
+          </Detail>
+          <Detail label={t("conversionPendingLabel")}>
+            {format.number(box.capture.pending_conversions)}
+          </Detail>
+          <Detail label={t("conversionFailedLabel")}>
+            {format.number(box.capture.failed_conversions)}
+          </Detail>
+          <Detail label={t("storageFailuresLabel")}>
+            {format.number(box.capture.storage_failures)}
+          </Detail>
+          {box.capture.oldest_pending_at && (
+            <Detail label={t("oldestPendingLabel")}>
+              {format.dateTime(new Date(box.capture.oldest_pending_at), {
                 dateStyle: "short",
                 timeStyle: "medium",
               })}

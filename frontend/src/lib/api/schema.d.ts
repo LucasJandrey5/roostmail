@@ -1239,6 +1239,8 @@ export interface components {
       history_state: "none" | "partial" | "complete";
       pending_messages: number;
       failed_messages: number;
+      /** @description Messages with a current partial projection; supported fields remain searchable. */
+      partial_messages?: number;
       /** @enum {string} */
       backend: "postgresql";
     };
@@ -1792,6 +1794,7 @@ export interface components {
       exception_retry_at: string | null;
     };
     HostingerMailStatus: {
+      capture?: components["schemas"]["MailCaptureHealth"];
       progress?: components["schemas"]["HostingerHistoryProgress"];
       /** @enum {string} */
       receiving_mode: "polling" | "webhook";
@@ -1943,6 +1946,18 @@ export interface components {
       items: components["schemas"]["MailDraftSummary"][];
       /** Format: uuid */
       next_cursor: string | null;
+    };
+    MailCaptureHealth: {
+      pending_observations: number;
+      unavailable_observations: number;
+      saved_originals: number;
+      saved_bytes: number;
+      pending_conversions: number;
+      failed_conversions: number;
+      storage_failures: number;
+      /** Format: date-time */
+      oldest_pending_at: string | null;
+      catching_up: boolean;
     };
     /** Format: uuid */
     id: string;
@@ -6692,6 +6707,14 @@ export interface operations {
         };
         content: {
           "application/json": {
+            storage?: {
+              /** @enum {string} */
+              state: "available" | "unavailable";
+              raw_limit_bytes: number;
+              quota_bytes?: number;
+              used_bytes?: number;
+              available_bytes?: number;
+            };
             /** @enum {string} */
             discovery_state:
               "pending" | "running" | "complete" | "failed" | "paused";
@@ -6713,6 +6736,7 @@ export interface operations {
               receiving: string;
               sending: string;
               available: boolean;
+              capture?: components["schemas"]["MailCaptureHealth"];
               receiving_mode: string;
               callback_error: string;
               /** Format: date-time */

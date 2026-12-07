@@ -341,3 +341,77 @@ func TestPostgresSearchFastPathMatchesCompleteOrdering(t *testing.T) {
 	// Restore actual frequency so subsequent indexing retains its invariant.
 	exec(t, s, `UPDATE mail_search_terms SET documents=(SELECT count(*) FROM mail_search_membership WHERE term='contract') WHERE term='contract'`)
 }
+
+func TestPostgresSearchPartialFieldsAndRecovery(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	thread := newID()
+	m := msg(time.Now().UTC(), "inbound")
+	m.Subject = ptr("Recoverable invoice")
+	m.Text = ptr("beforegap " + strings.Repeat("z", 2256) + " aftergap supportedbody")
+	f.put(t, thread, m)
+	drainSearch(t, f)
+	query := func(text string) SearchPage {
+		t.Helper()
+		p, e := f.s.Search(ctx, f.reader, f.src.InboxID, SearchInput{Query: text}, "", 20)
+		must(t, e)
+		return p
+	}
+	for _, text := range []string{"recoverable", "supportedbody", "beforegap aftergap"} {
+		p := query(text)
+		if len(p.Items) != 1 || p.Partial != 1 || p.Failed != 1 {
+			t.Fatalf("partial field unavailable %s: %+v", text, p)
+		}
+	}
+	if p := query(`"beforegap aftergap"`); len(p.Items) != 0 {
+		t.Fatal("phrase bridged unsupported token")
+	}
+	var reason string
+	must(t, f.s.db.QueryRow(ctx, `SELECT error_code FROM mail_search_pending WHERE inbox_id=$1::uuid`, f.src.InboxID).Scan(&reason))
+	if reason != "search_content_partial" {
+		t.Fatal(reason)
+	}
+	m.Text = ptr("beforegap aftergap supportedbody")
+	f.put(t, thread, m)
+	drainSearch(t, f)
+	if p := query(`"beforegap aftergap"`); len(p.Items) != 1 || p.Partial != 0 || p.Pending != 0 {
+		t.Fatal("partial projection did not recover", p)
+	}
+	// An unsupported subject must not suppress a separately supported body.
+	m.Subject = ptr(strings.Repeat("x", 1100))
+	m.Text = ptr("independentbody")
+	f.put(t, thread, m)
+	drainSearch(t, f)
+	if p := query("independentbody"); len(p.Items) != 1 || p.Partial != 1 {
+		t.Fatal("unsupported subject hid body", p)
+	}
+	exec(t, f.s, `DELETE FROM inbox_memberships WHERE user_id=$1::uuid`, f.reader)
+	if _, e := f.s.Search(ctx, f.reader, f.src.InboxID, SearchInput{Query: "independentbody"}, "", 20); !errors.Is(e, errNotFound) {
+		t.Fatal("partial projection leaked after revocation", e)
+	}
+}
+
+func TestPostgresSearchUnavailableContentIndexesEnvelope(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	m := msg(time.Now(), "inbound")
+	m.Subject = ptr("Visible envelope")
+	m.Text = nil
+	m.HTML = nil
+	m.ContentError = "mail_content_invalid"
+	f.put(t, newID(), m)
+	drainSearch(t, f)
+	p, e := f.s.Search(ctx, f.reader, f.src.InboxID, SearchInput{Query: "visible"}, "", 20)
+	must(t, e)
+	if len(p.Items) != 1 || p.Partial != 1 {
+		t.Fatal("unavailable body hid envelope", p)
+	}
+	// Changing only availability must requeue coverage, even with an empty body.
+	exec(t, f.s, `UPDATE mail_messages SET content_state='available' WHERE inbox_id=$1::uuid`, f.src.InboxID)
+	drainSearch(t, f)
+	p, e = f.s.Search(ctx, f.reader, f.src.InboxID, SearchInput{Query: "visible"}, "", 20)
+	must(t, e)
+	if len(p.Items) != 1 || p.Partial != 0 || p.Pending != 0 {
+		t.Fatal("availability transition did not recover", p)
+	}
+}

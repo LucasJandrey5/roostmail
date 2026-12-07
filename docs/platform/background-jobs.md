@@ -30,3 +30,7 @@ The existing [preview recovery lane](../features/attachment-previews.md) now coa
 ## History content recovery
 
 [History recovery](hostinger-history.md) separates completed partial verification from full coverage. A single independent `content` claim processes one due exception per step using the history budget. Deterministic failures back off from one minute to 24 hours; re-observation does not restart that backoff. Raw-digest/parser-version evidence allows skipping repeated local parsing/ingestion, with missing attachment/body recovery preserved. Per-item cursor/progress updates remain durable. Migration 27 adds error generations/retry metadata, occurrence parser version, progress diagnostics and a shared status view; no reset or new service is required.
+
+## Resumable receiving follow-up
+
+[UID-range receiving](mail-receiving.md) now follows the recent ten-entry probe with a durable scan of unseen arrivals. Freshness, catch-up, observation/conversion exceptions and private-file capacity are separate facts; a successful recent probe does not imply an empty backlog. Existing history reconciliation, callback fallback, authority and request-budget limits remain required.

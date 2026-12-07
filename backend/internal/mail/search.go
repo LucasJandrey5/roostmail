@@ -41,6 +41,7 @@ type SearchHit struct {
 	Match      string    `json:"match"`
 }
 type SearchPage struct {
+	Partial      int64       `json:"partial_messages"`
 	TotalThreads int64       `json:"total_threads"`
 	Items        []SearchHit `json:"items"`
 	NextCursor   string      `json:"next_cursor,omitempty"`
@@ -302,6 +303,10 @@ func (s *Service) Search(ctx context.Context, actor, inbox string, in SearchInpu
 		return out, e
 	}
 	e = tx.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE failed) FROM mail_search_pending WHERE inbox_id=$1::uuid`, inbox).Scan(&out.Pending, &out.Failed)
+	if e != nil {
+		return out, e
+	}
+	e = tx.QueryRow(ctx, `SELECT count(*) FROM mail_search_documents d JOIN mail_messages m ON m.id=d.message_id AND m.search_revision=d.revision WHERE d.inbox_id=$1::uuid AND d.coverage='partial'`, inbox).Scan(&out.Partial)
 	if e != nil {
 		return out, e
 	}

@@ -566,6 +566,7 @@ export async function loadSearch(
     (data.total_threads !== undefined && !count(data.total_threads)) ||
     !count(data.pending_messages) ||
     !count(data.failed_messages) ||
+    (data.partial_messages !== undefined && !count(data.partial_messages)) ||
     !["none", "partial", "complete"].includes(data.history_state) ||
     !Array.isArray(data.items) ||
     data.items.length > 50 ||

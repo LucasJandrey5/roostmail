@@ -64,4 +64,5 @@ components:
         history_state: {type: string, enum: [none, partial, complete]}
         pending_messages: {type: integer, minimum: 0}
         failed_messages: {type: integer, minimum: 0}
+        partial_messages: {type: integer, minimum: 0, description: Messages with a current partial projection; supported fields remain searchable.}
         backend: {type: string, enum: [postgresql]}

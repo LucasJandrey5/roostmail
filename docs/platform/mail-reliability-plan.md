@@ -9,7 +9,7 @@ tags: [platform, email, hostinger, reliability]
 
 ## Purpose and status
 
-The owner accepted implementation on 2026-12-07 in response to the [visibility investigation](mail-visibility-review.md). The original proposal below defines the selected direction. [Durable capture](mail-capture.md) and [private original retention](mail-original-capture.md) record the first two implemented slices and their verified boundaries. Receiving/search work remains in progress until its results are recorded.
+The owner accepted implementation on 2026-12-07 in response to the [visibility investigation](mail-visibility-review.md). The original proposal below defines the selected direction. [Durable capture](mail-capture.md) and [private original retention](mail-original-capture.md) record the first two implemented slices and their verified boundaries. [Resumable receiving](mail-receiving.md) implements the receiving and diagnostic follow-up; [partial search](../architecture/email-search.md#partial-projection-recovery--2026-12-07) completes the remaining implementation.
 
 The target is that every **enumerated** provider occurrence has a durable, authorized local outcome, and a downloaded original survives later processing failures. Mail removed before the provider exposes it to this installation remains outside that guarantee. Successful polling, matching counts or webhook delivery alone cannot prove complete capture.
 
@@ -67,7 +67,7 @@ Each slice must include its migration/API/catalog/documentation changes and focu
 - [MIME parser](../../backend/internal/mail/mime.go), [original-part extraction](../../backend/internal/mail/attachment_originals.go) and [private file adapter](../../backend/internal/mailfiles/store.go): separate current 25 MiB bounds and bounded streaming/conversion work.
 - [Search indexing](../../backend/internal/mail/search_index.go) and [attachment storage/cleanup/backup conventions](attachment-storage.md): partial projection recovery and safe raw retention.
 
-These are existing code locations to extend. The observation schema, raw-reference schema and new API fields do not exist yet; their names are deliberately not presented as implemented contracts.
+These were the original integration points. The linked capture/original/receiving notes now document implemented schemas and API fields; the recommendation text remains the accepted design history.
 
 ## Verification and remaining decisions
 
@@ -75,7 +75,7 @@ On 2026-12-07, source review reconfirmed the integration points above and the cu
 
 Documentation was checked against the visibility review, history lifecycle, storage/backup conventions and current schema/query invariants. This proposal changes documentation only; prior investigation tests remain historical evidence, and no application tests were rerun. All 114 relative file links across the four changed notes resolve, and scoped whitespace checks pass. Unrelated frontend work is excluded from the proposal commit.
 
-Provisional entries use separate signed pagination and counts, with reading/organization reserved for verified messages; [capture](mail-capture.md) records that implemented choice. Raw-storage capacity/retention, tested maximum configuration and subsequent deliveries must be finalized and verified before claiming their implementation.
+Provisional entries use separate signed pagination and counts, with reading/organization reserved for verified messages; [capture](mail-capture.md) records that implemented choice. [Private originals](mail-original-capture.md) record retention and the tested configuration range; [receiving](mail-receiving.md) records catch-up and capacity diagnostics. [Partial search recovery](../architecture/email-search.md#partial-projection-recovery--2026-12-07) implements the final slice.
 
 ## Related notes and sources
 
@@ -86,3 +86,7 @@ Provisional entries use separate signed pagination and counts, with reading/orga
 - [Search architecture](../architecture/email-search.md)
 - [Official Hostinger message listing](https://docs.hostinger.com/emails/mail-api/messages/list-messages)
 - [Official Hostinger OpenAPI](https://api.mail.hostinger.com/openapi/openapi.json)
+
+## Implementation outcome
+
+The implementation is recorded in [capture](mail-capture.md), [original retention and live recovery](mail-original-capture.md), [receiving and diagnostics](mail-receiving.md) and [partial search](../architecture/email-search.md#partial-projection-recovery--2026-12-07). The three previously oversized sources were retained and converted in development. Public HTTPS callback and actual send/receive validation remain pending; polling and reconciliation are the current recovery path. No application can recover provider mail deleted before observation. Production throughput/restore validation remains separate from the synthetic and development evidence.

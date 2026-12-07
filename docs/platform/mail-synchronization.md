@@ -37,3 +37,7 @@ The loopback-only development deployment cannot receive provider callbacks direc
 [Resend's own Inbox guidance](https://github.com/resend/resend-skills/blob/main/skills/agent-email-inbox/references/webhook-setup.md) documents the native event subscription. [Signature verification](https://resend.com/docs/webhooks/verify-webhooks-requests) requires the original request bytes. [Retries and replays](https://resend.com/docs/webhooks/retries-and-replays) documents failure backoff and endpoint disablement.
 
 [Hostinger Agentic Mail](https://docs.hostinger.com/emails/agentic-mail) documents HTTPS callbacks, token scope and repeated-failure pausing. [Webhook creation](https://docs.hostinger.com/emails/mail-api/webhooks/create-webhook) points to the [live official OpenAPI](https://api.mail.hostinger.com/openapi/openapi.json). Its 1.4.0 `V1.Webhooks.CreateRequest`/`WebhookWithSecret` schemas were fetched read-only and inspected for the event enum, public HTTPS requirement and bearer-secret authentication. No live account, webhook or delivery was tested.
+
+## Resumable receiving follow-up
+
+[UID-range receiving](mail-receiving.md) now follows the recent ten-entry probe with a durable scan of unseen arrivals. Freshness, catch-up, observation/conversion exceptions and private-file capacity are separate facts; a successful recent probe does not imply an empty backlog. Existing history reconciliation, callback fallback, authority and request-budget limits remain required.

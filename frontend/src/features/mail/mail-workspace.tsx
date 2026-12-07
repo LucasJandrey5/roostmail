@@ -1737,7 +1737,13 @@ function ConversationResults({
                   })}
                 </p>
                 {displayed.search.failed_messages > 0 && (
-                  <p>{t("search.indexingFailed")}</p>
+                  <p>
+                    {(displayed.search.partial_messages ?? 0) > 0
+                      ? t("search.partialIndex", {
+                          count: displayed.search.partial_messages!,
+                        })
+                      : t("search.indexingFailed")}
+                  </p>
                 )}
                 <button className="secondary-button" onClick={reload}>
                   {t("reloadList")}

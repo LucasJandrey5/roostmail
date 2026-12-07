@@ -59,3 +59,7 @@ Apply additive migration 30 with the other outstanding migrations, then rebuild/
 - [Private attachment storage](attachment-storage.md)
 - [History progress and recovery](hostinger-history.md)
 - [Reliability plan](mail-reliability-plan.md)
+
+## Development recovery follow-up
+
+After additive migrations 29/30 and the ordinary development API/worker restart on 2026-12-07, a read-only aggregate confirmed three retained originals above 25 MiB in `complete` conversion state, with sizes 27,980,864–29,153,337 bytes. These match the three oversized occurrences recorded in the visibility review. No active current-generation content exceptions remained in the sampled connection. No mail was sent, no provider content was changed and no development reset was used. This confirms recovery of those currently available sources, not uninterrupted past capture or future delivery guarantees. The one failed search projection was still pending its separate remediation at this check.

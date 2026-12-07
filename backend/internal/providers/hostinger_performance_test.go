@@ -90,6 +90,24 @@ func performanceFixture(t *testing.T, latency time.Duration) (*Service, *hosting
 	s.hostinger.Gate = g
 	return s, f, p, g, c, scope
 }
+
+// The fixture drives the independent conversion lane just as the worker does.
+func performanceStep(ctx context.Context, s *Service, kind string) (bool, error) {
+	worked, e := s.ProcessHostingerOne(ctx, kind, "")
+	if e != nil {
+		return worked, e
+	}
+	for n := 0; n < 10; n++ {
+		converted, e := s.ProcessHostingerOne(ctx, "content", "")
+		if e != nil {
+			return worked, e
+		}
+		if !converted {
+			break
+		}
+	}
+	return worked, nil
+}
 func reportPerformance(t *testing.T, value map[string]any) {
 	t.Helper()
 	b, e := json.Marshal(value)
@@ -111,7 +129,7 @@ func TestHostingerPerformanceHistoryScheduling(t *testing.T) {
 			started := time.Now()
 			steps, idle := 0, 0
 			for {
-				worked, e := s.ProcessHostingerOne(ctx, "history", "")
+				worked, e := performanceStep(ctx, s, "history")
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -206,7 +224,7 @@ func TestHostingerPerformanceReceivingMidPass(t *testing.T) {
 	// pass still has another folder to visit. The authenticated callback's durable
 	// effect is reproduced as the exact requested/due update, without sending mail.
 	for i := 0; i < 11; i++ {
-		if _, e := s.ProcessHostingerOne(ctx, "receiving", ""); e != nil {
+		if _, e := performanceStep(ctx, s, "receiving"); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -217,7 +235,7 @@ func TestHostingerPerformanceReceivingMidPass(t *testing.T) {
 		t.Fatal(e)
 	}
 	for countSQL(t, s, `SELECT count(*) FROM mail_messages WHERE metadata->>'subject'='Message 11'`) == 0 {
-		worked, e := s.ProcessHostingerOne(ctx, "receiving", "")
+		worked, e := performanceStep(ctx, s, "receiving")
 		if e != nil {
 			t.Fatal(e)
 		}

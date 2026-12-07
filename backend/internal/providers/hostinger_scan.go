@@ -19,6 +19,11 @@ import (
 )
 
 type hostingerScan struct {
+	Range        bool           `json:"range,omitempty"`
+	RangeHeads   []int64        `json:"range_heads,omitempty"`
+	RangeAfter   []int64        `json:"range_after,omitempty"`
+	UpgradeRange bool           `json:"upgrade_range,omitempty"`
+	ProbedAt     time.Time      `json:"probed_at,omitempty"`
 	PageCaptured bool           `json:"page_captured,omitempty"`
 	StartedAt    time.Time      `json:"started_at,omitempty"`
 	RetryContent bool           `json:"-"`
@@ -120,12 +125,14 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 	if e := json.Unmarshal(j.Cursor, &c); e != nil {
 		return time.Minute, e
 	}
-	// Interrupt at most once per durable receiving pass. A fresh all-folder pass
+	// Interrupt at most once per durable receiving page. A fresh all-folder pass
 	// starts with Inbox; the original pending page is retained and resumed, even
 	// under continuous callbacks, so older folders/items cannot starve.
-	if j.Kind == "receiving" && c.Folders != nil && j.Requested > c.WakeVersion && c.Resume == nil && !c.Preempted {
+	if j.Kind == "receiving" && c.Folders != nil && (j.Requested > c.WakeVersion || c.Range && time.Since(c.ProbedAt) >= HostingerPollInterval) && c.Resume == nil && !c.Preempted {
 		paused := c
 		paused.Preempted = true
+		paused.WakeVersion = j.Requested
+		paused.ProbedAt = time.Now()
 		c = hostingerScan{Resume: &paused}
 	}
 	if c.PageSize == 0 && c.Folders != nil {
@@ -141,6 +148,11 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			return time.Minute, e
 		}
 		c.Folders = folders
+		if j.Kind == "receiving" {
+			if e = s.initReceivingRanges(ctx, j, &c); e != nil {
+				return time.Minute, e
+			}
+		}
 		c.StartedAt = time.Now()
 		c.WakeVersion = j.Requested
 		c.Page = 1
@@ -156,9 +168,22 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			}
 		}
 	}
+	if j.Kind == "receiving" && c.RangeHeads == nil {
+		c.UpgradeRange = true
+		if e := s.initReceivingRanges(ctx, j, &c); e != nil {
+			return time.Minute, e
+		}
+	}
 	delay := time.Duration(0)
 	if c.Folder < len(c.Folders) {
 		folder := c.Folders[c.Folder]
+		if c.Range && c.Items == nil && c.RangeAfter[c.Folder] >= c.RangeHeads[c.Folder] {
+			if e := s.receivingBoundary(ctx, j, folder.Path, c.RangeHeads[c.Folder]); e != nil {
+				return time.Minute, e
+			}
+			c.Folder++
+			return 0, s.saveHostingerCursor(ctx, j, c)
+		}
 		// Older workers saved pending listing pages without capture records.
 		// Preserve and account for those exact entries before any source GET.
 		if c.Items != nil && !c.PageCaptured {
@@ -168,7 +193,13 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			}
 		}
 		if c.Items == nil {
-			p, e := s.hostinger.MessagesPage(ctx, token, j.Remote, folder.Path, c.Page, c.PageSize)
+			var p host.Page[host.Message]
+			var e error
+			if c.Range {
+				p, e = s.hostinger.MessagesRange(ctx, token, j.Remote, folder.Path, c.RangeAfter[c.Folder]+1, c.RangeHeads[c.Folder], 100)
+			} else {
+				p, e = s.hostinger.MessagesPage(ctx, token, j.Remote, folder.Path, c.Page, c.PageSize)
+			}
 			if host.Status(e) == 404 {
 				c.Folder++
 				c.Page = 1
@@ -179,6 +210,24 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			}
 			if p.Data == nil || p.Pagination.Page != c.Page || p.Pagination.TotalPages < 0 || len(p.Data) > c.PageSize {
 				return time.Minute, errCode("provider_response")
+			}
+			if j.Kind == "receiving" {
+				if c.Range {
+					previous := c.RangeAfter[c.Folder]
+					for _, item := range p.Data {
+						if item.UID <= previous || item.UID > c.RangeHeads[c.Folder] {
+							return time.Minute, errCode("provider_response")
+						}
+						previous = item.UID
+					}
+				} else {
+					for _, item := range p.Data {
+						c.RangeHeads[c.Folder] = max(c.RangeHeads[c.Folder], item.UID)
+					}
+					if c.RangeHeads[c.Folder] < c.RangeAfter[c.Folder] {
+						c.RangeAfter[c.Folder] = 0
+					}
+				}
 			}
 			c.Items = p.Data
 			c.PageCaptured = true
@@ -201,7 +250,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 					return time.Minute, errCode("provider_response")
 				}
 			}
-			// At most two 25 MiB responses exist at once. Completion is applied in
+			// At most two bounded sources stream to private files. Capture is applied in
 			// provider order, and every item gets its own durable checkpoint. No
 			// provisional mail or unverified UID cache bypasses raw identity.
 			results := s.hostingerFetchBatch(ctx, token, j.Remote, folder.Path, items)
@@ -215,10 +264,21 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			}
 			return delay, nil
 		} else {
+			if c.Range && len(c.Items) > 0 {
+				c.RangeAfter[c.Folder] = c.Items[len(c.Items)-1].UID
+			}
 			c.Items = nil
 			c.PageCaptured = false
 			c.Item = 0
-			if c.LastPage || j.Kind == "receiving" {
+			if c.Range {
+				c.Preempted = false
+				if c.LastPage || c.RangeAfter[c.Folder] >= c.RangeHeads[c.Folder] {
+					if e := s.receivingBoundary(ctx, j, folder.Path, c.RangeHeads[c.Folder]); e != nil {
+						return time.Minute, e
+					}
+					c.Folder++
+				}
+			} else if c.LastPage || j.Kind == "receiving" {
 				c.Folder++
 				c.Page = 1
 			} else {
@@ -228,24 +288,23 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 		return delay, s.saveHostingerCursor(ctx, j, c)
 	}
 	if j.Kind == "receiving" {
+		if !c.Range {
+			if e := s.receivingFresh(ctx, j, c.Failures); e != nil {
+				return time.Minute, e
+			}
+		}
 		if c.Resume != nil {
 			return 0, s.saveHostingerCursor(ctx, j, *c.Resume)
 		}
-		tx, e := s.db.Begin(ctx)
-		if e != nil {
-			return time.Minute, e
+		if c.UpgradeRange {
+			return 0, s.saveHostingerCursor(ctx, j, hostingerScan{})
 		}
-		defer tx.Rollback(ctx)
-		_, e = tx.Exec(ctx, `UPDATE hostinger_mailboxes h SET last_reconciled_at=now() FROM mail_sources s WHERE h.source_id=$1::uuid AND s.id=h.source_id AND s.generation=$2`, j.SID, j.SourceGeneration)
-		if e != nil {
-			return time.Minute, e
-		}
-		_, e = tx.Exec(ctx, `UPDATE mail_sources SET receiving_status=$3,receiving_error_code=$4,receiving_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration, "ready", map[bool]string{true: "hostinger_content_invalid", false: ""}[c.Failures > 0])
-		if e != nil {
-			return time.Minute, e
-		}
-		if e = tx.Commit(ctx); e != nil {
-			return time.Minute, e
+		if !c.Range {
+			c.Range = true
+			c.Folder = 0
+			c.Page = 1
+			c.PageSize = 100
+			return 0, s.saveHostingerCursor(ctx, j, c)
 		}
 		delay := HostingerPollInterval
 		if j.Requested > c.WakeVersion {

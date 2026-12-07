@@ -518,6 +518,16 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
+                  storage:
+                    type: object
+                    additionalProperties: false
+                    required: [state, raw_limit_bytes]
+                    properties:
+                      state: {type: string, enum: [available, unavailable]}
+                      raw_limit_bytes: {type: integer, minimum: 0}
+                      quota_bytes: {type: integer, minimum: 0}
+                      used_bytes: {type: integer, minimum: 0}
+                      available_bytes: {type: integer, minimum: 0}
                   discovery_state:
                     type: string
                     enum: [pending, running, complete, failed, paused]
@@ -565,6 +575,8 @@ paths:
                           type: string
                         available:
                           type: boolean
+                        capture:
+                          $ref: ./mail.yaml#/components/schemas/MailCaptureHealth
                         receiving_mode:
                           type: string
                         callback_error:

@@ -80,3 +80,7 @@ Final package/static/build results and local runtime evidence are recorded in [t
 - [Performance investigation](hostinger-performance.md)
 - [Local mail data model](../architecture/mail-data-model.md)
 - [Attachment storage](attachment-storage.md)
+
+## Resumable receiving follow-up
+
+[UID-range receiving](mail-receiving.md) now follows the recent ten-entry probe with a durable scan of unseen arrivals. Freshness, catch-up, observation/conversion exceptions and private-file capacity are separate facts; a successful recent probe does not imply an empty backlog. Existing history reconciliation, callback fallback, authority and request-budget limits remain required.

@@ -135,6 +135,24 @@ func makeSearchChunks(fields []string) ([]searchChunk, error) {
 	}
 	return out, nil
 }
+
+// Unsupported words split phrase boundaries; supported segments remain searchable.
+func supportedSearchChunks(text string) ([]searchChunk, bool) {
+	out := []searchChunk{}
+	partial := false
+	start := 0
+	appendSegment := func(segment string) { parts, _ := makeSearchChunks([]string{segment}); out = append(out, parts...) }
+	for _, span := range wordSpans(text) {
+		if span.end-span.start > 1024 {
+			partial = true
+			appendSegment(text[start:span.start])
+			start = span.end
+		}
+	}
+	appendSegment(text[start:])
+	return out, partial
+}
+
 func searchAddresses(values []string) []string {
 	out := []string{}
 	for _, v := range values {
@@ -173,18 +191,18 @@ func (s *Service) ProcessSearchOne(ctx context.Context) (bool, error) {
 	if e != nil {
 		retryCtx, c := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer c()
-		_, _ = s.db.Exec(retryCtx, `UPDATE mail_search_pending SET due_at=now()+interval '30 seconds',failed=true WHERE message_id=$1::uuid AND token=$2::uuid`, id, token)
+		_, _ = s.db.Exec(retryCtx, `UPDATE mail_search_pending SET due_at=now()+interval '30 seconds',failed=true,error_code='search_index_failed' WHERE message_id=$1::uuid AND token=$2::uuid`, id, token)
 	}
 	return true, e
 }
 func (s *Service) indexSearchMessage(ctx context.Context, id, inbox, token string, revision int64) error {
 	var envelope []byte
 	var body, htmlBody *string
-	var thread string
+	var thread, contentState string
 	var filenames []string
-	e := s.db.QueryRow(ctx, `SELECT thread_id::text,metadata,text_body,html_body,
+	e := s.db.QueryRow(ctx, `SELECT thread_id::text,metadata,text_body,html_body,content_state,
  ARRAY(SELECT COALESCE(filename,'') FROM mail_attachments WHERE message_id=m.id ORDER BY id)
- FROM mail_messages m WHERE id=$1::uuid AND search_revision=$2`, id, revision).Scan(&thread, &envelope, &body, &htmlBody, &filenames)
+ FROM mail_messages m WHERE id=$1::uuid AND search_revision=$2`, id, revision).Scan(&thread, &envelope, &body, &htmlBody, &contentState, &filenames)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil
 	}
@@ -196,12 +214,20 @@ func (s *Service) indexSearchMessage(ctx context.Context, id, inbox, token strin
 		return e
 	}
 	env.readableAddresses()
+	coverage, reason := "complete", ""
+	if contentState != "available" {
+		coverage, reason = "partial", "mail_content_unavailable"
+	}
 	content := textValue(body)
 	if strings.TrimSpace(content) == "" && htmlBody != nil {
 		content, e = visibleSearchText(*htmlBody)
 		if e != nil {
-			return e
+			content = ""
+			coverage, reason = "partial", "search_content_partial"
 		}
+	}
+	if contentState != "available" {
+		content = ""
 	}
 	names := []string{textValue(env.From)}
 	names = append(names, env.To...)
@@ -211,9 +237,12 @@ func (s *Service) indexSearchMessage(ctx context.Context, id, inbox, token strin
 	chunks := []searchChunk{}
 	for field, values := range [][]string{{textValue(env.Subject)}, names, filenames, {content}} {
 		for _, value := range values {
-			parts, err := makeSearchChunks([]string{value})
-			if err != nil {
-				return err
+			parts, partial := supportedSearchChunks(value)
+			if partial {
+				coverage = "partial"
+				if reason == "" {
+					reason = "search_content_partial"
+				}
 			}
 			for _, part := range parts {
 				part.Field = field
@@ -245,7 +274,7 @@ func (s *Service) indexSearchMessage(ctx context.Context, id, inbox, token strin
 	if _, e = tx.Exec(ctx, `DELETE FROM mail_search_documents WHERE message_id=$1::uuid`, id); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, `INSERT INTO mail_search_documents(message_id,inbox_id,thread_id,revision,senders,recipients) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)`, id, inbox, thread, revision, senders, recipients); e != nil {
+	if _, e = tx.Exec(ctx, `INSERT INTO mail_search_documents(message_id,inbox_id,thread_id,revision,senders,recipients,coverage,error_code) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8)`, id, inbox, thread, revision, senders, recipients, coverage, reason); e != nil {
 		return e
 	}
 	for start := 0; start < len(chunks); start += 64 {
@@ -273,7 +302,11 @@ func (s *Service) indexSearchMessage(ctx context.Context, id, inbox, token strin
 	if e != nil {
 		return e
 	}
-	_, e = tx.Exec(ctx, `DELETE FROM mail_search_pending WHERE message_id=$1::uuid AND token=$2::uuid`, id, token)
+	if coverage == "partial" {
+		_, e = tx.Exec(ctx, `UPDATE mail_search_pending SET failed=true,error_code=$3,due_at=now()+interval '1 day',token=NULL WHERE message_id=$1::uuid AND token=$2::uuid`, id, token, reason)
+	} else {
+		_, e = tx.Exec(ctx, `DELETE FROM mail_search_pending WHERE message_id=$1::uuid AND token=$2::uuid`, id, token)
+	}
 	if e != nil {
 		return e
 	}

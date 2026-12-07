@@ -148,3 +148,33 @@ func TestWebhookTestUsesRequiredHTTPStatusWithOptionalSuccess(t *testing.T) {
 		}
 	}
 }
+
+func TestMessagesRangeUsesBoundedAscendingUIDSearch(t *testing.T) {
+	c := New(nil)
+	calls := 0
+	c.HTTP.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Method != "POST" || !strings.Contains(r.URL.EscapedPath(), "INBOX%2FChild/messages/search") || r.URL.Query().Get("page") != "1" || r.URL.Query().Get("perPage") != "100" || r.URL.Query().Get("sort") != "uid" {
+			t.Fatal("UID range contract", r.URL)
+		}
+		var payload map[string]string
+		if e := json.NewDecoder(r.Body).Decode(&payload); e != nil {
+			t.Fatal(e)
+		}
+		if len(payload) != 1 || payload["uid"] != "101:211" {
+			t.Fatal("UID range payload")
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"data":[],"pagination":{"page":1,"perPage":100,"totalPages":0}}`))}, nil
+	})
+	if _, e := c.MessagesRange(context.Background(), "synthetic", "AC123", "INBOX/Child", 101, 211, 100); e != nil {
+		t.Fatal(e)
+	}
+	for _, bounds := range [][3]int64{{0, 1, 100}, {2, 1, 100}, {1, 2, 101}} {
+		if _, e := c.MessagesRange(context.Background(), "synthetic", "AC123", "INBOX", bounds[0], bounds[1], int(bounds[2])); e == nil {
+			t.Fatal("invalid range accepted")
+		}
+	}
+	if calls != 1 {
+		t.Fatal("invalid range reached provider")
+	}
+}

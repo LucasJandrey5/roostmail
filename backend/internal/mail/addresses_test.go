@@ -153,7 +153,10 @@ func TestPostgresAddressSearchMigrationReplay(t *testing.T) {
 	ordinary := msg(time.Now().Add(-time.Hour), "inbound")
 	f.addThread(ordinary)
 	f.importAll(t)
-	drainSearch(t, f)
+	// Seed a completed pre-16 projection; the current indexer requires the
+	// additive coverage columns installed by migration 32.
+	exec(t, f.s, `INSERT INTO mail_search_documents(message_id,inbox_id,thread_id,revision,senders,recipients) SELECT id,inbox_id,thread_id,search_revision,ARRAY[]::text[],ARRAY[]::text[] FROM mail_messages`)
+	exec(t, f.s, `DELETE FROM mail_search_pending`)
 	_, err = f.goose.Up(ctx)
 	must(t, err)
 	_, err = f.goose.Up(ctx)

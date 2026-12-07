@@ -52,15 +52,18 @@ export function useHostingerSummary(id: string, refreshVersion = 0) {
         });
         if (["pending", "running"].includes(data.discovery_state)) delay = 1000;
         else if (
-          data.mailboxes.some((box) =>
-            [
-              "running",
-              "verifying",
-              "retrying",
-              "waiting",
-              "pending",
-              "failed",
-            ].includes(box.progress?.phase ?? box.history),
+          data.mailboxes.some(
+            (box) =>
+              box.capture?.catching_up ||
+              (box.capture?.pending_conversions ?? 0) > 0 ||
+              [
+                "running",
+                "verifying",
+                "retrying",
+                "waiting",
+                "pending",
+                "failed",
+              ].includes(box.progress?.phase ?? box.history),
           )
         )
           delay = 5000;

@@ -1633,10 +1633,26 @@ components:
           type: [string, 'null']
           format: date-time
       required: [phase, coverage, stored_messages, exceptions, last_error_code, last_http_status, last_progress_at, last_history_check_at, retry_at, exception_retry_at]
+    MailCaptureHealth:
+      type: object
+      additionalProperties: false
+      required: [pending_observations, unavailable_observations, saved_originals, saved_bytes, pending_conversions, failed_conversions, storage_failures, oldest_pending_at, catching_up]
+      properties:
+        pending_observations: {type: integer, minimum: 0}
+        unavailable_observations: {type: integer, minimum: 0}
+        saved_originals: {type: integer, minimum: 0}
+        saved_bytes: {type: integer, minimum: 0}
+        pending_conversions: {type: integer, minimum: 0}
+        failed_conversions: {type: integer, minimum: 0}
+        storage_failures: {type: integer, minimum: 0}
+        oldest_pending_at: {type: [string, 'null'], format: date-time}
+        catching_up: {type: boolean}
     HostingerMailStatus:
       type: object
       additionalProperties: false
       properties:
+        capture:
+          $ref: '#/components/schemas/MailCaptureHealth'
         progress:
           $ref: '#/components/schemas/HostingerHistoryProgress'
         receiving_mode:

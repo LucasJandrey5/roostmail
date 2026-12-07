@@ -28,4 +28,6 @@ tags: [platform]
 - [One-time message history import](history-import.md)
 - [Hostinger lookup](hostinger-discovery.md), [Hostinger-to-Resend migration](hostinger-migration.md) and [connected-workspace analysis](hostinger-connected-workspace.md)
 
+[Resumable mail receiving](mail-receiving.md) drains unseen arrivals independently of history and exposes capture/conversion/capacity diagnostics.
+
 Return to [Documentation Home](../index.md).

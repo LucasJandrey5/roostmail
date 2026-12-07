@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"roostmail/backend/internal/mail"
+	"roostmail/backend/internal/mailfiles"
 	"time"
 )
 
@@ -12,6 +13,7 @@ type DiscoveryIssue struct {
 	Code    string `json:"code"`
 }
 type HostingerMailboxStatus struct {
+	Capture        mail.CaptureHealth     `json:"capture"`
 	Progress       mail.HostingerProgress `json:"progress"`
 	SourceID       string                 `json:"source_id"`
 	InboxID        string                 `json:"inbox_id"`
@@ -26,7 +28,13 @@ type HostingerMailboxStatus struct {
 	Processed      int64                  `json:"processed"`
 	Total          int64                  `json:"total"`
 }
+type HostingerStorage struct {
+	State    string `json:"state"`
+	RawLimit int64  `json:"raw_limit_bytes"`
+	*mailfiles.Capacity
+}
 type HostingerSummary struct {
+	Storage        HostingerStorage         `json:"storage"`
 	DiscoveryState string                   `json:"discovery_state"`
 	DiscoveryError string                   `json:"discovery_error"`
 	DiscoveredAt   *time.Time               `json:"discovered_at"`
@@ -37,6 +45,15 @@ type HostingerSummary struct {
 
 func (s *Service) HostingerSummary(ctx context.Context, cid string) (HostingerSummary, error) {
 	out := HostingerSummary{Issues: []DiscoveryIssue{}, Mailboxes: []HostingerMailboxStatus{}, PollSeconds: int(HostingerPollInterval.Seconds())}
+	out.Storage = HostingerStorage{State: "unavailable", RawLimit: s.rawMax()}
+	if store, ok := s.files.(interface {
+		Capacity(context.Context) (mailfiles.Capacity, error)
+	}); ok {
+		if capacity, e := store.Capacity(ctx); e == nil {
+			out.Storage.State = "available"
+			out.Storage.Capacity = &capacity
+		}
+	}
 	var b []byte
 	if e := s.db.QueryRow(ctx, `SELECT h.discovered_at,h.discovery_errors,
  CASE WHEN c.status='disconnected' THEN 'paused' WHEN j.lease_until>now() THEN 'running' WHEN j.due_at<=now() THEN 'pending' WHEN j.error_code<>'' THEN 'failed' ELSE 'complete' END,
@@ -61,5 +78,15 @@ func (s *Service) HostingerSummary(ctx context.Context, cid string) (HostingerSu
 		}
 		out.Mailboxes = append(out.Mailboxes, m)
 	}
-	return out, rows.Err()
+	if e = rows.Err(); e != nil {
+		return out, e
+	}
+	rows.Close()
+	for n := range out.Mailboxes {
+		out.Mailboxes[n].Capture, e = mail.ReadCaptureHealth(ctx, s.db, out.Mailboxes[n].InboxID)
+		if e != nil {
+			return out, e
+		}
+	}
+	return out, nil
 }

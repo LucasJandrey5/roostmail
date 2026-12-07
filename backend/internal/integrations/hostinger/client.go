@@ -240,6 +240,17 @@ func (c *Client) MessagesPage(ctx context.Context, t, m, f string, page, size in
 	_, e := c.request(ctx, t, "GET", fmt.Sprintf("%s/folders/%s/messages?page=%d&perPage=%d&sort=-uid", mailbox(m), url.PathEscape(f), page, size), nil, &p, false)
 	return p, e
 }
+
+// UID ranges plus ascending page-one queries provide keyset receiving without
+// relying on offsets that shift when earlier messages are removed.
+func (c *Client) MessagesRange(ctx context.Context, t, m, f string, low, high int64, size int) (Page[Message], error) {
+	var p Page[Message]
+	if low < 1 || high < low || size < 1 || size > 100 {
+		return p, &Error{Kind: "provider_invalid_input"}
+	}
+	_, err := c.request(ctx, t, "POST", fmt.Sprintf("%s/folders/%s/messages/search?page=1&perPage=%d&sort=uid", mailbox(m), url.PathEscape(f), size), map[string]string{"uid": fmt.Sprintf("%d:%d", low, high)}, &p, false)
+	return p, err
+}
 func (c *Client) Source(ctx context.Context, t, m, f string, uid int64) ([]byte, error) {
 	return c.request(ctx, t, "GET", fmt.Sprintf("%s/folders/%s/messages/%d/source", mailbox(m), url.PathEscape(f), uid), nil, nil, true)
 }

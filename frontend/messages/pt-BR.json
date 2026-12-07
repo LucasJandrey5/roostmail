@@ -534,7 +534,8 @@
       "indexingFailed": "Algumas mensagens ainda não puderam ser indexadas. Uma nova tentativa será feita automaticamente.",
       "partialHistory": "A busca inclui apenas o histórico armazenado localmente. Esta caixa tem histórico incompleto.",
       "empty": "Nenhuma mensagem encontrada",
-      "emptyHelp": "Tente menos palavras, remova um filtro ou escolha outra pasta."
+      "emptyHelp": "Tente menos palavras, remova um filtro ou escolha outra pasta.",
+      "partialIndex": "{count, plural, one {# mensagem tem conteúdo parcialmente pesquisável. Os campos disponíveis estão incluídos; o restante será reprocessado.} other {# mensagens têm conteúdo parcialmente pesquisável. Os campos disponíveis estão incluídos; o restante será reprocessado.}}"
     },
     "favorites": {
       "add": "Adicionar mensagem aos favoritos: {subject}",
@@ -808,7 +809,18 @@
     "webhookShort": "Callbacks + consultas periódicas",
     "callbacksLabel": "Callbacks",
     "lastCheckedLabel": "Última consulta de recebimento concluída",
-    "noCompletedScan": "Nenhuma consulta concluída ainda"
+    "noCompletedScan": "Nenhuma consulta concluída ainda",
+    "receivingCatchupShort": "Verificando",
+    "receivingCatchup": "Verificando chegadas anteriores; as checagens recentes continuam.",
+    "capturePendingLabel": "Capturas pendentes",
+    "captureUnavailableLabel": "Capturas indisponíveis",
+    "rawSavedLabel": "Originais salvos",
+    "conversionPendingLabel": "Conversões pendentes",
+    "conversionFailedLabel": "Exceções na conversão",
+    "storageFailuresLabel": "Exceções no armazenamento",
+    "oldestPendingLabel": "Captura pendente mais antiga",
+    "storageCapacity": "Armazenamento privado: {available} MiB disponíveis na cota de {quota} MiB. Limite por original: {limit} MiB.",
+    "storageUnavailable": "Não foi possível verificar a capacidade do armazenamento privado."
   },
   "Compose": {
     "title": "Escrever",

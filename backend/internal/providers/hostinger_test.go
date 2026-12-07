@@ -69,14 +69,35 @@ func (f *hostingerFixture) RoundTrip(r *http.Request) (*http.Response, error) {
 					fs = append(fs, host.Folder{Path: k, MessageCount: int64(len(f.messages[remote+"/"+k]))})
 				}
 				value = host.Page[host.Folder]{Data: fs, Pagination: host.Pagination{Page: 1, TotalPages: 1}}
-			} else if len(parts) == 5 {
+			} else if len(parts) == 5 || len(parts) == 6 && parts[5] == "search" {
 				folder := parts[3]
 				msgs := f.messages[remote+"/"+folder]
 				ids := []int64{}
-				for uid := range msgs {
-					ids = append(ids, uid)
+				low, high := int64(1), int64(1<<62)
+				ascending := len(parts) == 6
+				if ascending {
+					var query map[string]string
+					if r.Method != "POST" || r.URL.Query().Get("sort") != "uid" {
+						return nil, errors.New("unexpected UID search")
+					}
+					if e := json.NewDecoder(r.Body).Decode(&query); e != nil {
+						return nil, e
+					}
+					if _, e := fmt.Sscanf(query["uid"], "%d:%d", &low, &high); e != nil {
+						return nil, e
+					}
 				}
-				sort.Slice(ids, func(i, j int) bool { return ids[i] > ids[j] })
+				for uid := range msgs {
+					if uid >= low && uid <= high {
+						ids = append(ids, uid)
+					}
+				}
+				sort.Slice(ids, func(i, j int) bool {
+					if ascending {
+						return ids[i] < ids[j]
+					}
+					return ids[i] > ids[j]
+				})
 				page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 				pageSize, _ := strconv.Atoi(r.URL.Query().Get("perPage"))
 				if pageSize < 1 || pageSize > 100 {

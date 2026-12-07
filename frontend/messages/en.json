@@ -534,7 +534,8 @@
       "indexingFailed": "Some messages could not be indexed yet. They will be retried automatically.",
       "partialHistory": "Only locally stored history is included. This inbox has incomplete history.",
       "empty": "No matching messages",
-      "emptyHelp": "Try fewer words, remove a filter, or choose another folder."
+      "emptyHelp": "Try fewer words, remove a filter, or choose another folder.",
+      "partialIndex": "{count, plural, one {# message has partially searchable content. Available fields are included; unsupported content will be retried.} other {# messages have partially searchable content. Available fields are included; unsupported content will be retried.}}"
     },
     "favorites": {
       "add": "Add message to favorites: {subject}",
@@ -808,7 +809,18 @@
     "webhookShort": "Callbacks + periodic checks",
     "callbacksLabel": "Callbacks",
     "lastCheckedLabel": "Last successful receiving scan",
-    "noCompletedScan": "No completed scan yet"
+    "noCompletedScan": "No completed scan yet",
+    "receivingCatchupShort": "Checking mail",
+    "receivingCatchup": "Checking older arrivals; recent mail checks continue.",
+    "capturePendingLabel": "Pending captures",
+    "captureUnavailableLabel": "Unavailable captures",
+    "rawSavedLabel": "Saved originals",
+    "conversionPendingLabel": "Pending conversions",
+    "conversionFailedLabel": "Conversion exceptions",
+    "storageFailuresLabel": "Storage exceptions",
+    "oldestPendingLabel": "Oldest pending capture",
+    "storageCapacity": "Private storage: {available} MiB available within the {quota} MiB quota. Original limit: {limit} MiB.",
+    "storageUnavailable": "Private storage capacity could not be checked."
   },
   "Compose": {
     "title": "Compose",

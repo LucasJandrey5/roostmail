@@ -40,7 +40,8 @@ test("search preserves query, scopes filters and opens the matching message", as
               ],
         history_state: "complete",
         pending_messages: 2,
-        failed_messages: 0,
+        failed_messages: 1,
+        partial_messages: 1,
         backend: "postgresql",
       },
     });
@@ -85,6 +86,7 @@ test("search preserves query, scopes filters and opens the matching message", as
   await expect(
     page.getByText("2 messages are still being indexed."),
   ).toBeVisible();
+  await expect(page.getByText(/1 message has partially searchable content/)).toBeVisible();
   expect(new URL(page.url()).searchParams.has("q")).toBe(false);
   expect(shell.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
   await page

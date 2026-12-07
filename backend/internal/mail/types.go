@@ -172,6 +172,7 @@ type Status struct {
 }
 
 type HostingerStatus struct {
+	Capture        CaptureHealth     `json:"capture"`
 	Progress       HostingerProgress `json:"progress"`
 	Mode           string            `json:"receiving_mode"`
 	PollSeconds    int               `json:"poll_interval_seconds"`

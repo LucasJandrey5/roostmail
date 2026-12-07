@@ -44,7 +44,7 @@ func listingAddress(a *host.MessageAddress) *string {
 func (s *Service) captureFence(ctx context.Context, tx pgx.Tx, j hostingerJob) error {
 	var valid bool
 	err := tx.QueryRow(ctx, `SELECT c.generation=$2 AND s.generation=$3 AND c.status='connected' AND i.active AND h.available AND j.lease_token=$4::uuid AND j.lease_until>now()
- FROM provider_connections c JOIN mail_sources s ON s.connection_id=c.id JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,s,i,h,j`, j.SID, j.Generation, j.SourceGeneration, j.Token, j.ID).Scan(&valid)
+ FROM provider_connections c JOIN mail_sources s ON s.connection_id=c.id JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,i,h,j FOR UPDATE OF s`, j.SID, j.Generation, j.SourceGeneration, j.Token, j.ID).Scan(&valid)
 	if err != nil {
 		return err
 	}

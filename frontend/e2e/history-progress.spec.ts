@@ -31,6 +31,17 @@ async function progressFixture(page: Page) {
     processed: 574,
     total: 612,
     progress,
+    capture: {
+      pending_observations: 0,
+      unavailable_observations: 0,
+      saved_originals: 609,
+      saved_bytes: 10000,
+      pending_conversions: 0,
+      failed_conversions: 0,
+      storage_failures: 0,
+      oldest_pending_at: null as string | null,
+      catching_up: false,
+    },
   };
   await page.route("**/api/v1/admin/connections**", (route) => {
     if (new URL(route.request().url()).pathname.endsWith("/hostinger")) {
@@ -213,4 +224,38 @@ test("Portuguese dark history fits narrow screens and exposes readable diagnosti
     ),
   ).toBeTruthy();
   await capture(page, `history-progress-pt-${test.info().project.name}`);
+});
+
+test("receiving catch-up remains distinct from a fresh check and conversion diagnostics", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const data = await progressFixture(page);
+  data.box.capture.catching_up = true;
+  data.box.capture.pending_observations = 3;
+  data.box.capture.pending_conversions = 3;
+  data.box.capture.oldest_pending_at = now;
+  data.progress.phase = "complete";
+  const box = await open(page);
+  await expect(box.getByText("Checking mail", { exact: true })).toBeVisible();
+  await expect(
+    box.getByText("Checking older arrivals; recent mail checks continue."),
+  ).toBeVisible();
+  await box.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(
+    box.getByText("Pending conversions", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    box.getByText("Oldest pending capture", { exact: true }),
+  ).toBeVisible();
+  data.box.capture.catching_up = false;
+  await page.clock.fastForward(5000);
+  await expect(box.getByText("Checking mail", { exact: true })).toHaveCount(0);
+  await expect(
+    box.getByText("Pending conversions", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty(
+    "scrollWidth",
+    await page.locator("body").evaluate((e) => e.clientWidth),
+  );
 });
