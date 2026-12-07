@@ -21,7 +21,7 @@
 
 RoostMail brings your team's email addresses into one workspace. Each installation serves one team, with individual accounts and centrally managed inbox access. Read/unread state is shared by everyone with access to an inbox.
 
-The project is in early development. Accounts, inbox administration, local mail reading and search are implemented, along with shared favorites, Archive and Trash. Hostinger is the first independent mail integration, with history, receiving, sending and plain-text composition/replies implemented. Live delivery validation is still pending. Resend currently supports sign-in notices; its full mail integration comes later. The Docker setup is for local development, and a production deployment guide is still planned.
+The project is in early development. Accounts, inbox administration, local mail reading and search are implemented, along with shared favorites, Archive and Trash. Hostinger is the first independent mail integration, with history, receiving, sending, private drafts, rich-text composition/replies and attachments implemented. Live delivery validation is still pending. Resend currently supports sign-in notices; its full mail integration comes later. Versioned production Docker packaging is available; see [server installation](docs/engineering/production-deployment.md) and [release management](docs/engineering/releases.md).
 
 ## Why RoostMail?
 
@@ -39,12 +39,16 @@ The project is in early development. Accounts, inbox administration, local mail 
 | Two-step verification | TOTP, recovery codes, and an optional or required team policy. |
 | Inbox administration | Inbox configuration, per-member access, and server-enforced permissions. |
 | Connections | Separate provider credentials, mailbox mapping and status. Resend credentials currently support sign-in notices only. |
-| Local mail | PostgreSQL storage and search scoped to authorized inboxes, with shared read/unread state. Hostinger history, receiving, sending and plain-text composition/replies have synthetic verification; live delivery validation remains pending. |
+| Local mail | PostgreSQL storage and search scoped to authorized inboxes, with shared read/unread state. Hostinger history, receiving, sending, rich-text drafts and attachments have synthetic verification; live delivery validation remains pending. |
 | Workspace navigation | Inbox/folder navigation, paged summaries and separate connection/history/receiving/sending states. |
 | Message reader | Chronological message pages, isolated HTML and attachment metadata. Displaying a message body marks it as read for everyone with inbox access. |
 | Development baseline | Legacy provisioning/import/sync workflows removed; `make dev-reset` recreates disposable development storage. |
 
 The next step is to validate Hostinger delivery with a real Mail API token, public HTTPS callbacks and controlled sending/receiving before adding another provider. See [the connection foundation](docs/architecture/provider-connections.md) and [roadmap](docs/product/roadmap.md).
+
+## Server installation
+
+Use the [versioned release assets](https://github.com/LucasJandrey5/roostmail/releases) and [production installation guide](docs/engineering/production-deployment.md) to run a server with HTTPS, persistent data and coordinated backups. The first release is early development; complete live Hostinger delivery validation remains pending. The commands below start the local development environment.
 
 ## Quick start
 
@@ -84,7 +88,7 @@ The defaults work without an environment file. Use [.env.example](.env.example) 
 backend/    Go API, worker, migrations, and domain modules
 frontend/   Next.js application, translations, and browser tests
 api/        OpenAPI contracts
-deploy/     Local Docker Compose environment
+deploy/     Development and production Compose, ingress and backup units
 docs/       Product, architecture, feature, and engineering notes
 scripts/    Development checks and brand asset generation
 ```

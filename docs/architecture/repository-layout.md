@@ -19,6 +19,7 @@ Keep the Go backend, Next.js frontend, API contract, local infrastructure, and a
 ├── AGENTS.md, CLAUDE.md, GEMINI.md
 ├── README.md, CONTRIBUTING.md, PRODUCT.md
 ├── LICENSE                          # Apache License 2.0
+├── VERSION, CHANGELOG.md             # Versioned application releases
 ├── .github/                         # Issue and pull request templates
 ├── Makefile
 ├── .env.example
@@ -59,14 +60,14 @@ Keep the Go backend, Next.js frontend, API contract, local infrastructure, and a
 │   ├── package.json
 │   └── pnpm-lock.yaml
 ├── scripts/                        # Disposable browser test installations
-└── deploy/compose.dev.yaml          # Local services and data volumes
+└── deploy/                         # Development/production Compose, optional ingress, backup units
 ```
 
 ## Boundaries
 
 One Go module lives in `backend/`; one JavaScript package lives in `frontend/`. The API contract connects their types. The worker shares the backend module and migrations. Platform support handles infrastructure, while future features will own their business rules.
 
-Application dependencies and generated build state are ignored. Personal Obsidian workspace state is ignored independently from Markdown notes. Docker frontend volumes keep container output separate from host builds.
+Application dependencies and generated build state are ignored. Personal Obsidian workspace state is ignored independently from Markdown notes. [Production images and operator commands](../engineering/production-deployment.md) use `backend/Dockerfile`, `frontend/Dockerfile`, their scoped `.dockerignore` files and `scripts/production.sh`; they do not mount source or development dependencies. Docker frontend volumes keep container output separate from host builds.
 
 ## Provider boundaries and future extensions
 

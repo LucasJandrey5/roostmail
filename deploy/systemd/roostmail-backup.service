@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up RoostMail database, attachments, keys and configuration
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=ROOSTMAIL_ENV_FILE=/srv/roostmail/production.env
+Environment=ROOSTMAIL_BACKUP_ROOT=/srv/roostmail/backups
+ExecStart=/srv/roostmail/current/scripts/production.sh backup
+UMask=0077
+Nice=10
+IOSchedulingClass=idle

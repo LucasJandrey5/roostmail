@@ -24,6 +24,6 @@ A Hostinger installation must work with no Resend connection or resources. Curre
 
 ## Later scope
 
-Shared folder actions, explicit own unread controls, explicit counters, richer composition and attachment downloads require their own agreed scope. Search already works locally; Meilisearch remains optional future work. The first release still needs production installation, backup/restore and failure-recovery validation. Documents and Google Calendar remain future ideas.
+Shared read/unread controls, favorites, Archive/Trash, rich-text drafts, composition/replies and private attachment uploads/downloads are implemented. Search works locally; Meilisearch remains optional future work. Version 0.1.0 adds [production installation](../engineering/production-deployment.md), coordinated backups and a verified fresh-project restoration workflow. Complete live Hostinger delivery/callback validation, off-server backups, capacity sizing and broader failure-recovery exercises remain follow-up work. Documents and Google Calendar remain future ideas.
 
 See [the accepted direction](../decisions/provider-independent-connections.md), [testing](../engineering/testing.md#connection-foundation-verification) and [local development](../engineering/local-development.md).

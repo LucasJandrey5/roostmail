@@ -25,7 +25,7 @@ After comparing MIT, Apache 2.0, MPL 2.0, GPLv3, and AGPLv3, the owner accepted 
 
 ## Publication and release
 
-Public repository publication is separate from the [first self-hosted release](../product/roadmap.md). The development Compose configuration is not a production deployment. The [README](../../README.md) summarizes current mail capabilities; live delivery validation, production packaging and backup/restore verification remain release work.
+Public repository publication is separate from the [first self-hosted release](../product/roadmap.md). The development Compose configuration is not a production deployment. Version 0.1.0 adds separate [production packaging](production-deployment.md) and [release management](releases.md). The [README](../../README.md) summarizes current mail capabilities. Complete live delivery validation remains pending; the production packaging and coordinated backup/restore workflow have their own verification records.
 
 ## Verification
 

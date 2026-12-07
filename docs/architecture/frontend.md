@@ -16,7 +16,7 @@ Provide a Next.js application that consumes the Go API through the same browser 
 
 Thin App Router pages render feature-owned Client Components. The authentication gate requests uncached setup/session state before displaying forms or the workspace. Private data is fetched from protected Go endpoints and is not embedded in static page output. Components never read the database or receive server credentials. The separate status screen retains readiness and service-failure behavior.
 
-[next.config.ts](../../frontend/next.config.ts) proxies `/api/v1/*` to `API_INTERNAL_URL`, which is server-side configuration. [OpenAPI](../../api/openapi.yaml) defines the contract, and `openapi-typescript` generates the TypeScript types used by the client. The client validates expected response states at runtime and uses an explicit request timeout.
+[next.config.ts](../../frontend/next.config.ts) proxies `/api/v1/*` to `API_INTERNAL_URL`, which is server-side build configuration for a production image. Versioned builds enable standalone output; [production deployment](../engineering/production-deployment.md) describes the image and its fixed internal API service name. [OpenAPI](../../api/openapi.yaml) defines the contract, and `openapi-typescript` generates the TypeScript types used by the client. The client validates expected response states at runtime and uses an explicit request timeout.
 
 ## Implementation locations
 

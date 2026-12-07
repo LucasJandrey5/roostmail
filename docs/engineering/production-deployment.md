@@ -1,0 +1,90 @@
+---
+title: Production Deployment
+type: subject
+status: implemented
+tags: [engineering, deployment, operations]
+---
+
+# Production Deployment
+
+## Purpose and scope
+
+Install one team on a Linux Docker host using compiled release images. This is the initial single-server packaging; it is separate from development Compose and never uses `dev-reset`. [Release management](releases.md) owns versioning and distribution. [Local development](local-development.md) retains the editable source workflow.
+
+## Runtime
+
+[Production Compose](../../deploy/compose.production.yaml) runs PostgreSQL, Redis, API, an independent worker and the Next.js standalone frontend. [The backend image](../../backend/Dockerfile) contains static API/worker/migration and operator binaries in a non-root scratch runtime. [The frontend image](../../frontend/Dockerfile) copies standalone output, public assets and static chunks without a runtime package install or source mount. Its API rewrite is built for the internal `http://api:8080` service; setting a different runtime URL does not rebuild it.
+
+Only the frontend publishes a loopback port (3100 by default). Database and Redis have no host ports. API, worker and frontend run as UID/GID 10001 with read-only roots, bounded writable temporary storage, dropped capabilities, restart policies and resource/log limits. Redis uses AOF, a 192 MiB data limit and `noeviction`; capacity failure can reject operations and needs operator attention rather than silently discarding state.
+
+Named volumes retain `postgres_data`, `redis_data`, `auth_keys` and `mail_files`. The isolated initializer creates missing raw 32-byte TOTP/provider keys once and validates existing lengths without replacing them. Preserve keys: a database backup alone cannot decrypt provider credentials or TOTP seeds. API and worker share write access to private attachments.
+
+## Install a release
+
+Requirements: Linux amd64 for the prebuilt 0.1.0 asset, Docker Engine with Compose, a POSIX shell, `flock`, standard Unix archive/checksum utilities, an HTTPS domain and a controlled reverse proxy. Other architectures require rebuilding compatible base images; they are not verified by the 0.1.0 package. Use a private directory accessible only to trusted operators.
+
+Extract the versioned source archive under `/srv/roostmail/releases/0.1.0`. Verify release checksums and load the accompanying image archive with `gzip -dc IMAGE_ARCHIVE | docker load`, or build from that same release using the command below. The image archive is distributed with the private GitHub Release; there is no required Docker Hub or GHCR account.
+
+```sh
+cd /srv/roostmail/releases/0.1.0
+export ROOSTMAIL_ENV_FILE=/srv/roostmail/production.env
+APP_ORIGIN=https://mail.example.com scripts/production.sh init
+scripts/production.sh build  # Omit when the matching image archive is loaded.
+scripts/production.sh up
+scripts/production.sh status
+```
+
+`init` writes a private environment file with a random hexadecimal database password; it refuses to overwrite an existing file. `APP_ORIGIN` must be the exact HTTPS origin without a path/trailing slash. The backend keeps Secure cookies enabled. `up` stops application writers, starts/waits for data services, initializes persistent keys/files, applies embedded migrations, and waits for the application readiness check. Upgrades intentionally have a short maintenance interval; they are not rolling deployments. Production mutation/backup/restore/stop commands take an exclusive operator lock.
+
+Keep ingress unavailable to the public until the first administrator is created. Use a private HTTPS tunnel or bootstrap through the loopback API with the configured HTTPS Origin and the normal CSRF exchange. Never expose unclaimed first-administrator setup. Do not put initial passwords, account identities or installation credentials in the repository or logs. After setup, confirm that another setup request is closed and remove any temporary bootstrap gate.
+
+## Existing Traefik
+
+[The optional override](../../deploy/compose.traefik.yaml) supports Traefik 3.4+ with the Docker provider, an existing external bridge network and an existing ACME resolver. Add installation-specific values to the private environment file:
+
+```dotenv
+APP_HOST=mail.example.com
+TRAEFIK_NETWORK=web
+TRAEFIK_CERT_RESOLVER=letsencrypt
+TRAEFIK_HTTPS_ENTRYPOINT=websecure
+TRAEFIK_HTTP_ENTRYPOINT=web
+```
+
+Run with `ROOSTMAIL_TRAEFIK=1 scripts/production.sh up` to attach frontend routing after bootstrap. This flag is per invocation; the backup service does not need it because it starts existing containers without recreating their routing. HTTP redirects to HTTPS. API requests, callbacks and local SSE use the same frontend origin. The override disables this application's router access logs/traces so search query strings are not recorded, and requests immediate response flushing for SSE. No global Traefik restart/configuration change is needed.
+
+Do not add response buffering, caching or short SSE timeouts at any additional proxy/CDN. Preserve Authorization for Hostinger callbacks and allow application upload/download bounds. Check actual ingress behavior before claiming live receiving is verified. `TRUSTED_PROXY_CIDRS` is empty by default: caller-supplied forwarding headers do not determine the Go audit/rate-limit IP. Consequently requests are identified by the frontend connection until the operator establishes and validates a stable trusted proxy chain. Never trust a whole shared ingress subnet merely for more detailed audit records.
+
+## Backup and restore
+
+Use [the operator script](../../scripts/production.sh):
+
+```sh
+scripts/production.sh backup /srv/roostmail/backups/20261207T180000Z
+```
+
+The destination must be new. Writers stop before a PostgreSQL custom-format dump and a coordinated attachment/key archive; private environment and version files plus checksums complete the set. An `INCOMPLETE` marker remains after failure. The exit handler restarts application services. Redis is rebuilt as runtime state on restore: existing CSRF/rate-limit/cache state is not part of the backup; accounts, durable sessions/mail/jobs live in PostgreSQL. Treat the entire backup as private, including its keys and environment file.
+
+Restore into a **fresh Compose project with no existing data volumes**, using the original release and private environment configuration. The script refuses existing target volumes, incomplete/checksum-invalid backups and different source release versions. Choose a different loopback port for a drill alongside a running installation; keep Traefik disabled to avoid claiming its domain.
+
+```sh
+export ROOSTMAIL_PROJECT=roostmail-restore-check
+export APP_PORT=32181
+scripts/production.sh restore /srv/roostmail/backups/20261207T180000Z
+```
+
+Verify login, stored mail, attachments and decryption before redirecting traffic to a restored installation. Application-image rollback alone does not undo database migrations: restore a complete pre-update set when schema compatibility is unknown. Never run development reset or remove production volumes to update the application.
+
+Optional [systemd service](../../deploy/systemd/roostmail-backup.service) and [timer](../../deploy/systemd/roostmail-backup.timer) run a daily coordinated backup after setting `/srv/roostmail/current` to the installed release. Copy both to `/etc/systemd/system/`, reload systemd and enable `roostmail-backup.timer`. `ROOSTMAIL_BACKUP_ROOT` supplies the timestamped destination root. Each backup briefly stops application writers. Retention and an encrypted off-server destination are operator configuration; the timer does not silently delete recovery points or establish an off-server copy.
+
+## Verification and limits
+
+Release preparation verifies actual Docker builds, fresh startup/migration, readiness including the independent worker, HTML/static assets, setup/login, Secure session/CSRF cookies, Origin rejection, persistent restarts and a new-project backup/restore drill. See [testing](testing.md) for executed evidence and remaining checks. Health status alone does not prove provider delivery.
+
+Hostinger complete live callback/send/receive validation, off-server backup transport, large attachment/proxy throughput and capacity sizing remain separate checks. The installed application can configure its provider after the administrator signs in; deployment does not invent or reuse legacy provider credentials.
+
+## Related notes and sources
+
+- [Publication status](open-source.md), [release management](releases.md), [authentication](../platform/authentication.md), [attachment storage](../platform/attachment-storage.md).
+- [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
+- [Docker production Compose](https://docs.docker.com/compose/how-tos/production/).
+- [Traefik router observability](https://doc.traefik.io/traefik/reference/routing-configuration/http/routing/observability/).

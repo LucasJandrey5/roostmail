@@ -10,6 +10,8 @@ tags:
 
 This is the documentation entry point for RoostMail, an email workspace licensed under [Apache 2.0](decisions/open-source-license.md). The [product name decision](decisions/product-name.md) records the naming rationale and its application across the project. Open `docs/` as an Obsidian vault, or follow these same Markdown links in GitHub or an editor. No Obsidian plugins are required.
 
+For server installation, use [production deployment](engineering/production-deployment.md) and [release management](engineering/releases.md).
+
 For outside contributions, start with [CONTRIBUTING.md](../CONTRIBUTING.md) and the [publication and license status](engineering/open-source.md).
 
 ## Categories

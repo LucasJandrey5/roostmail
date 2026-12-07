@@ -26,7 +26,7 @@ The first access asks for name, email, and password to create the administrator.
 
 The authenticated home `/` opens [the responsive mail shell](../features/mail-navigation.md); `/?view=mail` remains compatible. It lists stored conversation summaries and shows independent connection/history/receiving/sending states. [The message reader](../features/mail-reader.md) opens chronological pages and marks only displayed inbound bodies read for everyone with inbox access. Inbox configuration lives at `/settings`, with selection at `/settings?inbox=<id>`; the gear opens configuration and the logo returns to messages.
 
-The stack has a Go API, a mail/search/notification worker with an independent heartbeat, a one-shot migration command, Next.js, PostgreSQL, and Redis. Only the frontend is published, bound to `127.0.0.1`; browser API requests use the same origin. This development configuration is not a production deployment.
+The stack has a Go API, a mail/search/notification worker with an independent heartbeat, a one-shot migration command, Next.js, PostgreSQL, and Redis. Only the frontend is published, bound to `127.0.0.1`; browser API requests use the same origin. This development configuration is not a production deployment. Use [production deployment](production-deployment.md) for compiled images, HTTPS and persistent server operations.
 
 ## Configuration
 

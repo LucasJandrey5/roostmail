@@ -1,0 +1,28 @@
+# Optional integration with an existing Traefik 3.4+ Docker provider.
+services:
+  frontend:
+    networks:
+      default: {}
+      ingress: {}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-web}
+      traefik.http.routers.roostmail.rule: Host(`${APP_HOST:?Set APP_HOST}`)
+      traefik.http.routers.roostmail.entrypoints: ${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      traefik.http.routers.roostmail.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.roostmail.service: roostmail
+      traefik.http.routers.roostmail.observability.accesslogs: "false"
+      traefik.http.routers.roostmail.observability.tracing: "false"
+      traefik.http.services.roostmail.loadbalancer.server.port: "3000"
+      traefik.http.services.roostmail.loadbalancer.responseforwarding.flushinterval: "-1ms"
+      traefik.http.routers.roostmail-http.rule: Host(`${APP_HOST:?Set APP_HOST}`)
+      traefik.http.routers.roostmail-http.entrypoints: ${TRAEFIK_HTTP_ENTRYPOINT:-web}
+      traefik.http.routers.roostmail-http.middlewares: roostmail-https
+      traefik.http.routers.roostmail-http.service: roostmail
+      traefik.http.routers.roostmail-http.observability.accesslogs: "false"
+      traefik.http.middlewares.roostmail-https.redirectscheme.scheme: https
+      traefik.http.middlewares.roostmail-https.redirectscheme.permanent: "true"
+networks:
+  ingress:
+    external: true
+    name: ${TRAEFIK_NETWORK:-web}

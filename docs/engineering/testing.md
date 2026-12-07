@@ -8,6 +8,24 @@ tags:
 
 # Testing Strategy
 
+## Version 0.1.0 production packaging
+
+On 2026-12-07, [production deployment](production-deployment.md) and [release management](releases.md) added compiled Linux amd64 application images, a separate persistent Compose configuration, optional existing-Traefik routing and coordinated backup/restore/operator commands. No mail/authentication domain implementation or database migration changed.
+
+Executed local checks:
+
+- Both pinned Docker builds passed; Next.js compiled production standalone output with TypeScript checks. The resulting non-root images contain version/source/license labels. Final ESLint and catalog/ICU parity passed (798 messages in each of two catalogs).
+- Fresh isolated production Compose volumes initialized both persistent 32-byte keys, applied the embedded migration set and reached readiness with PostgreSQL, Redis and the independent worker all `ok`. HTML and built static assets returned 200. Normal setup/login/session checks passed with Secure `__Host-` cookies; a foreign Origin mutation returned 403.
+- Reapplying migrations and stopping/restarting the application retained the synthetic administrator and successful login. Initialization refuses existing configuration and non-HTTPS origins. Restore refuses an existing target data volume before changing it.
+- A coordinated PostgreSQL/attachment/key/configuration backup completed. Its checksums passed and a fresh project on a different loopback port restored successfully. The synthetic account authenticated after restore; known private file bytes and both key lengths were preserved. These tests use disposable accounts/files, not real mailbox content.
+- Shell syntax, base and optional-ingress Compose validation, staged whitespace and documentation links were checked. An initial unquoted flow-style tmpfs value split its comma-separated options into separate mounts; quoting the scalar fixed startup. A login smoke request initially included the setup-only name field and correctly returned 400; the corrected fixture uses the documented login body. A script edit during an earlier restart interrupted shell parsing; the unchanged final script was rerun successfully. These initial attempts are not passing checks.
+
+The final whole-Go unit run and `go vet` both passed using pinned Go in a network-disabled, read-only container with allowlisted tool configuration, 2 CPUs, 2 GiB memory, 256 processes, bounded executable scratch and a 300-second timeout. The first attempts exposed harness-only read-only `/tmp` and noexec-scratch settings; final execution supplies `TMPDIR` and an executable scratch mount. Database/Redis opt-in integration families and browser/provider delivery suites are not implied by a unit-only invocation; their prior records remain separate evidence.
+
+Executed owner-authorized server checks: the unrelated legacy mail application's containers, volumes, images, source/runtime/backups, ingress routes and timer were removed from the selected shared VPS. All 56 unrelated running containers retained their IDs and running state. The new installation reached public HTTPS readiness; HTTP returned 308 to HTTPS, HTML returned 200, and real administrator login/session/logout, Secure cookies, foreign-Origin rejection and closed first-administrator setup passed. Initial credentials remain only in a root-private server file. The new systemd backup service completed successfully with mode-600 backup files, preserved the existing frontend's ingress configuration through stop/start and left readiness healthy; its daily timer is enabled.
+
+Health and login do not certify Hostinger sending/receiving. No provider credential was copied from the legacy installation and no real email was sent. Complete live Hostinger HTTPS callback/send/receive and authorized SSE on a real mapped inbox, large/slow downloads through ingress, other architectures, off-server backup transport and capacity/retention sizing remain unverified. Detailed build/check logs and synthetic reproduction files stay under ignored `.cache/production-*` paths; no credentials or server-specific identity are release assets.
+
 ## Read-message gray backgrounds
 
 On 2026-12-07, the owner reversed the [row background assignment](../product/unread-indicator-proposals.md#selected-implementation): read rows use gray (`#ededed` / `#303030`), while unread rows use the normal surface and retain stronger sender/subject text. The row and trailing controls share the same surface; selected-row and hover behavior remain unchanged.
