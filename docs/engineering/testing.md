@@ -8,13 +8,15 @@ tags:
 
 # Testing Strategy
 
-## 0.1.1 release preparation
+## 0.1.1 release verification
 
-The committed baseline `4ebfdc8` contains 24 completed commits after 0.1.0. An isolated release worktree updates application/package/image metadata to 0.1.1 while concurrent receiving/search changes remain outside that snapshot. This preparation does not publish a version or change the production installation.
+The release uses committed baseline `4ebfdc8`, the 24 completed commits after 0.1.0, plus release metadata and the backup ownership correction. The owner's explicit selection excludes the subsequent receiving/search work, including migrations 31 and 32, even after that work was committed separately on `main`.
 
-On 2026-12-07, the frontend production Docker build (including TypeScript) passed. Full ESLint, paired catalog/ICU parity and all eight formatting/date tests passed. The complete Go suite passed with authentication, inbox, mail and provider PostgreSQL/Redis integration URLs enabled; `go vet ./...` passed. Representative package durations were auth 34.204s, inboxes 5.927s, mail 93.256s and providers 143.801s. Disposable PostgreSQL/Redis shared an isolated network-none loopback namespace; Go source/modules were read-only with executable bounded scratch, 3 CPUs, 4 GiB memory, 256 processes and an 840-second overall timeout. Frontend static tests used a separate bounded, network-disabled container. An initial shell invocation rejected unquoted URL query characters, and the initial direct ESLint launcher needed its normal dependency search path; corrected harness invocations passed.
+Both production Docker images built with version 0.1.1 metadata. Full frontend ESLint, TypeScript/production build, catalog parity/ICU and eight formatting/date tests passed. The whole Go suite passed with PostgreSQL/Redis integration enabled for authentication, inboxes, mail and providers; whole-backend vet passed. Representative package times were 34.204 s, 5.927 s, 93.256 s and 143.801 s respectively. These checks used isolated disposable services, read-only source/dependencies and synthetic provider transports, without real email sends.
 
-Both application images built with version 0.1.1 metadata. A disposable database first received the 0.1.0 migration set, then migrations 25–30 through the candidate image; reapplication reported no outstanding migration. A read-only production preflight found no inbox assigned to multiple provider connections before the new ownership constraint. These checks do not cover subsequently modified, uncommitted receiving/search code, its migration 31, or a production 0.1.1 rollout. Final source selection, release assets, upgrade/restore checks and publication remain pending. Evidence is retained under ignored `.cache/release-0.1.1/`.
+An isolated database received migrations through 24 from the 0.1.0 image, then migrations 25–30 from 0.1.1; reapplication reported no outstanding migration. A fresh production project passed readiness, HTML/static asset loading, first-administrator setup, login, Secure cookies and foreign-Origin rejection. A coordinated backup restored into a separate fresh project; the same login/health checks, a synthetic retained original and both 32-byte encryption keys survived restoration. The first backup attempt exposed root ownership of the bind-mounted private archive for non-root Docker operators; it failed checksum generation and retained its `INCOMPLETE` marker. Streaming archive output through the operator shell corrected ownership; the repeated backup and restore passed with mode 0600 and operator ownership.
+
+Evidence is retained under ignored `.cache/release-0.1.1/`. Full live Hostinger delivery/callback behavior, large/slow ingress traffic, off-server backup transport and the excluded receiving/search changes are not established by these checks. Production rollout evidence is recorded after deployment below.
 
 ## Selected Hostinger add action
 

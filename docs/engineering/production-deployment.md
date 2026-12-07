@@ -62,7 +62,7 @@ Use [the operator script](../../scripts/production.sh):
 scripts/production.sh backup /srv/roostmail/backups/20261207T180000Z
 ```
 
-The destination must be new. Writers stop before a PostgreSQL custom-format dump and a coordinated attachment/key archive; private environment and version files plus checksums complete the set. An `INCOMPLETE` marker remains after failure. The exit handler restarts application services. Redis is rebuilt as runtime state on restore: existing CSRF/rate-limit/cache state is not part of the backup; accounts, durable sessions/mail/jobs live in PostgreSQL. Treat the entire backup as private, including its keys and environment file.
+The destination must be new. Writers stop before a PostgreSQL custom-format dump and a coordinated attachment/key archive; private environment and version files plus checksums complete the set. An `INCOMPLETE` marker remains after failure. The exit handler restarts application services. The private archive streams to the invoking operator’s shell, preserving operator ownership and mode 0600 even when Docker runs its archive process as root. Redis is rebuilt as runtime state on restore: existing CSRF/rate-limit/cache state is not part of the backup; accounts, durable sessions/mail/jobs live in PostgreSQL. Treat the entire backup as private, including its keys and environment file.
 
 Restore into a **fresh Compose project with no existing data volumes**, using the original release and private environment configuration. The script refuses existing target volumes, incomplete/checksum-invalid backups and different source release versions. Choose a different loopback port for a drill alongside a running installation; keep Traefik disabled to avoid claiming its domain.
 

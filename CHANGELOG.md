@@ -8,6 +8,7 @@
 - Durable observations for messages whose content is pending or unavailable, with authorized independent pagination.
 - Bounded streaming original retention (64 MiB by default), independent local conversion and attachment repair from verified saved originals.
 - Legacy pending listing pages are captured durably before source retrieval.
+- Private backup archives retain the invoking operator’s ownership, including non-root Docker operators.
 
 Upgrade from 0.1.0 with a coordinated database/file/key backup and stopped application writers; preserve existing volumes. This remains an early release: message enumeration, large/slow proxy traffic and full live provider delivery require the documented checks.
 
