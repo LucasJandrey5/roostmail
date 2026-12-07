@@ -91,3 +91,7 @@ OpenAPI 0.9.0 adds cookie-authenticated `GET /api/v1/inboxes/{id}/mail-events` w
 ## Connection-owned inbox creation
 
 `POST /api/v1/admin/inboxes` requires `connection_id` alongside name/address. The administrator must select an existing connected Hostinger or Resend connection with stored credentials; malformed/missing selections return structured 400 validation errors, and unavailable/unknown selections return 400 `inbox_connection`. The service locks live administrator/connection authority through commit. Inbox responses include the owning `connection_id`, omitted for legacy unbound inboxes. `PATCH` rejects connection changes. No remote provisioning or sending-readiness claim is made. [Inbox access](../features/inbox-access.md#connection-owned-creation) owns scope and migration behavior; [OpenAPI](../../api/inboxes.yaml) and generated frontend types carry the contract.
+
+## Hostinger history activity
+
+Administrator connection summaries and authorized inbox status include a nested `progress` object with independent phase/coverage, stored-message and active-exception counts, progress/check/retry timestamps and safe previous error/HTTP status. [History recovery](../platform/hostinger-history.md) defines the shared projection and semantics. Existing administrator/per-inbox authorization, private caching policy and credential exclusion remain; no manual retry or provider operation endpoint is added.

@@ -490,6 +490,19 @@
   margin: 12px 0 0;
 }
 
+.mailboxActivity {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mailboxActivity p {
+  margin: 0;
+}
+
 .mailboxLink {
   display: inline-flex;
   align-items: center;

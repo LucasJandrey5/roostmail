@@ -756,7 +756,7 @@ func TestHostingerAccessLossFencesSourceAndRestoresJobs(t *testing.T) {
 	}
 	f.boxes["one"] = []host.Mailbox{{ResourceID: "ACone", Address: "support@example.test"}}
 	runHostinger(t, s, "discovery")
-	if countSQL(t, s, `SELECT count(*) FROM hostinger_jobs WHERE source_id=$1::uuid AND source_generation=2 AND cursor='{}'::jsonb`, b.SourceID) != 3 || countSQL(t, s, `SELECT count(*) FROM mail_sources WHERE connection_id=$1::uuid`, c.ID) != 1 {
+	if countSQL(t, s, `SELECT count(*) FROM hostinger_jobs WHERE source_id=$1::uuid AND source_generation=2 AND cursor='{}'::jsonb`, b.SourceID) != 4 || countSQL(t, s, `SELECT count(*) FROM mail_sources WHERE connection_id=$1::uuid`, c.ID) != 1 {
 		t.Fatal("restore did not resume fenced jobs without duplication")
 	}
 }

@@ -3,6 +3,7 @@ package mail
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -25,12 +26,17 @@ func historyMessageID(value []byte) string {
 
 // ParseMIME converts a bounded RFC822 message into provider-neutral local input.
 // Provider source identity, rather than Message-ID alone, defines deduplication.
-func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, IncomingMessage, error) {
-	var thread IncomingThread
-	var out IncomingMessage
+func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingThread, out IncomingMessage, failure error) {
+	stage := "bounds"
+	defer func() {
+		if failure != nil {
+			failure = &mimeFailure{stage: stage, err: failure}
+		}
+	}()
 	if len(raw) > maxOriginalBytes || !folderOK(destination) {
 		return thread, out, errInvalid
 	}
+	stage = "headers"
 	reader, e := mimeMail.CreateReader(bytes.NewReader(raw))
 	if e != nil {
 		return thread, out, code("history_message_invalid")
@@ -66,6 +72,7 @@ func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, 
 		}
 		return result, nil
 	}
+	stage = "addresses"
 	from, e := addresses("From")
 	if e != nil {
 		return thread, out, code("history_message_invalid")
@@ -89,6 +96,7 @@ func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, 
 	var text, html strings.Builder
 	previewPixels := int64(32_000_000)
 	previewBytes := 8 << 20
+	stage = "parts"
 	for n := 0; ; n++ {
 		if n >= 200 {
 			return thread, out, code("history_message_invalid")
@@ -155,6 +163,7 @@ func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, 
 	}
 	out.Text = ptr(text.String())
 	out.HTML = ptr(html.String())
+	stage = "metadata"
 	_, metadata, _, validation := prepare(out)
 	if validation != nil || bytes.Contains(metadata, []byte(`\u0000`)) {
 		return thread, out, code("history_message_invalid")
@@ -177,3 +186,20 @@ func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, 
 	}
 	return thread, out, nil
 }
+
+// MIMEFailureStage returns a fixed category, never an underlying parser message.
+func MIMEFailureStage(err error) string {
+	var f *mimeFailure
+	if errors.As(err, &f) {
+		return "mime_" + f.stage
+	}
+	return "mime_invalid"
+}
+
+type mimeFailure struct {
+	stage string
+	err   error
+}
+
+func (e *mimeFailure) Error() string { return e.err.Error() }
+func (e *mimeFailure) Unwrap() error { return e.err }

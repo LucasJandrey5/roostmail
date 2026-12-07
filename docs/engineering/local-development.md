@@ -187,3 +187,7 @@ The [Trash extension](../features/mail-trash.md) also uses the existing storage 
 ## Inbox connection ownership upgrade
 
 [Migration 26](../../backend/db/migrations/00026_inbox_connections.sql) is an incremental upgrade: apply ordinary migrations to an existing compatible installation, then rebuild the API and frontend. It backfills discovered inbox owners and preserves legacy unbound inboxes, mail and memberships; no development reset is needed for this change. New inboxes are created inside a saved Hostinger or Resend connection's details. [The inbox verification script](../../scripts/test-inboxes.sh) seeds one synthetic Resend connection in its disposable installation and passes its UUID to the browser journey. It never validates that fixture credential or sends mail through it.
+
+## Hostinger history progress upgrade
+
+Apply additive [migration 27](../../backend/db/migrations/00027_hostinger_history_progress.sql) with `make migrate`, then `make restart-backend`. No reset, new credentials, storage volume or service is needed. Existing canonical mail stays available while normal verification populates parser versions and current exception evidence. [History recovery](../platform/hostinger-history.md) describes the independent content lane and honest status feedback. `APP_URL=http://localhost:3100 pnpm --dir frontend exec playwright test --config playwright.history-progress.config.ts` runs its synthetic desktop/mobile browser checks.

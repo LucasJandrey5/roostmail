@@ -176,9 +176,19 @@ func (s *Service) Status(ctx context.Context, actor, inbox string) (Status, erro
 	out.Capabilities.Send = implemented && authority.send && authority.active && out.Connection.State == "connected"
 	if implemented {
 		h := &HostingerStatus{PollSeconds: 60}
-		e = tx.QueryRow(ctx, `SELECT h.receiving_mode,h.callback_error,h.last_reconciled_at,h.last_callback_at,h.history_processed,h.history_total,h.history_passes,(SELECT count(*) FROM mail_messages m WHERE m.inbox_id=s.inbox_id AND m.direction='outbound') FROM hostinger_mailboxes h JOIN mail_sources s ON s.id=h.source_id WHERE s.inbox_id=$1::uuid`, inbox).Scan(&h.Mode, &h.CallbackError, &h.LastReconciled, &h.LastCallback, &h.Processed, &h.Total, &h.Passes, &h.SentObserved)
+		e = tx.QueryRow(ctx, `SELECT h.receiving_mode,h.callback_error,h.last_reconciled_at,h.last_callback_at,h.history_processed,h.history_total,h.history_passes,(SELECT count(*) FROM mail_messages m WHERE m.inbox_id=s.inbox_id AND m.direction='outbound'),p.history_status,p.receiving_status,p.history_phase,p.coverage,p.stored_messages,p.exceptions,p.last_progress_at,p.last_history_check_at,p.retry_at,p.exception_retry_at,p.last_error_code,p.last_http_status FROM hostinger_mailboxes h JOIN mail_sources s ON s.id=h.source_id JOIN hostinger_source_progress p ON p.source_id=s.id WHERE s.inbox_id=$1::uuid`, inbox).Scan(&h.Mode, &h.CallbackError, &h.LastReconciled, &h.LastCallback, &h.Processed, &h.Total, &h.Passes, &h.SentObserved, &out.History.State, &out.Receiving.State, &h.Progress.Phase, &h.Progress.Coverage, &h.Progress.Stored, &h.Progress.Exceptions, &h.Progress.LastProgress, &h.Progress.LastCheck, &h.Progress.RetryAt, &h.Progress.ExceptionRetryAt, &h.Progress.LastError, &h.Progress.HTTPStatus)
 		if e != nil {
 			return out, e
+		}
+		out.History.ErrorCode = ""
+		if h.Progress.Phase == "retrying" {
+			out.History.ErrorCode = h.Progress.LastError
+		}
+		if h.Progress.Phase == "partial" {
+			out.History.ErrorCode = "hostinger_content_invalid"
+		}
+		if out.Receiving.State == "ready" {
+			out.Receiving.ErrorCode = ""
 		}
 		out.Hostinger = h
 		if out.Receiving.State == "ready" && h.LastReconciled != nil && time.Since(*h.LastReconciled) > 3*time.Minute {

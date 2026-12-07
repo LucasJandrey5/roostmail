@@ -50,3 +50,7 @@ Versions 5/8/11 were rewritten for the explicitly disposable development baselin
 ## Inbox connection ownership
 
 [Migration 26](../../backend/db/migrations/00026_inbox_connections.sql) adds `inboxes.connection_id`, a foreign key to `provider_connections`, and backfills every existing mail-source owner. New inbox creation requires an available Hostinger or Resend connection; nullable values preserve only legacy unbound inboxes. A unique `(id,connection_id)` pair supports the composite source foreign key. Before inserting/updating a source, a trigger adopts a legacy null owner; the foreign key rejects a mismatched owner. This reservation creates no remote mailbox/source and changes no stored mail or assignments. See [inbox creation](../features/inbox-access.md#connection-owned-creation).
+
+## Hostinger history recovery
+
+[Migration 27](../../backend/db/migrations/00027_hostinger_history_progress.sql) adds occurrence parser versions, mailbox progress/previous-error diagnostics and generation/parser-scoped active exception/retry metadata. It adds durable content jobs and the shared `hostinger_source_progress` projection used only behind existing administrator/inbox authorization. [History recovery](../platform/hostinger-history.md) owns state semantics, stable partial manifests, failure retirement, retry bounds and verified-content cache rules.

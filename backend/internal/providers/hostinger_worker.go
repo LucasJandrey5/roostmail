@@ -67,7 +67,11 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 	}
 	workCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	workCtx = context.WithValue(workCtx, hostingerLaneKey{}, kind)
+	lane := kind
+	if lane == "content" {
+		lane = "history"
+	}
+	workCtx = context.WithValue(workCtx, hostingerLaneKey{}, lane)
 	token, g, e := s.credential(workCtx, j.CID)
 	delay := time.Second
 	if e == nil && g != j.Generation {
@@ -86,6 +90,8 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 			delay, e = s.hostingerDiscover(workCtx, j, token)
 		case "webhook":
 			delay, e = s.hostingerWebhook(workCtx, j, token, origin)
+		case "content":
+			delay, e = s.hostingerRetryContent(workCtx, j, token)
 		case "history", "receiving":
 			delay, e = s.hostingerScan(workCtx, j, token, mail.NewService(s.db, s.key).WithFiles(s.files))
 		}
@@ -93,6 +99,9 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 	code := ""
 	if e != nil {
 		code = safeCode(e)
+		if kind == "history" {
+			_, _ = s.db.Exec(ctx, `UPDATE hostinger_mailboxes h SET history_last_error=$3,history_http_status=$4 FROM mail_sources s,provider_connections c WHERE h.source_id=$1::uuid AND s.id=h.source_id AND s.generation=$2 AND c.id=s.connection_id AND c.generation=$5`, j.SID, j.SourceGeneration, code, host.Status(e), j.Generation)
+		}
 		delay = time.Duration(1<<min(j.Attempts, 6)) * 5 * time.Second
 		if delay > 5*time.Minute {
 			delay = 5 * time.Minute
@@ -104,7 +113,7 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 		if code == "provider_credentials" {
 			_, _ = s.db.Exec(ctx, `UPDATE provider_connections SET status='restricted',error_code=$3 WHERE id=$1::uuid AND generation=$2`, j.CID, j.Generation, code)
 		}
-		if j.SID != "" && kind != "webhook" {
+		if j.SID != "" && (kind == "history" || kind == "receiving") {
 			column := "history"
 			state := "failed"
 			if kind == "receiving" {
@@ -165,7 +174,7 @@ func (s *Service) hostingerDiscover(ctx context.Context, j hostingerJob, token s
 			_, err = tx.Exec(ctx, `INSERT INTO hostinger_mailboxes(source_id) VALUES($1::uuid) ON CONFLICT(source_id) DO UPDATE SET available=true`, binding.SourceID)
 		}
 		if err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO hostinger_jobs(connection_id,source_id,kind,generation,source_generation) SELECT $1::uuid,$2::uuid,k,$3,$4 FROM unnest(ARRAY['receiving','history','webhook']) k ON CONFLICT(source_id,kind) WHERE source_id IS NOT NULL DO UPDATE SET generation=EXCLUDED.generation,source_generation=EXCLUDED.source_generation,cursor=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN '{}'::jsonb ELSE hostinger_jobs.cursor END,lease_token=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN NULL ELSE hostinger_jobs.lease_token END,lease_until=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN NULL ELSE hostinger_jobs.lease_until END,due_at=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN now() ELSE hostinger_jobs.due_at END`, j.CID, binding.SourceID, j.Generation, gen)
+			_, err = tx.Exec(ctx, `INSERT INTO hostinger_jobs(connection_id,source_id,kind,generation,source_generation) SELECT $1::uuid,$2::uuid,k,$3,$4 FROM unnest(ARRAY['receiving','history','webhook','content']) k ON CONFLICT(source_id,kind) WHERE source_id IS NOT NULL DO UPDATE SET generation=EXCLUDED.generation,source_generation=EXCLUDED.source_generation,cursor=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN '{}'::jsonb ELSE hostinger_jobs.cursor END,lease_token=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN NULL ELSE hostinger_jobs.lease_token END,lease_until=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN NULL ELSE hostinger_jobs.lease_until END,due_at=CASE WHEN (hostinger_jobs.generation<>EXCLUDED.generation OR hostinger_jobs.source_generation<>EXCLUDED.source_generation) THEN now() ELSE hostinger_jobs.due_at END`, j.CID, binding.SourceID, j.Generation, gen)
 		}
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE mail_sources SET history_status=CASE WHEN history_status IN ('not_implemented','paused') THEN 'pending' ELSE history_status END,receiving_status=CASE WHEN receiving_status IN ('not_implemented','paused') THEN 'pending' ELSE receiving_status END,sending_status=CASE WHEN sending_status IN ('not_implemented','paused') THEN 'pending' ELSE sending_status END WHERE id=$1::uuid`, binding.SourceID)
@@ -217,7 +226,16 @@ func (s *Service) saveHostingerCursor(ctx context.Context, j hostingerJob, c any
 	if e != nil {
 		return e
 	}
-	tag, e := s.db.Exec(ctx, `UPDATE hostinger_jobs j SET cursor=$3 FROM provider_connections p,mail_sources s WHERE j.id=$1::uuid AND j.lease_token=$2::uuid AND p.id=j.connection_id AND p.generation=j.generation AND j.generation=$4 AND s.id=j.source_id AND s.generation=j.source_generation AND j.source_generation=$5`, j.ID, j.Token, b, j.Generation, j.SourceGeneration)
+	scan, isScan := c.(hostingerScan)
+	tag, e := s.db.Exec(ctx, `WITH saved AS (
+ UPDATE hostinger_jobs j SET cursor=$3 FROM provider_connections p,mail_sources s WHERE j.id=$1::uuid AND j.lease_token=$2::uuid AND p.id=j.connection_id AND p.generation=j.generation AND p.status='connected' AND j.generation=$4 AND s.id=j.source_id AND s.generation=j.source_generation AND j.source_generation=$5 RETURNING j.source_id), source_state AS (
+ UPDATE mail_sources s SET history_status='running',history_error_code='',history_updated_at=now() FROM saved WHERE s.id=saved.source_id AND $6 RETURNING s.id)
+ UPDATE hostinger_mailboxes h SET
+ history_processed=CASE WHEN $6 THEN $7 ELSE h.history_processed END,
+ history_total=CASE WHEN $6 THEN $8 ELSE h.history_total END,
+ history_passes=CASE WHEN $6 THEN $9 ELSE h.history_passes END,
+ history_progress_at=CASE WHEN $6 THEN now() ELSE h.history_progress_at END
+ FROM saved WHERE h.source_id=saved.source_id`, j.ID, j.Token, b, j.Generation, j.SourceGeneration, isScan && j.Kind == "history" && scan.Folders != nil, scan.Processed, scan.Total, scan.Pass)
 	if e == nil && tag.RowsAffected() != 1 {
 		return errCode("provider_connection_changed")
 	}

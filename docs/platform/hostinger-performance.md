@@ -159,6 +159,10 @@ Before shipping the recommendations, verify failure → scheduled retry → resu
 
 Documentation reconciliation checked this note against the integration, background jobs, navigation, selected Connections layout and recorded performance verification. The newly confirmed stale-status and content-retry behavior is recorded here rather than silently treated as the intended UX. Relative file links and scoped whitespace were checked before committing this review.
 
+## Implemented review follow-up
+
+The owner accepted the 2026-12-07 recommendations. [History progress and recovery](hostinger-history.md) records the implemented shared status projection, stable partial completion, independently bounded content retries, verified local-content reuse, consolidated checkpoints and visibility-aware settings refresh. The review above remains the pre-change evidence and proposal history. The follow-up does not increase provider request capacity or implement unverified UID-range shortcuts. Fresh synthetic timing does not establish a wall-clock speedup under the existing limiter; avoided canonical updates, convergent exception handling and reduced status requests are verified separately.
+
 ## Sources and related notes
 
 - [Official Mail API OpenAPI](https://api.mail.hostinger.com/openapi/openapi.json), version 1.4.0 fetched read-only on 2026-12-04: `perPage` maximum 100, UID search sets/ranges, raw/text retrieval and rate-limit warning. No bulk mailbox export/change-stream endpoint or numeric latency/rate SLA was found in that specification.

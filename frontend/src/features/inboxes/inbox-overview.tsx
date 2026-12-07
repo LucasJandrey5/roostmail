@@ -321,7 +321,9 @@ export function InboxOverview({
                 return (
                   <p className={styles.state} data-tone={tone}>
                     <Icon size={17} aria-hidden="true" />
-                    {pipeline(`states.${status.history.state}`)}
+                    {status.hostinger?.progress
+                      ? hostinger(`phases.${status.hostinger.progress.phase}`)
+                      : pipeline(`states.${status.history.state}`)}
                   </p>
                 );
               })()}
@@ -331,6 +333,22 @@ export function InboxOverview({
               {status.history.error_code && (
                 <p className={styles.note}>
                   {errorMessage(status.history.error_code)}
+                </p>
+              )}
+              {status.hostinger?.progress && (
+                <p className={styles.note}>
+                  {hostinger("availableMessages", {
+                    count: status.hostinger.progress.stored_messages,
+                  })}
+                  {status.hostinger.progress.exceptions > 0 && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {hostinger("exceptionMessages", {
+                        count: status.hostinger.progress.exceptions,
+                      })}
+                    </>
+                  )}
                 </p>
               )}
               {status.hostinger && (

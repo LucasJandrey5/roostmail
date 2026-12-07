@@ -17,22 +17,24 @@ import (
 )
 
 type hostingerScan struct {
-	PageSize    int            `json:"page_size,omitempty"`
-	Preempted   bool           `json:"preempted,omitempty"`
-	Resume      *hostingerScan `json:"resume,omitempty"`
-	WakeVersion int64          `json:"wake_version"`
-	Folders     []host.Folder  `json:"folders"`
-	Folder      int            `json:"folder"`
-	Page        int            `json:"page"`
-	Item        int            `json:"item"`
-	Items       []host.Message `json:"items,omitempty"`
-	LastPage    bool           `json:"last_page"`
-	Digest      string         `json:"digest"`
-	Previous    string         `json:"previous"`
-	Processed   int64          `json:"processed"`
-	Total       int64          `json:"total"`
-	Failures    int64          `json:"failures"`
-	Pass        int            `json:"pass"`
+	StartedAt    time.Time      `json:"started_at,omitempty"`
+	RetryContent bool           `json:"-"`
+	PageSize     int            `json:"page_size,omitempty"`
+	Preempted    bool           `json:"preempted,omitempty"`
+	Resume       *hostingerScan `json:"resume,omitempty"`
+	WakeVersion  int64          `json:"wake_version"`
+	Folders      []host.Folder  `json:"folders"`
+	Folder       int            `json:"folder"`
+	Page         int            `json:"page"`
+	Item         int            `json:"item"`
+	Items        []host.Message `json:"items,omitempty"`
+	LastPage     bool           `json:"last_page"`
+	Digest       string         `json:"digest"`
+	Previous     string         `json:"previous"`
+	Processed    int64          `json:"processed"`
+	Total        int64          `json:"total"`
+	Failures     int64          `json:"failures"`
+	Pass         int            `json:"pass"`
 }
 
 func digest(v []byte) string { b := sha256.Sum256(v); return hex.EncodeToString(b[:]) }
@@ -136,6 +138,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			return time.Minute, e
 		}
 		c.Folders = folders
+		c.StartedAt = time.Now()
 		c.WakeVersion = j.Requested
 		c.Page = 1
 		c.Digest = folderSignature(folders)
@@ -144,7 +147,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			c.Total += f.MessageCount
 		}
 		if j.Kind == "history" {
-			_, e = s.db.Exec(ctx, `UPDATE mail_sources SET history_status='running',history_error_code='',history_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration)
+			e = s.db.QueryRow(ctx, `UPDATE mail_sources SET history_status='running',history_error_code='',history_updated_at=now() WHERE id=$1::uuid AND generation=$2 RETURNING now()`, j.SID, j.SourceGeneration).Scan(&c.StartedAt)
 			if e != nil {
 				return time.Minute, e
 			}
@@ -198,6 +201,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 					return time.Minute, e
 				}
 			}
+			return delay, nil
 		} else {
 			c.Items = nil
 			c.Item = 0
@@ -206,12 +210,6 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 				c.Page = 1
 			} else {
 				c.Page++
-			}
-		}
-		if j.Kind == "history" {
-			_, e := s.db.Exec(ctx, `UPDATE hostinger_mailboxes h SET history_processed=$3,history_total=$4,history_passes=$5 FROM mail_sources s WHERE h.source_id=$1::uuid AND s.id=h.source_id AND s.generation=$2`, j.SID, j.SourceGeneration, c.Processed, c.Total, c.Pass)
-			if e != nil {
-				return time.Minute, e
 			}
 		}
 		return delay, s.saveHostingerCursor(ctx, j, c)
@@ -229,7 +227,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 		if e != nil {
 			return time.Minute, e
 		}
-		_, e = tx.Exec(ctx, `UPDATE mail_sources SET receiving_status=$3,receiving_error_code=$4,receiving_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration, map[bool]string{true: "delayed", false: "ready"}[c.Failures > 0], map[bool]string{true: "hostinger_content_invalid", false: ""}[c.Failures > 0])
+		_, e = tx.Exec(ctx, `UPDATE mail_sources SET receiving_status=$3,receiving_error_code=$4,receiving_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration, "ready", map[bool]string{true: "hostinger_content_invalid", false: ""}[c.Failures > 0])
 		if e != nil {
 			return time.Minute, e
 		}
@@ -248,15 +246,46 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 	if e != nil {
 		return time.Minute, e
 	}
-	stable := folderSignature(current) == folderSignature(c.Folders) && c.Previous == c.Digest && c.Failures == 0
+	stable := folderSignature(current) == folderSignature(c.Folders) && c.Previous == c.Digest
 	c.Pass++
 	if stable {
-		_, e = s.db.Exec(ctx, `UPDATE mail_sources SET history_status='complete',history_state='complete',history_error_code='',history_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration)
+		tx, e := s.db.Begin(ctx)
 		if e != nil {
 			return time.Minute, e
 		}
-		_, e = s.db.Exec(ctx, `UPDATE hostinger_mailboxes h SET history_completed_at=now(),history_passes=$3 FROM mail_sources s WHERE h.source_id=$1::uuid AND s.id=h.source_id AND s.generation=$2`, j.SID, j.SourceGeneration, c.Pass)
+		defer tx.Rollback(ctx)
+		var valid bool
+		e = tx.QueryRow(ctx, `SELECT c.generation=$3 AND s.generation=$2 AND c.status='connected' AND j.lease_token=$4::uuid FROM mail_sources s JOIN provider_connections c ON c.id=s.connection_id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,s,j`, j.SID, j.SourceGeneration, j.Generation, j.Token, j.ID).Scan(&valid)
 		if e != nil {
+			return time.Minute, e
+		}
+		if !valid {
+			return time.Minute, errCode("provider_connection_changed")
+		}
+		// Only a complete enumeration may retire exceptions not observed in this pass.
+		if !c.StartedAt.IsZero() {
+			_, e = tx.Exec(ctx, `UPDATE hostinger_message_errors SET active=false WHERE source_id=$1::uuid AND generation=$2 AND source_generation=$3 AND active AND observed_at<$4`, j.SID, j.Generation, j.SourceGeneration, c.StartedAt)
+			if e != nil {
+				return time.Minute, e
+			}
+		}
+		var remaining int
+		if e = tx.QueryRow(ctx, `SELECT count(*) FROM hostinger_message_errors WHERE source_id=$1::uuid AND generation=$2 AND source_generation=$3 AND active`, j.SID, j.Generation, j.SourceGeneration).Scan(&remaining); e != nil {
+			return time.Minute, e
+		}
+		coverage, code := "complete", ""
+		if c.Failures > 0 || remaining > 0 {
+			coverage, code = "partial", "hostinger_content_invalid"
+		}
+		_, e = tx.Exec(ctx, `UPDATE mail_sources SET history_status='complete',history_state=$3,history_error_code=$4,history_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration, coverage, code)
+		if e != nil {
+			return time.Minute, e
+		}
+		_, e = tx.Exec(ctx, `UPDATE hostinger_mailboxes SET history_completed_at=now(),history_passes=$2 WHERE source_id=$1::uuid`, j.SID, c.Pass)
+		if e != nil {
+			return time.Minute, e
+		}
+		if e = tx.Commit(ctx); e != nil {
 			return time.Minute, e
 		}
 		return hostingerReconcileInterval, s.saveHostingerCursor(ctx, j, hostingerScan{})
@@ -266,13 +295,6 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 		previous = ""
 	}
 	next := hostingerScan{Previous: previous, Pass: c.Pass}
-	if c.Failures > 0 {
-		_, e = s.db.Exec(ctx, `UPDATE mail_sources SET history_status='failed',history_state='partial',history_error_code='hostinger_content_invalid',history_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration)
-		if e != nil {
-			return time.Minute, e
-		}
-		delay = hostingerReconcileInterval
-	}
 	return delay, s.saveHostingerCursor(ctx, j, next)
 }
 
@@ -299,7 +321,7 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 	raw, e := fetched.raw, fetched.err
 	if host.Status(e) == 404 {
 		c.Item++
-		return nil
+		return s.hostingerClearFailures(ctx, j, folder.Path, item.UID)
 	}
 	if e != nil {
 		if safeCode(e) != "provider_response_too_large" {
@@ -309,11 +331,41 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 		c.Item++
 		c.Processed++
 		sum := digest([]byte(fmt.Sprintf("oversized:%s:%d:%d", folder.Path, item.UID, item.Size)))
-		_, e = s.db.Exec(ctx, `INSERT INTO hostinger_message_errors(source_id,folder,uid,digest,error_code) VALUES($1::uuid,$2,$3,$4,'hostinger_content_invalid') ON CONFLICT(source_id,folder,uid,digest) DO UPDATE SET observed_at=now()`, j.SID, folder.Path, item.UID, sum)
-		return e
+		c.Digest = digest([]byte(c.Digest + fmt.Sprintf("%s\x00%d\x00%s", folder.Path, item.UID, sum)))
+		if !c.RetryContent {
+			cached, err := s.hostingerCachedFailure(ctx, j, folder.Path, item.UID, sum)
+			if err != nil {
+				return err
+			}
+			if cached {
+				return nil
+			}
+		}
+		return s.hostingerContentFailure(ctx, j, folder, item, sum, "message_too_large")
 	}
 	sum := digest(raw)
 	identity := fmt.Sprintf("%s\x00%d\x00%s", folder.Path, item.UID, sum)
+	advance := func() { c.Digest = digest([]byte(c.Digest + identity)); c.Processed++; c.Item++ }
+	if !c.RetryContent {
+		failed, err := s.hostingerCachedFailure(ctx, j, folder.Path, item.UID, sum)
+		if err != nil {
+			return err
+		}
+		if failed {
+			c.Failures++
+			advance()
+			return nil
+		}
+	}
+	current, err := s.hostingerContentCurrent(ctx, j, folder.Path, item.UID, sum)
+	if err != nil {
+		return err
+	}
+	if current {
+		advance()
+		return s.hostingerClearFailures(ctx, j, folder.Path, item.UID)
+	}
+
 	key := "hostinger:" + digest([]byte(identity))
 	key, e = s.hostingerMessageKey(ctx, j, token, folder.Path, item.UID, sum, key)
 	if e != nil {
@@ -322,8 +374,7 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 	thread, message, parse := mail.ParseMIME(raw, item.Date, localFolder(folder))
 	if parse != nil {
 		c.Failures++
-		_, e = s.db.Exec(ctx, `INSERT INTO hostinger_message_errors(source_id,folder,uid,digest,error_code) VALUES($1::uuid,$2,$3,$4,'hostinger_content_invalid') ON CONFLICT(source_id,folder,uid,digest) DO UPDATE SET observed_at=now()`, j.SID, folder.Path, item.UID, sum)
-		if e != nil {
+		if e = s.hostingerContentFailure(ctx, j, folder, item, sum, mail.MIMEFailureStage(parse)); e != nil {
 			return e
 		}
 	} else {
@@ -345,10 +396,10 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 			err = errCode("provider_connection_changed")
 		}
 		if err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO hostinger_occurrences(source_id,folder,uid,digest,message_key) VALUES($1::uuid,$2,$3,$4,$5) ON CONFLICT(source_id,folder,uid,digest) DO UPDATE SET observed_at=now()`, j.SID, folder.Path, item.UID, sum, key)
+			_, err = tx.Exec(ctx, `INSERT INTO hostinger_occurrences(source_id,folder,uid,digest,message_key,parser_version) VALUES($1::uuid,$2,$3,$4,$5,$6) ON CONFLICT(source_id,folder,uid,digest) DO UPDATE SET observed_at=now(),parser_version=EXCLUDED.parser_version`, j.SID, folder.Path, item.UID, sum, key, hostingerParserVersion)
 		}
 		if err == nil {
-			_, err = tx.Exec(ctx, `DELETE FROM hostinger_message_errors WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND digest=$4`, j.SID, folder.Path, item.UID, sum)
+			_, err = tx.Exec(ctx, `WITH cleared AS (DELETE FROM hostinger_message_errors WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 RETURNING active) UPDATE hostinger_jobs SET due_at=now(),requested=requested+1 WHERE source_id=$1::uuid AND kind='history' AND generation=$4 AND source_generation=$5 AND EXISTS(SELECT 1 FROM cleared WHERE active)`, j.SID, folder.Path, item.UID, j.Generation, j.SourceGeneration)
 		}
 		if err == nil {
 			err = tx.Commit(ctx)

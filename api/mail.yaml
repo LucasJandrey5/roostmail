@@ -1598,10 +1598,47 @@ components:
           - 'null'
           format: date-time
 
+    HostingerHistoryProgress:
+      type: object
+      additionalProperties: false
+      description: Current execution, retained coverage and active content exceptions are independent. Counts describe local messages or current-pass work, never a fixed import percentage.
+      properties:
+        phase:
+          type: string
+          enum: [pending, running, verifying, retrying, waiting, complete, partial, paused, failed, not_implemented]
+        coverage:
+          type: string
+          enum: [none, partial, complete]
+        stored_messages:
+          type: integer
+          minimum: 0
+        exceptions:
+          type: integer
+          minimum: 0
+        last_error_code:
+          type: string
+        last_http_status:
+          type: integer
+          minimum: 0
+        last_progress_at:
+          type: [string, 'null']
+          format: date-time
+        last_history_check_at:
+          type: [string, 'null']
+          format: date-time
+        retry_at:
+          type: [string, 'null']
+          format: date-time
+        exception_retry_at:
+          type: [string, 'null']
+          format: date-time
+      required: [phase, coverage, stored_messages, exceptions, last_error_code, last_http_status, last_progress_at, last_history_check_at, retry_at, exception_retry_at]
     HostingerMailStatus:
       type: object
       additionalProperties: false
       properties:
+        progress:
+          $ref: '#/components/schemas/HostingerHistoryProgress'
         receiving_mode:
           type: string
           enum:

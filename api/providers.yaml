@@ -542,6 +542,8 @@ paths:
                       type: object
                       additionalProperties: false
                       properties:
+                        progress:
+                          $ref: './mail.yaml#/components/schemas/HostingerHistoryProgress'
                         source_id:
                           type: string
                           format: uuid

@@ -1693,7 +1693,37 @@ export interface components {
       /** Format: date-time */
       updated_at: string | null;
     };
+    /** @description Current execution, retained coverage and active content exceptions are independent. Counts describe local messages or current-pass work, never a fixed import percentage. */
+    HostingerHistoryProgress: {
+      /** @enum {string} */
+      phase:
+        | "pending"
+        | "running"
+        | "verifying"
+        | "retrying"
+        | "waiting"
+        | "complete"
+        | "partial"
+        | "paused"
+        | "failed"
+        | "not_implemented";
+      /** @enum {string} */
+      coverage: "none" | "partial" | "complete";
+      stored_messages: number;
+      exceptions: number;
+      last_error_code: string;
+      last_http_status: number;
+      /** Format: date-time */
+      last_progress_at: string | null;
+      /** Format: date-time */
+      last_history_check_at: string | null;
+      /** Format: date-time */
+      retry_at: string | null;
+      /** Format: date-time */
+      exception_retry_at: string | null;
+    };
     HostingerMailStatus: {
+      progress?: components["schemas"]["HostingerHistoryProgress"];
       /** @enum {string} */
       receiving_mode: "polling" | "webhook";
       poll_interval_seconds: number;
@@ -6498,6 +6528,7 @@ export interface operations {
               code: string;
             }[];
             mailboxes: {
+              progress?: components["schemas"]["HostingerHistoryProgress"];
               /** Format: uuid */
               source_id: string;
               /** Format: uuid */

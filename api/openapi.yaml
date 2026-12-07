@@ -1624,6 +1624,8 @@ components:
       $ref: ./mail.yaml#/components/schemas/MailReadResult
     MailStageStatus:
       $ref: ./mail.yaml#/components/schemas/MailStageStatus
+    HostingerHistoryProgress:
+      $ref: ./mail.yaml#/components/schemas/HostingerHistoryProgress
     HostingerMailStatus:
       $ref: ./mail.yaml#/components/schemas/HostingerMailStatus
     MailOutgoingInput:

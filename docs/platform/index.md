@@ -12,6 +12,7 @@ tags: [platform]
 - [Connection and mail foundation](../architecture/provider-connections.md)
 - [Mail synchronization](mail-synchronization.md): independent Hostinger history/receiving with verified official event/latency limits
 - [Hostinger mail integration](hostinger-integration.md): implemented automatic lifecycle, official API evidence, synthetic verification and remaining live validation
+- [Hostinger history progress and recovery](hostinger-history.md): independent activity/coverage, stable partial scans, item retries and verified-content reuse
 - [Hostinger latency and history performance](hostinger-performance.md): historical bottlenecks, synthetic/live comparisons, implemented optimizations and remaining delivery checks
 - [Resend integration](resend.md): retained notice sender; full mail integration pending
 - [Background jobs](background-jobs.md): running local indexing and sign-in outbox

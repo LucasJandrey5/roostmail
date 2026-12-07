@@ -64,7 +64,7 @@ func RunWorker(ctx context.Context, cfg config.Config, logger *slog.Logger) erro
 		mailavatars.New(clients.Redis).Run(workCtx)
 	}()
 	wakes := map[string]chan struct{}{}
-	for _, lane := range []string{"discovery", "webhook", "receiving", "history", "sending", "attachment-previews"} {
+	for _, lane := range []string{"discovery", "webhook", "receiving", "history", "content", "sending", "attachment-previews"} {
 		wakes[lane] = make(chan struct{}, 2)
 	}
 	workers.Add(1)
@@ -81,7 +81,7 @@ func RunWorker(ctx context.Context, cfg config.Config, logger *slog.Logger) erro
 			}
 		})
 	}()
-	for _, lane := range []string{"discovery", "webhook", "receiving", "receiving", "history", "sending", "attachment-previews"} {
+	for _, lane := range []string{"discovery", "webhook", "receiving", "receiving", "history", "content", "sending", "attachment-previews"} {
 		lane := lane
 		workers.Add(1)
 		go func() {

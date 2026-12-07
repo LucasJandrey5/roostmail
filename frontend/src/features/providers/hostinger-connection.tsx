@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
   ChevronDown,
   CircleCheck,
+  CircleAlert,
   CircleHelp,
   CircleX,
   Clock3,
@@ -15,8 +16,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { ConnectionTab } from "./saved-connection";
-import { useFormatter, useTranslations } from "next-intl";
-import { APIError, authRequest, leaveOnExpired } from "@/lib/api/auth";
+import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useHostingerSummary } from "./use-hostinger-summary";
 import { useErrorMessage } from "@/i18n/api-errors";
 import { Feedback } from "@/features/auth/auth-forms";
 import type { operations } from "@/lib/api/schema";
@@ -58,37 +59,8 @@ export function HostingerConnection({
       ).find((s) => s === value) ?? "failed";
     return stages(`states.${state}`);
   };
-  const [data, setData] = useState<Summary>();
-  const [error, setError] = useState<APIError | null>(null);
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const value = await authRequest<Summary>(
-          `/admin/connections/${id}/hostinger`,
-          "GET",
-          undefined,
-          controller.signal,
-        );
-        if (active) {
-          setData(value);
-          setError(null);
-        }
-      } catch (e) {
-        if (active) setError(leaveOnExpired(e));
-      } finally {
-        if (active) timer = setTimeout(load, 5000);
-      }
-    }
-    void load();
-    return () => {
-      active = false;
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [id]);
+  const { data, error, refreshedAt } = useHostingerSummary(id);
+  const format = useFormatter();
   const panelProps = (value: "mailboxes" | "diagnostics") => ({
     id: `${panelPrefix}-${value}`,
     role: "tabpanel" as const,
@@ -100,6 +72,32 @@ export function HostingerConnection({
   return (
     <>
       <Feedback message={error} />
+      {error && data && refreshedAt && (
+        <p className={styles.supporting} role="status">
+          {t("staleStatus", {
+            time: format.dateTime(refreshedAt, { timeStyle: "short" }),
+          })}
+        </p>
+      )}
+      <p
+        className="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {data?.mailboxes
+          .map((box) =>
+            t("statusAnnouncement", {
+              address: box.address,
+              history: box.progress
+                ? t(`phases.${box.progress.phase}`)
+                : stageTitle(box.history),
+              receiving: stageTitle(box.receiving),
+              sending: stageTitle(box.sending),
+            }),
+          )
+          .join(" ")}
+      </p>
       {data?.issues.map((issue) => (
         <p className={styles.connectionError} role="alert" key={issue.address}>
           {t("conflict", { address: issue.address })}
@@ -181,6 +179,8 @@ function MailboxCard({
   const errorMessage = useErrorMessage();
   const addressId = `${panelPrefix}-${box.source_id}-address`;
   const detailsId = `${panelPrefix}-${box.source_id}-details`;
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 30_000 });
   const split = box.address.lastIndexOf("@") + 1;
   return (
     <article className={styles.mailbox} aria-labelledby={addressId}>
@@ -213,20 +213,68 @@ function MailboxCard({
       </div>
       <dl className={styles.states}>
         {(["history", "receiving", "sending"] as const).map((stage) => {
-          const StateIcon = stateIcon(box[stage]);
+          const StateIcon =
+            stage === "history" && box.progress?.phase === "partial"
+              ? CircleAlert
+              : stage === "history" &&
+                  ["retrying", "waiting"].includes(box.progress?.phase ?? "")
+                ? Clock3
+                : stateIcon(box[stage]);
           return (
             <div key={stage}>
               <dt>{stages(stage)}</dt>
-              <dd data-state={box[stage]}>
+              <dd
+                data-state={
+                  stage === "history" &&
+                  ["partial", "waiting"].includes(box.progress?.phase ?? "")
+                    ? "pending"
+                    : box[stage]
+                }
+              >
                 <StateIcon aria-hidden="true" />
-                {stage === "sending" && box.sending === "pending"
-                  ? t("sendingUnverifiedShort")
-                  : stageTitle(box[stage])}
+                {stage === "history" && box.progress
+                  ? t(`phases.${box.progress.phase}`)
+                  : stage === "sending" && box.sending === "pending"
+                    ? t("sendingUnverifiedShort")
+                    : stageTitle(box[stage])}
               </dd>
             </div>
           );
         })}
       </dl>
+      {box.progress && (
+        <div className={styles.mailboxActivity}>
+          <p>
+            {t("availableMessages", { count: box.progress.stored_messages })}
+          </p>
+          {["running", "verifying"].includes(box.progress.phase) && (
+            <p>{t("examinedMessages", { count: box.processed })}</p>
+          )}
+          {box.progress.exceptions > 0 && (
+            <p>{t("exceptionMessages", { count: box.progress.exceptions })}</p>
+          )}
+          {box.progress.phase === "retrying" && box.progress.retry_at && (
+            <p>
+              {t("retryScheduled", {
+                time: format.dateTime(new Date(box.progress.retry_at), {
+                  timeStyle: "short",
+                }),
+              })}
+            </p>
+          )}
+          {box.progress.phase === "waiting" && <p>{t("waitingProgress")}</p>}
+          {box.last_reconciled_at && (
+            <p>
+              {t("receivingChecked", {
+                time: format.relativeTime(
+                  new Date(box.last_reconciled_at),
+                  now,
+                ),
+              })}
+            </p>
+          )}
+        </div>
+      )}
       {!box.available && (
         <p className={`${styles.connectionError} ${styles.mailboxError}`}>
           {errorMessage("hostinger_mailbox_inaccessible")}
@@ -278,6 +326,47 @@ function MailboxDiagnostics({
   const errorMessage = useErrorMessage();
   return (
     <dl className={styles.diagnostics}>
+      {box.progress && (
+        <>
+          <Detail label={t("coverageLabel")}>
+            {t(`coverage.${box.progress.coverage}`)}
+          </Detail>
+          <Detail label={t("lastProgressLabel")}>
+            {box.progress.last_progress_at
+              ? format.dateTime(new Date(box.progress.last_progress_at), {
+                  dateStyle: "short",
+                  timeStyle: "medium",
+                })
+              : t("noCompletedScan")}
+          </Detail>
+          {box.progress.last_error_code && (
+            <Detail label={t("previousErrorLabel")}>
+              {t(
+                ["provider_credentials", "provider_restricted"].includes(
+                  box.progress.last_error_code,
+                )
+                  ? "historyAccessError"
+                  : box.progress.last_error_code === "provider_throttled"
+                    ? "historyRateError"
+                    : "historyRequestError",
+              )}
+            </Detail>
+          )}
+          {box.progress.last_http_status > 0 && (
+            <Detail label={t("httpStatusLabel")}>
+              {box.progress.last_http_status}
+            </Detail>
+          )}
+          {box.progress.exception_retry_at && (
+            <Detail label={t("exceptionRetryLabel")}>
+              {format.dateTime(new Date(box.progress.exception_retry_at), {
+                dateStyle: "short",
+                timeStyle: "medium",
+              })}
+            </Detail>
+          )}
+        </>
+      )}
       <Detail label={t("scannedLabel")}>{format.number(box.processed)}</Detail>
       <Detail label={t("reportedLabel")}>{format.number(box.total)}</Detail>
       <Detail label={t("receivingModeLabel")}>

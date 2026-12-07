@@ -172,13 +172,14 @@ type Status struct {
 }
 
 type HostingerStatus struct {
-	Mode           string     `json:"receiving_mode"`
-	PollSeconds    int        `json:"poll_interval_seconds"`
-	CallbackError  string     `json:"callback_error"`
-	LastReconciled *time.Time `json:"last_reconciled_at"`
-	LastCallback   *time.Time `json:"last_callback_at"`
-	Processed      int64      `json:"processed"`
-	Total          int64      `json:"total"`
-	Passes         int        `json:"passes"`
-	SentObserved   int64      `json:"sent_observed"`
+	Progress       HostingerProgress `json:"progress"`
+	Mode           string            `json:"receiving_mode"`
+	PollSeconds    int               `json:"poll_interval_seconds"`
+	CallbackError  string            `json:"callback_error"`
+	LastReconciled *time.Time        `json:"last_reconciled_at"`
+	LastCallback   *time.Time        `json:"last_callback_at"`
+	Processed      int64             `json:"processed"`
+	Total          int64             `json:"total"`
+	Passes         int               `json:"passes"`
+	SentObserved   int64             `json:"sent_observed"`
 }
