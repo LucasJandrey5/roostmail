@@ -620,6 +620,7 @@
     "reload": "Recarregar configuração salva"
   },
   "Connections": {
+    "backToConnection": "Voltar para conexão",
     "title": "Conexões",
     "selectConnection": "Selecione uma conexão para ver os detalhes.",
     "backToInboxes": "Voltar para caixas de entrada",

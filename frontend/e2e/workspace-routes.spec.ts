@@ -8,7 +8,7 @@ import {
   capture,
 } from "./mail-fixture";
 
-test("inbox settings navigation opens the list without carrying the selected inbox", async ({
+test("inbox settings navigation opens connections without carrying the selected inbox", async ({
   page,
 }, info) => {
   await fixture(page);
@@ -19,15 +19,13 @@ test("inbox settings navigation opens the list without carrying the selected inb
     .click();
   await expect(page).toHaveURL(/\/settings\?source=retained$/);
   const listHeading = page.getByRole("heading", {
-    name: "Your inboxes.",
+    name: "Connections",
     exact: true,
   });
   await expect(listHeading).toBeVisible();
   await capture(page, `inbox-settings-list-${info.project.name}`);
 
-  await page
-    .getByRole("button", { name: /Customer support support@example.test/ })
-    .click();
+  await page.goto(`/settings?source=retained&inbox=${a}`);
   await expect(
     page.getByRole("heading", { name: "Customer support", exact: true }),
   ).toBeVisible();
@@ -70,7 +68,7 @@ test("home opens messages, settings has its own route, and the logo returns home
   await gear.click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(
-    page.getByRole("heading", { name: "Your inboxes.", exact: true }),
+    page.getByRole("heading", { name: "Connections", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(

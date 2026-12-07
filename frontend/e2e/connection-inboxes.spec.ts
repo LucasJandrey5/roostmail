@@ -78,7 +78,7 @@ test("creation belongs to selected Hostinger or Resend and preserves input on fa
   const data = await setup(page);
   await page.goto("/settings");
   await expect(
-    page.getByRole("heading", { name: "Your inboxes." }),
+    page.getByRole("heading", { name: "Connections", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create inbox", exact: true }),

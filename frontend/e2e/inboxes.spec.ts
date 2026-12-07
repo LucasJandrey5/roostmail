@@ -203,7 +203,7 @@ test("admin manages inboxes and member access is enforced through real sessions"
 
     await page.getByRole("button", { name: "All inboxes" }).click();
     await expect(
-      page.getByRole("heading", { name: "Your inboxes." }),
+      page.getByRole("heading", { name: "Connections", exact: true }),
     ).toBeFocused();
     await page.goto(
       `/settings?connection=${process.env.INBOX_E2E_CONNECTION_ID}`,

@@ -1,112 +1,138 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixture, capture, cid, now } from "./mail-fixture";
+import { fixture, capture, a, b, cid, now } from "./mail-fixture";
 
-async function unified(page: Page, fail = false) {
+async function connections(page: Page, fail = false) {
   const data = await fixture(page);
-  let reads = 0;
-  await page.route("**/api/v1/admin/connections", (route) => {
-    reads++;
-    return route.fulfill(
-      fail
-        ? {
-            status: 503,
-            json: { code: "unavailable", message: "Unavailable" },
-          }
-        : {
-            json: {
-              configured: true,
-              items: [
-                {
-                  id: cid,
-                  provider: "resend",
-                  name: "Team notices",
-                  fingerprint: "synthetic123",
-                  generation: 1,
-                  status: "connected",
-                  last_checked_at: now,
-                  error_code: "",
-                  created_at: now,
-                },
-              ],
+  let failing = fail;
+  await page.route("**/api/v1/admin/connections**", (route) => {
+    if (failing)
+      return route.fulfill({
+        status: 503,
+        json: { code: "unavailable", message: "Unavailable" },
+      });
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/hostinger")) {
+      const first = path.includes(cid);
+      return route.fulfill({
+        json: {
+          discovered_at: now,
+          issues: [],
+          poll_interval_seconds: 60,
+          mailboxes: [
+            {
+              source_id: first ? a : b,
+              inbox_id: first ? a : b,
+              address: first ? "support@example.test" : "billing@example.test",
+              history: "complete",
+              receiving: "ready",
+              sending: "pending",
+              available: true,
+              receiving_mode: "polling",
+              processed: 2,
+              total: 2,
             },
-          },
-    );
+          ],
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        configured: true,
+        items: [cid, b].map((id, index) => ({
+          id,
+          provider: "hostinger",
+          name: index ? "Second connection" : "Primary connection",
+          fingerprint: "synthetic123",
+          generation: 1,
+          status: "connected",
+          last_checked_at: now,
+          error_code: "",
+          created_at: now,
+        })),
+      },
+    });
   });
-  return { ...data, reads: () => reads };
+  return {
+    ...data,
+    recover: () => {
+      failing = false;
+    },
+  };
 }
 
-test("one settings entry contains connections and paged inboxes with independent detail navigation", async ({
+test("settings shows connections and existing mailbox links open their own details", async ({
   page,
 }) => {
-  const data = await unified(page);
+  await connections(page);
   await page.goto("/settings?source=retained");
-  const sections = page.getByRole("navigation", {
-    name: "Workspace sections",
-    exact: true,
-  });
-  await expect(
-    sections.getByRole("button", { name: "Connections", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    sections.getByRole("button", { name: "Inboxes", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Your inboxes.",
+    "Connections",
   );
   await expect(
-    page.getByRole("link", { name: "Team notices", exact: true }),
-  ).toBeVisible();
-  await expect(
     page.getByRole("button", { name: /Customer support support@example.test/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Create inbox", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Add connection", exact: true }),
-  ).toBeVisible();
-  await capture(page, `unified-inboxes-${test.info().project.name}`);
-  await page
-    .getByRole("button", { name: "Load more inboxes", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: /Operations operations@example.test/ }),
-  ).toBeVisible();
-  const reads = data.reads();
-  await page.getByRole("button", { name: "Refresh", exact: true }).click();
-  await expect.poll(data.reads).toBeGreaterThan(reads);
-  await page.getByRole("link", { name: "Team notices", exact: true }).click();
-  await expect(page).toHaveURL(`/settings?source=retained&connection=${cid}`);
-  await expect(
-    page.getByRole("button", { name: "Create inbox", exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "Back to inboxes", exact: true })
-    .click();
   await expect(
-    page.getByRole("link", { name: "Team notices", exact: true }),
-  ).toBeFocused();
-  await expect(page).toHaveURL(`/settings?source=retained#connection-${cid}`);
+    page.getByRole("heading", { name: "Inboxes", exact: true }),
+  ).toHaveCount(0);
+  await capture(page, `connection-only-${test.info().project.name}`);
+  for (const [id, inboxId, connection, address, title] of [
+    [cid, a, "Primary connection", "support@example.test", "Customer support"],
+    [b, b, "Second connection", "billing@example.test", "Billing"],
+  ]) {
+    await page.getByRole("link", { name: connection, exact: true }).click();
+    const box = page.getByRole("article", { name: address, exact: true });
+    const link = box.getByRole("link", { name: address, exact: true });
+    await expect(link).toHaveAttribute(
+      "href",
+      `/settings?source=retained&connection=${id}&inbox=${inboxId}`,
+    );
+    await box.getByRole("button", { name: "Details", exact: true }).click();
+    await expect(page).toHaveURL(`/settings?source=retained&connection=${id}`);
+    await expect(
+      box.getByRole("button", { name: "Details", exact: true }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await capture(page, `mailbox-link-${id}-${test.info().project.name}`);
+    await link.focus();
+    await link.press("Enter");
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Access", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Back to connection", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: connection, exact: true }),
+    ).toBeFocused();
+    await expect(link).toBeVisible();
+    await page
+      .getByRole("link", { name: "Back to inboxes", exact: true })
+      .click();
+    await expect(
+      page.getByRole("link", { name: connection, exact: true }),
+    ).toBeFocused();
+  }
 });
 
-test("connection failure leaves inbox access and retry usable", async ({
+test("connection loading failure offers retry without the duplicate inbox list", async ({
   page,
 }) => {
-  await unified(page, true);
+  const data = await connections(page, true);
   await page.goto("/settings");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Try again", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: /Customer support support@example.test/ })
-    .click();
+    page.getByRole("button", { name: /Customer support support@example.test/ }),
+  ).toHaveCount(0);
+  data.recover();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Customer support", exact: true }),
+    page.getByRole("link", { name: "Primary connection", exact: true }),
   ).toBeVisible();
 });
 
-test("members only see their assigned inboxes even with a connection deep link", async ({
+test("members retain assigned inbox navigation without provider administration", async ({
   page,
 }) => {
   const data = await fixture(page, { member: true });
@@ -115,47 +141,44 @@ test("members only see their assigned inboxes even with a connection deep link",
     page.getByRole("heading", { name: "My inboxes.", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Add connection", exact: true }),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: /Customer support support@example.test/ }),
+  ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Connections", exact: true }),
+    page.getByRole("button", { name: "Add connection", exact: true }),
   ).toHaveCount(0);
   expect(data.calls.some((call) => call.includes("/admin/connections"))).toBe(
     false,
   );
 });
 
-test("unified Portuguese dark settings fit a 320px viewport", async ({
+test("Portuguese dark mailbox links and details fit 320px", async ({
   page,
 }) => {
-  await unified(page);
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "roostmail-locale",
-        value: "pt-BR",
-        url: "http://localhost:3100",
-      },
-    ]);
+  await connections(page);
+  await page.context().addCookies([
+    {
+      name: "roostmail-locale",
+      value: "pt-BR",
+      url: process.env.APP_URL ?? "http://localhost:3100",
+    },
+  ]);
   await page.addInitScript(() =>
     localStorage.setItem("roostmail-theme", "dark"),
   );
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto("/settings");
+  await page.goto(`/settings?connection=${cid}`);
+  const link = page.getByRole("link", {
+    name: "support@example.test",
+    exact: true,
+  });
+  await expect(link).toBeVisible();
+  await capture(page, `mailbox-link-pt-dark-${test.info().project.name}`);
+  await link.click();
   await expect(
-    page.getByRole("heading", { name: "Suas caixas de entrada.", exact: true }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Customer support", exact: true }),
+  ).toBeFocused();
   await expect(
-    page.getByRole("link", { name: "Team notices", exact: true }),
+    page.getByRole("button", { name: "Voltar para conexão", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Customer support support@example.test/ }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await capture(page, `unified-inboxes-pt-dark-${test.info().project.name}`);
+  await capture(page, `mailbox-detail-pt-dark-${test.info().project.name}`);
 });

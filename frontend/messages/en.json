@@ -620,6 +620,7 @@
     "reload": "Reload saved settings"
   },
   "Connections": {
+    "backToConnection": "Back to connection",
     "title": "Connections",
     "selectConnection": "Select a connection to view its details.",
     "backToInboxes": "Back to inboxes",

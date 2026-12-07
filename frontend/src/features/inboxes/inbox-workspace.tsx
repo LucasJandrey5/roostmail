@@ -50,7 +50,7 @@ export function InboxWorkspace({ user }: { user: User }) {
   const admin = user.role === "admin";
   useEffect(() => {
     const sync = (event?: PopStateEvent) => {
-      if (event) setFocusView(true);
+      if (event || requestedInbox) setFocusView(true);
       setSelected(new URLSearchParams(window.location.search).get("inbox"));
     };
     sync();
@@ -74,9 +74,10 @@ export function InboxWorkspace({ user }: { user: User }) {
         admin={admin}
         headingRef={headingRef}
         back={() => open(null)}
+        withinConnection={admin && !!requestedConnection}
       />
     );
-  if (admin && requestedConnection) return <ProviderWorkspace />;
+  if (admin) return <ProviderWorkspace />;
   return (
     <InboxList
       key={version}
@@ -322,11 +323,13 @@ function InboxDetail({
   admin,
   headingRef,
   back,
+  withinConnection = false,
 }: {
   id: string;
   admin: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   back: () => void;
+  withinConnection?: boolean;
 }) {
   const t = useTranslations();
   const [inbox, setInbox] = useState<Inbox | null>(null);
@@ -369,7 +372,9 @@ function InboxDetail({
     <>
       <button className={styles.back} onClick={back}>
         <ArrowLeft size={16} aria-hidden="true" />
-        {t("Inboxes.all")}
+        {withinConnection
+          ? t("Connections.backToConnection")
+          : t("Inboxes.all")}
       </button>
       <Feedback message={error} />
       {error && (

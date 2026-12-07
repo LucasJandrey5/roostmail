@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Activity,
   ChevronDown,
@@ -30,6 +32,13 @@ export function HostingerConnection({
   tab: ConnectionTab;
   panelPrefix: string;
 }) {
+  const searchParams = useSearchParams();
+  function inboxHref(inboxId: string) {
+    const query = new URLSearchParams(searchParams.toString());
+    query.set("connection", id);
+    query.set("inbox", inboxId);
+    return `/settings?${query}`;
+  }
   const t = useTranslations("Hostinger");
   const stages = useTranslations("MailPipeline");
   const connections = useTranslations("Connections");
@@ -118,6 +127,7 @@ export function HostingerConnection({
             <MailboxCard
               key={box.source_id}
               box={box}
+              href={inboxHref(box.inbox_id)}
               pollInterval={data!.poll_interval_seconds}
               panelPrefix={panelPrefix}
               stageTitle={stageTitle}
@@ -153,11 +163,13 @@ export function HostingerConnection({
 
 function MailboxCard({
   box,
+  href,
   pollInterval,
   panelPrefix,
   stageTitle,
 }: {
   box: Summary["mailboxes"][number];
+  href: string;
   pollInterval: number;
   panelPrefix: string;
   stageTitle: (value: string) => string;
@@ -174,13 +186,19 @@ function MailboxCard({
     <article className={styles.mailbox} aria-labelledby={addressId}>
       <div className={styles.mailboxIdentity}>
         <h4 className={styles.address} id={addressId} aria-label={box.address}>
-          <Mail aria-hidden="true" />
-          <span className={styles.mailboxName}>
-            <span>{box.address.slice(0, split)}</span>
-            <span className={styles.mailboxDomain}>
-              {box.address.slice(split)}
+          <Link
+            className={styles.mailboxLink}
+            href={href}
+            aria-label={box.address}
+          >
+            <Mail aria-hidden="true" />
+            <span className={styles.mailboxName}>
+              <span>{box.address.slice(0, split)}</span>
+              <span className={styles.mailboxDomain}>
+                {box.address.slice(split)}
+              </span>
             </span>
-          </span>
+          </Link>
         </h4>
         <button
           type="button"
