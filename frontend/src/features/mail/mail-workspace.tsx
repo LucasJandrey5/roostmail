@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -38,8 +39,8 @@ import {
 } from "lucide-react";
 import { APIError, leaveOnExpired, type User } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
-import { InboxAccount } from "./inbox-account";
-import { navigationChanged } from "./inbox-navigation-settings";
+import { InboxRail } from "./inbox-rail";
+import { navigationChanged } from "./inbox-navigation";
 import { MailNavigation, useMobileMail } from "./mail-navigation";
 import { useRowLongPress } from "./use-row-long-press";
 import { SearchControls } from "./search-controls";
@@ -185,6 +186,7 @@ export function MailWorkspace({
 
   const accounts = useResource("inboxes", firstInboxes);
   const [extra, setExtra] = useState<{ items: Inbox[]; cursor?: string }>();
+  const [personal, setPersonal] = useState<{ items: Inbox[]; shown: number }>();
   const [moreError, setMoreError] = useState<APIError | null>(null);
   const [pending, setPending] = useState(false);
   const reloadAccounts = accounts.refresh;
@@ -193,6 +195,7 @@ export function MailWorkspace({
     function changed(event: Event) {
       if ((event as CustomEvent<string>).detail !== user.id) return;
       accountGeneration.current++;
+      setPersonal(undefined);
       setExtra(undefined);
       setMoreError(null);
       void reloadAccounts();
@@ -211,8 +214,20 @@ export function MailWorkspace({
     },
     [],
   );
-  const items = [...(accounts.data?.items ?? []), ...(extra?.items ?? [])];
-  const cursor = extra ? extra.cursor : accounts.data?.next_cursor;
+  const items = useMemo(
+    () =>
+      personal
+        ? personal.items.slice(0, personal.shown)
+        : [...(accounts.data?.items ?? []), ...(extra?.items ?? [])],
+    [personal, accounts.data?.items, extra?.items],
+  );
+  const cursor = personal
+    ? personal.shown < personal.items.length
+      ? personal.items[personal.shown - 1]?.id
+      : undefined
+    : extra
+      ? extra.cursor
+      : accounts.data?.next_cursor;
   useEffect(() => {
     if (!selected && accounts.data?.items[0])
       navigateMail(
@@ -221,6 +236,13 @@ export function MailWorkspace({
       );
   }, [selected, accounts.data]);
   async function more() {
+    if (personal) {
+      setPersonal({
+        ...personal,
+        shown: Math.min(personal.items.length, personal.shown + 50),
+      });
+      return;
+    }
     if (!cursor || pending) return;
     const generation = accountGeneration.current;
     setPending(true);
@@ -244,18 +266,28 @@ export function MailWorkspace({
     <aside className={styles.accounts} aria-label={t("accounts")}>
       <h1>{t("title")}</h1>
       <h2>{t("accounts")}</h2>
-      <nav aria-label={t("accounts")} className={styles.accountList}>
-        {items.map((inbox) => (
-          <InboxAccount
-            key={inbox.id}
-            inbox={inbox}
-            selected={selected === inbox.id}
-            unread={unread}
-            cachedUnread={unreadCounts[inbox.id]}
-            rememberUnread={rememberUnread}
-          />
-        ))}
-      </nav>
+      <InboxRail
+        owner={user.id}
+        items={items}
+        selected={selected}
+        unread={unread}
+        unreadCounts={unreadCounts}
+        rememberUnread={rememberUnread}
+        onSaved={(all) => {
+          accountGeneration.current++;
+          setPersonal({
+            items: all,
+            shown: Math.min(all.length, items.length),
+          });
+          setMoreError(null);
+        }}
+        onDenied={() => {
+          accountGeneration.current++;
+          setPersonal(undefined);
+          setExtra(undefined);
+          accounts.reload();
+        }}
+      />
       <div className={styles.accountActions}>
         {cursor && (
           <button

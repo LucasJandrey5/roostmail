@@ -182,7 +182,7 @@ The [Trash extension](../features/mail-trash.md) also uses the existing storage 
 
 ## Personal inbox bar
 
-[Migration 25](../../backend/db/migrations/00025_inbox_navigation_preferences.sql) is additive. Apply `make migrate`, then `make restart-backend`; no reset, provider credential or new dependency is required. Mail Preferences → Customize inbox bar edits only the signed-in user's circles and order. `APP_URL=http://localhost:3100 pnpm --dir frontend exec playwright test --config playwright.inbox-navigation.config.ts` runs synthetic navigation, preferences and regional-format journeys. The [feature note](../features/inbox-navigation-preferences.md) describes the bounded editor and persistence.
+[Migration 25](../../backend/db/migrations/00025_inbox_navigation_preferences.sql) is additive. Apply `make migrate`, then `make restart-backend`; no reset, provider credential or new dependency is required. Drag sidebar circles or open their hover/focus Palette control to save personal colors/order immediately (hold on touch). Mail Preferences → Customize inbox bar remains an optional batch editor. The direct-sidebar follow-up changes only frontend code/catalogs; it needs no additional migration, dependency or backend restart. `APP_URL=http://localhost:3100 pnpm --dir frontend exec playwright test --config playwright.inbox-navigation.config.ts` runs synthetic navigation, preferences and regional-format journeys. The [feature note](../features/inbox-navigation-preferences.md) describes the bounded editor and persistence.
 
 ## Inbox connection ownership upgrade
 

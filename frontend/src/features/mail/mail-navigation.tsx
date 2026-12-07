@@ -81,7 +81,7 @@ export function MailNavigation({
         aria-modal={mobile && open ? true : undefined}
         aria-label={mobile ? t("navigation") : undefined}
         inert={mobile && !open}
-        onClickCapture={(event) => {
+        onClick={(event) => {
           if ((event.target as HTMLElement).closest("[data-nav-choice]"))
             close();
         }}

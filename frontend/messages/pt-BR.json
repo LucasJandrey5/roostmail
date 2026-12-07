@@ -949,7 +949,7 @@
     "open": "Personalizar barra de caixas",
     "title": "Sua barra de caixas",
     "hint": "Escolha cores e organize suas caixas. As mudanças são só suas.",
-    "instructions": "Sem arrastar: selecione uma alça e depois o destino. Teclado: Espaço para selecionar/soltar, setas para mover e Esc para desfazer.",
+    "instructions": "Sem arrastar: selecione um círculo e depois o destino. Teclado: Espaço para selecionar/soltar, setas para mover e Esc para desfazer.",
     "loading": "Carregando suas caixas…",
     "loadFailed": "Não foi possível carregar suas caixas. Tente novamente.",
     "saveFailed": "Não foi possível salvar. Suas alterações continuam aqui para você tentar novamente.",
@@ -978,6 +978,11 @@
       "teal": "Verde-azulado",
       "orange": "Laranja",
       "slate": "Cinza-azulado"
-    }
+    },
+    "editColor": "Personalizar {name}",
+    "position": "Posição na barra lateral",
+    "sidebarHint": "Arraste o círculo para reordenar. Alt + setas também movem. No toque, segure para mostrar as cores.",
+    "retryChange": "Tentar novamente",
+    "saved": "Barra de caixas salva."
   }
 }

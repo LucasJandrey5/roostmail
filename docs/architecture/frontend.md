@@ -131,7 +131,7 @@ Composer attachments now use scoped document cards with native upload progress. 
 
 ## Personal inbox bar
 
-The [navigation editor](../../frontend/src/features/mail/inbox-navigation-settings.tsx) opens from Mail preferences in a native dialog. It loads all authorized inbox pages, previews scoped light/dark circle colors and supports pointer drag/drop, edge scrolling, click-to-move and keyboard ordering without up/down buttons. Saves use the typed authenticated API and expected actor. A user-scoped in-page event refreshes the rail and discards stale pagination without replacing reader/search. [Personal inbox-bar behavior](../features/inbox-navigation-preferences.md) owns persistence, authority, retry and session limits.
+The [direct inbox rail](../../frontend/src/features/mail/inbox-rail.tsx) supports circle dragging and an inline Palette/Position popover in the existing account address capsule. Complete-list snapshot helpers preserve unloaded preferences; optimistic updates roll back on failure, and saves preserve the reader/search. The [navigation editor](../../frontend/src/features/mail/inbox-navigation-settings.tsx) remains available from Mail preferences as an optional batch dialog using circles instead of grip icons. It loads all authorized inbox pages, previews scoped light/dark circle colors and supports pointer drag/drop, edge scrolling, click-to-move and keyboard ordering without up/down buttons. Saves use the typed authenticated API and expected actor. A user-scoped in-page event refreshes the rail and discards stale pagination without replacing reader/search. [Personal inbox-bar behavior](../features/inbox-navigation-preferences.md) owns persistence, authority, retry and session limits.
 
 ## Creating an inbox within a connection
 

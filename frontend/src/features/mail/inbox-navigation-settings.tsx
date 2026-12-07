@@ -3,35 +3,19 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { GripVertical, X } from "lucide-react";
+import { X } from "lucide-react";
 import { authRequest, leaveOnExpired } from "@/lib/api/auth";
-import { loadInboxes, type Inbox } from "./api";
-import type { components } from "@/lib/api/schema";
+import type { Inbox } from "./api";
+import {
+  inboxPalette as palette,
+  navigationChanged,
+  loadNavigationInboxes,
+  moveInbox as move,
+  type InboxColor as Color,
+} from "./inbox-navigation";
+export { navigationChanged } from "./inbox-navigation";
 import colors from "./inbox-colors.module.css";
 import styles from "./inbox-navigation-settings.module.css";
-
-type Color = components["schemas"]["InboxNavigationColor"];
-const palette: Color[] = [
-  "neutral",
-  "blue",
-  "violet",
-  "green",
-  "amber",
-  "rose",
-  "teal",
-  "orange",
-  "slate",
-];
-export const navigationChanged = "roostmail-inbox-navigation-changed";
-
-function move(items: Inbox[], source: string, target: string) {
-  const from = items.findIndex((item) => item.id === source);
-  const to = items.findIndex((item) => item.id === target);
-  if (from < 0 || to < 0 || from === to) return items;
-  const next = [...items];
-  next.splice(to, 0, next.splice(from, 1)[0]);
-  return next;
-}
 
 export function InboxNavigationSettings({
   userID,
@@ -116,20 +100,7 @@ function NavigationEditor({
     const controller = new AbortController();
     lifetime.current = controller;
     async function load() {
-      const all: Inbox[] = [];
-      const cursors = new Set<string>();
-      let cursor = "";
-      do {
-        const page = await loadInboxes(cursor, controller.signal);
-        all.push(...page.items);
-        if (all.length > 1000) throw new Error("tooMany");
-        cursor = page.next_cursor ?? "";
-        if (cursor && cursors.has(cursor))
-          throw new Error("Invalid pagination");
-        cursors.add(cursor);
-      } while (cursor);
-      if (new Set(all.map((item) => item.id)).size !== all.length)
-        throw new Error("Invalid pagination");
+      const all = await loadNavigationInboxes(controller.signal);
       if (!controller.signal.aborted) setItems(all);
     }
     load()
@@ -456,15 +427,14 @@ function NavigationEditor({
                 });
               }}
             >
-              <GripVertical size={20} aria-hidden="true" />
+              <span
+                className={`${styles.preview} ${colors.circle}`}
+                data-color={item.color ?? "neutral"}
+                aria-hidden="true"
+              >
+                {(item.name || item.address).slice(0, 2).toUpperCase()}
+              </span>
             </button>
-            <span
-              className={`${styles.preview} ${colors.circle}`}
-              data-color={item.color ?? "neutral"}
-              aria-hidden="true"
-            >
-              {(item.name || item.address).slice(0, 2).toUpperCase()}
-            </span>
             <span className={styles.identity}>
               <strong title={item.name}>{item.name}</strong>
               <span title={item.address}>{item.address}</span>

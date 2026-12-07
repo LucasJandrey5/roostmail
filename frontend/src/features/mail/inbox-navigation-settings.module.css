@@ -84,7 +84,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 44px 36px minmax(0, 1fr) 108px;
+  grid-template-columns: 44px minmax(0, 1fr) 108px;
   align-items: center;
   gap: 10px;
   padding: 12px 0;
@@ -195,11 +195,11 @@
     font-size: 18px;
   }
   .row {
-    grid-template-columns: 44px 36px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     gap: 8px;
   }
   .row select {
-    grid-column: 3;
+    grid-column: 2;
   }
   .handle {
     grid-row: span 2;

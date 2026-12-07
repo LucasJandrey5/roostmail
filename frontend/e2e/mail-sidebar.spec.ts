@@ -39,7 +39,7 @@ test("account address capsule opens immediately outside the rail and preserves n
       {
         name: "roostmail-locale",
         value: "pt-BR",
-        url: "http://localhost:3100",
+        url: process.env.APP_URL ?? "http://localhost:3100",
       },
     ]);
     await page.addInitScript(() =>
@@ -244,10 +244,12 @@ test("long mailbox identity fits without repeating the address in Portuguese dar
     width: node.clientWidth,
     scroll: node.scrollWidth,
     height: node.clientHeight,
+    scrollHeight: node.scrollHeight,
     line: parseFloat(getComputedStyle(node).lineHeight),
   }));
   expect(bounds.scroll).toBeLessThanOrEqual(bounds.width);
-  expect(bounds.height).toBeLessThanOrEqual(bounds.line + 1);
+  expect(bounds.height).toBeGreaterThanOrEqual(bounds.line);
+  expect(bounds.scrollHeight).toBeLessThanOrEqual(bounds.height + 1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

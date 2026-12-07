@@ -9,13 +9,17 @@ tags: [features, inboxes, frontend, preferences]
 
 ## Behavior
 
-Mail preferences contains **Customize inbox bar**. Administrators and members, including read-only members, can choose a circle color for each accessible inbox and reorder boxes by dragging handles. The editor loads every page before allowing edits, so later boxes can move to the beginning. Its native dialog previews circles and order. Save applies the snapshot, Cancel discards it, and Restore defaults previews neutral circles and original UUID order until explicitly saved.
+The sidebar circles themselves support drag-and-drop reordering without a separate grip icon. Dropping applies and saves the new personal order immediately. Normal clicks still open the inbox; completed or cancelled drags never activate it or close the mobile drawer. Escape cancels a drag; dropping outside the rail rolls it back. Dragging near a scrollable rail edge scrolls it. Circle gestures use Pointer Events for mouse, pen and touch; surrounding navigation remains scrollable.
 
-The palette contains Neutral plus Blue, Violet, Green, Amber, Rose, Teal, Orange and Slate. Colored initials retain light/dark contrast pairs; selection retains its external outline. Shared unread badges, full accessible identities and address capsules keep their meaning. Color identifies a box without conveying access or delivery status. Other application surfaces retain their palette.
+Hovering a circle or focusing it with the keyboard reveals its existing address capsule and a 44px Palette button beside the address. On touch, holding a circle for 500ms reveals this control without navigating; a context-menu gesture also opens it. The button opens a native, viewport-bounded color popover. Nine labeled swatches choose Neutral, Blue, Violet, Green, Amber, Rose, Teal, Orange or Slate, with checked state and separate light/dark contrast pairs. Choosing a color immediately updates the circle and saves it. The selected box keeps its outline; unread badges and the reader/search remain unchanged.
 
-Pointer Events support mouse, pen and touch on 44px handles. Only handles disable touch scrolling; the list scrolls normally elsewhere and dragging near its edges scrolls it. Selecting one handle and then a destination handle provides a single-pointer alternative without drag gestures or up/down buttons. Space/Enter picks up/drops a row, Up/Down/Home/End moves it, and Escape restores its preceding order. A second Escape closes the editor. Native modal focus containment and restoration to Preferences supplement localized movement announcements. Both catalogs include all controls and colors.
+Alt+Up/Down/Home/End reorders the focused circle and saves it while preserving focus. A native Position selector in the color popover offers a single-pointer alternative to dragging. No up/down action buttons or dots icon are required. The popover supports Escape and keyboard focus; closing it never selects a different inbox. Interface controls and movement/saving announcements use both catalogs.
 
-Saving disables editing and dismissal until completion. Save failures retain the draft for retry and leave the rail intact. Initial failures offer reload and disable saving. Observed account/access denial clears editable identities and requires a fresh load. Requests abort on unmount; mutations recheck the expected account after CSRF lookup. Success refreshes only accounts, retaining the selected inbox, URL, reader, search and mail state. Obsolete account-page responses cannot restore the old order.
+Each inline change reads the complete currently accessible list before writing, preserving colors and order on unloaded pages. The in-memory rail keeps its currently visible page count; More accounts reveals the remaining saved snapshot. Concurrent obsolete pagination results cannot replace a saved order. Saves serialize in the mounted rail, abort on unmount and recheck the expected account after CSRF lookup. Failure restores the saved circles/order and provides a localized Retry/Cancel popover; retry reloads the current snapshot. Access failures reload authorization-filtered navigation. Server authority and the existing atomic snapshot resource remain unchanged.
+
+Mail Preferences → **Customize inbox bar** remains an optional batch editor. It also uses the circle as its drag target, without a grip icon. It loads all pages, previews colors/order and retains explicit Save, Cancel and Restore defaults. Space/Enter picks up/drops a circle, arrow/Home/End keys move it and Escape undoes the pending move. This dialog retains native focus containment and focus restoration to Preferences. Its unsaved changes do not affect the sidebar.
+
+Color identifies a box without conveying access, receiving, sending or delivery status. Other application surfaces retain their existing palette. Personalization remains bounded to 1,000 accessible boxes.
 
 ## Persistence and authority
 
@@ -30,13 +34,14 @@ Go requires an active, MFA-ready session and existing exact-Origin/CSRF protecti
 ## Implementation
 
 - [List query](../../backend/internal/inboxes/service.go), [save transaction](../../backend/internal/inboxes/navigation.go), [routes](../../backend/internal/inboxes/handler.go), [OpenAPI](../../api/inboxes.yaml).
-- [Editor](../../frontend/src/features/mail/inbox-navigation-settings.tsx), [editor styles](../../frontend/src/features/mail/inbox-navigation-settings.module.css), [circle colors](../../frontend/src/features/mail/inbox-colors.module.css).
+- [Direct rail and persistence](../../frontend/src/features/mail/inbox-rail.tsx), [shared snapshot helpers](../../frontend/src/features/mail/inbox-navigation.ts).
+- [Batch editor](../../frontend/src/features/mail/inbox-navigation-settings.tsx), [editor styles](../../frontend/src/features/mail/inbox-navigation-settings.module.css), [circle colors](../../frontend/src/features/mail/inbox-colors.module.css).
 - [Preferences entry](../../frontend/src/features/auth/workspace-preferences.tsx), [circles](../../frontend/src/features/mail/inbox-account.tsx), [rail refresh](../../frontend/src/features/mail/mail-workspace.tsx), [client](../../frontend/src/features/mail/api.ts).
-- [Backend checks](../../backend/internal/inboxes/navigation_test.go), [browser journeys](../../frontend/e2e/inbox-navigation.spec.ts), [browser configuration](../../frontend/playwright.inbox-navigation.config.ts).
+- [Backend checks](../../backend/internal/inboxes/navigation_test.go), [direct-sidebar journeys](../../frontend/e2e/inbox-rail.spec.ts), [batch-editor journeys](../../frontend/e2e/inbox-navigation.spec.ts), [browser configuration](../../frontend/playwright.inbox-navigation.config.ts).
 
 ## Verification
 
-Executed checks and limits: [testing](../engineering/testing.md#personal-inbox-bar).
+Current sidebar checks: [direct customization verification](../engineering/testing.md#direct-inbox-bar-customization). The [original batch-editor evidence](../engineering/testing.md#personal-inbox-bar) remains historical verification.
 
 ## Related notes
 

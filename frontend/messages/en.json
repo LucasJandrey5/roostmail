@@ -949,7 +949,7 @@
     "open": "Customize inbox bar",
     "title": "Your inbox bar",
     "hint": "Choose colors and arrange your inboxes. These changes are only for you.",
-    "instructions": "Without dragging: select a handle, then the destination. Keyboard: Space to pick up/drop, arrows to move, Escape to undo.",
+    "instructions": "Without dragging: select a circle, then the destination. Keyboard: Space to pick up/drop, arrows to move, Escape to undo.",
     "loading": "Loading your inboxes…",
     "loadFailed": "Your inboxes could not be loaded. Try again.",
     "saveFailed": "Your changes could not be saved. They are still here so you can try again.",
@@ -978,6 +978,11 @@
       "teal": "Teal",
       "orange": "Orange",
       "slate": "Slate"
-    }
+    },
+    "editColor": "Customize {name}",
+    "position": "Position in the sidebar",
+    "sidebarHint": "Drag the circle to reorder. Alt + arrow keys also move it. On touch, hold to show color settings.",
+    "retryChange": "Try again",
+    "saved": "Inbox bar saved."
   }
 }
