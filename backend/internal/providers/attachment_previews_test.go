@@ -49,6 +49,15 @@ func TestHostingerAttachmentPreviewBackfill(t *testing.T) {
 			}
 			if changed {
 				f.messages["ACone/INBOX"][1] = raw + "changed"
+				// Force provider fallback: a retained verified raw can recover
+				// the old attachment even after its provider copy changes.
+				var key string
+				if err = s.db.QueryRow(ctx, `SELECT file_key FROM mail_raw_sources WHERE source_id=$1::uuid`, binding.SourceID).Scan(&key); err != nil {
+					t.Fatal(err)
+				}
+				if err = store.Delete(key); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if !changed {
 				if _, err := s.db.Exec(ctx, `INSERT INTO hostinger_occurrences(source_id,folder,uid,digest,message_key,observed_at) SELECT source_id,'MISSING',999,digest,message_key,now()+interval '1 minute' FROM hostinger_occurrences WHERE source_id=$1::uuid LIMIT 1`, binding.SourceID); err != nil {

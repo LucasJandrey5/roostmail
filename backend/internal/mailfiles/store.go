@@ -157,6 +157,12 @@ func (s *Store) Exists(object Object) bool {
 
 // Verify before sending headers; original bytes must match the committed digest.
 func (s *Store) Read(ctx context.Context, object Object) (*os.File, error) {
+	return s.ReadLimit(ctx, object, MaxBytes)
+}
+func (s *Store) ReadLimit(ctx context.Context, object Object, limit int64) (*os.File, error) {
+	if limit < 0 || limit > MaxRawBytes || object.Size > limit {
+		return nil, ErrIntegrity
+	}
 	if !s.Exists(object) {
 		return nil, os.ErrNotExist
 	}
@@ -175,7 +181,7 @@ func (s *Store) Read(ctx context.Context, object Object) (*os.File, error) {
 		count, err = f.Read(buffer)
 		n += int64(count)
 		_, _ = hash.Write(buffer[:count])
-		if n > MaxBytes {
+		if n > limit {
 			err = ErrIntegrity
 			break
 		}

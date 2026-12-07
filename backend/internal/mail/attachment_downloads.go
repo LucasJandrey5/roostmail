@@ -306,7 +306,7 @@ func (s *Service) CleanupFiles(ctx context.Context) error {
 	}
 	referenced := func(key string) (bool, error) {
 		var exists bool
-		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1)`, key).Scan(&exists)
+		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_raw_sources WHERE file_key=$1)`, key).Scan(&exists)
 		return exists, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT file_key FROM mail_file_deletions WHERE due_at<now() ORDER BY due_at LIMIT 100`)
@@ -343,7 +343,7 @@ func (s *Service) CleanupFiles(ctx context.Context) error {
 	}
 	return s.files.Sweep(ctx, func(key string) (bool, error) {
 		var keep bool
-		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_file_deletions WHERE file_key=$1 AND due_at>now())`, key).Scan(&keep)
+		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_raw_sources WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_file_deletions WHERE file_key=$1 AND due_at>now())`, key).Scan(&keep)
 		return keep, err
 	})
 }

@@ -12,6 +12,7 @@ import (
 )
 
 type Config struct {
+	MailRawMaxBytes         int64
 	AttachmentDir           string
 	AttachmentQuota         int64
 	AttachmentReserve       int64
@@ -103,7 +104,11 @@ func Load() (Config, error) {
 	if err != nil || reserve < 0 {
 		return Config{}, errors.New("invalid ATTACHMENT_STORAGE_RESERVE_BYTES")
 	}
-	return Config{AttachmentDir: dir, AttachmentQuota: quota, AttachmentReserve: reserve, HostingerCallbackOrigin: callback, Address: address, DatabaseURL: databaseURL, RedisURL: redisURL, AppOrigin: origin, CookieSecure: secure, TrustedProxies: proxies, TOTPKey: key, ProviderKey: providerKey}, nil
+	rawMax, err := capacity("MAIL_RAW_MAX_BYTES", 64<<20)
+	if err != nil || rawMax < 25<<20 || rawMax > 128<<20 {
+		return Config{}, errors.New("invalid MAIL_RAW_MAX_BYTES")
+	}
+	return Config{MailRawMaxBytes: rawMax, AttachmentDir: dir, AttachmentQuota: quota, AttachmentReserve: reserve, HostingerCallbackOrigin: callback, Address: address, DatabaseURL: databaseURL, RedisURL: redisURL, AppOrigin: origin, CookieSecure: secure, TrustedProxies: proxies, TOTPKey: key, ProviderKey: providerKey}, nil
 }
 
 // ProviderKey is optional: an unconfigured installation can still authenticate

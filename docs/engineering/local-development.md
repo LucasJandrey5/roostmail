@@ -191,3 +191,7 @@ The [Trash extension](../features/mail-trash.md) also uses the existing storage 
 ## Hostinger history progress upgrade
 
 Apply additive [migration 27](../../backend/db/migrations/00027_hostinger_history_progress.sql) with `make migrate`, then `make restart-backend`. No reset, new credentials, storage volume or service is needed. Existing canonical mail stays available while normal verification populates parser versions and current exception evidence. [History recovery](../platform/hostinger-history.md) describes the independent content lane and honest status feedback. `APP_URL=http://localhost:3100 pnpm --dir frontend exec playwright test --config playwright.history-progress.config.ts` runs its synthetic desktop/mobile browser checks.
+
+## Retained original mail
+
+[Original capture](../platform/mail-original-capture.md) adds migration 30 and independent local conversion after streamed capture. Apply outstanding additive migrations and rebuild/restart API/worker; preserve the existing files/key volumes. `MAIL_RAW_MAX_BYTES` defaults to 67108864 (64 MiB), with an accepted 25–128 MiB range. Both Compose configurations pass it through. Existing attachment and rendered-body limits remain separate; private originals participate in coordinated backups and cleanup protection. No reset or send is required.

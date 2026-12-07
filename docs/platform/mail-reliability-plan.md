@@ -9,7 +9,7 @@ tags: [platform, email, hostinger, reliability]
 
 ## Purpose and status
 
-The owner accepted implementation on 2026-12-07 in response to the [visibility investigation](mail-visibility-review.md). The original proposal below defines the selected direction. [Durable capture](mail-capture.md) records the first implemented slice and its verified boundary; subsequent raw-storage, receiving and search work remains in progress until its results are recorded.
+The owner accepted implementation on 2026-12-07 in response to the [visibility investigation](mail-visibility-review.md). The original proposal below defines the selected direction. [Durable capture](mail-capture.md) and [private original retention](mail-original-capture.md) record the first two implemented slices and their verified boundaries. Receiving/search work remains in progress until its results are recorded.
 
 The target is that every **enumerated** provider occurrence has a durable, authorized local outcome, and a downloaded original survives later processing failures. Mail removed before the provider exposes it to this installation remains outside that guarantee. Successful polling, matching counts or webhook delivery alone cannot prove complete capture.
 

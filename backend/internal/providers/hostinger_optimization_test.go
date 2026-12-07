@@ -215,11 +215,11 @@ func TestHostingerBatchFailureResumesAfterItsCommittedItem(t *testing.T) {
 	if err := json.Unmarshal(raw, &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Item != 1 || countSQL(t, s, `SELECT count(*) FROM mail_messages`) != 1 {
-		t.Fatal("committed first item lost its checkpoint")
+	if saved.Item != 1 || countSQL(t, s, `SELECT count(*) FROM mail_raw_sources`) != 1 {
+		t.Fatal("committed original lost its checkpoint before conversion")
 	}
 	// A replacement process resumes the persisted page instead of discarding it.
-	s = &Service{db: s.db, key: s.key, hostinger: s.hostinger, validators: s.validators}
+	s = &Service{db: s.db, key: s.key, hostinger: s.hostinger, validators: s.validators, files: s.files, rawLimit: s.rawLimit}
 	for n := 0; n < 12 && countSQL(t, s, `SELECT count(*) FROM mail_sources WHERE history_status='complete'`) == 0; n++ {
 		runHostinger(t, s, "history")
 	}

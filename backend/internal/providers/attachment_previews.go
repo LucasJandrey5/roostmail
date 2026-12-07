@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	host "roostmail/backend/internal/integrations/hostinger"
 	"roostmail/backend/internal/mail"
+	"roostmail/backend/internal/mailfiles"
 	"time"
 )
 
@@ -94,10 +95,32 @@ func (s *Service) ProcessAttachmentPreview(ctx context.Context) (bool, error) {
 		if len(candidates) == 0 {
 			candidates = append(candidates, occurrence{folder, expected, uid})
 		}
-		var raw []byte
+
 		for _, candidate := range candidates {
-			raw, fetchErr = s.hostinger.Source(work, token, remote, candidate.folder, candidate.uid)
-			if fetchErr == nil && digest(raw) != candidate.digest {
+			var object mailfiles.Object
+			savedErr := s.db.QueryRow(work, `SELECT file_key,digest,file_size FROM mail_raw_sources WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND digest=$4`, sid, candidate.folder, candidate.uid, candidate.digest).Scan(&object.Key, &object.SHA256, &object.Size)
+			store, hasStore := s.files.(rawStore)
+			temporary := false
+			if savedErr == nil && hasStore {
+				original, e := store.ReadLimit(work, object, mailfiles.MaxRawBytes)
+				if e == nil {
+					_, message, fetchErr = mail.ParseStoredMIME(original, occurred, "inbox")
+					original.Close()
+					message.ID = messageKey
+					terminal = fetchErr != nil
+					break
+				}
+				_, _ = s.db.Exec(work, `UPDATE mail_raw_sources SET state='failed',error_code='raw_storage_invalid',retry_at=now() WHERE source_id=$1::uuid AND file_key=$2`, sid, object.Key)
+			}
+			if savedErr != nil && savedErr != pgx.ErrNoRows {
+				fetchErr = savedErr
+				break
+			}
+			fetched := s.fetchRaw(work, token, remote, candidate.folder, candidate.uid)
+			object, fetchErr = fetched.object, fetched.err
+			temporary = fetchErr == nil
+			if fetchErr == nil && object.SHA256 != candidate.digest {
+				_ = s.files.Delete(object.Key)
 				fetchErr = errCode("hostinger_content_invalid")
 				terminal = true
 				continue
@@ -110,14 +133,24 @@ func (s *Service) ProcessAttachmentPreview(ctx context.Context) (bool, error) {
 				terminal = false
 				break
 			}
-			terminal = false
-			_, message, fetchErr = mail.ParseMIME(raw, occurred, "inbox")
-			message.ID = messageKey
-			if fetchErr != nil {
-				terminal = true
+			if !hasStore {
+				fetchErr = errCode("storage_unavailable")
+				break
 			}
+			original, e := store.ReadLimit(work, object, mailfiles.MaxRawBytes)
+			if e == nil {
+				_, message, e = mail.ParseStoredMIME(original, occurred, "inbox")
+				original.Close()
+			}
+			if temporary {
+				_ = s.files.Delete(object.Key)
+			}
+			message.ID = messageKey
+			fetchErr = e
+			terminal = e != nil
 			break
 		}
+
 	}
 	if fetchErr != nil {
 		if terminal {

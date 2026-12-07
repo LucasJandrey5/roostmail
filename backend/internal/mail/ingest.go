@@ -76,7 +76,10 @@ func prepare(m IncomingMessage) (Envelope, []byte, string, error) {
 	if m.HTML != nil {
 		size += len(*m.HTML)
 	}
-	reason := ""
+	reason := m.ContentError
+	if reason != "" && reason != "mail_content_too_large" && reason != "mail_content_invalid" {
+		return env, nil, "", code("sync_failed")
+	}
 	if size > 8<<20 {
 		reason = "mail_content_too_large"
 	}
@@ -167,7 +170,7 @@ func (s *Service) ingest(ctx context.Context, tx pgx.Tx, src source, rt Incoming
 		return e
 	}
 	if m.CaptureUID > 0 {
-		tag, err := tx.Exec(ctx, `UPDATE mail_capture_items SET message_id=$4::uuid,state='pending',error_code='',updated_at=now() WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND message_id IS DISTINCT FROM $4::uuid`, src.ID, m.CaptureFolder, m.CaptureUID, mid)
+		tag, err := tx.Exec(ctx, `UPDATE mail_capture_items SET message_id=$4::uuid,state='pending',error_code='',updated_at=now() WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND message_id IS DISTINCT FROM $4::uuid AND ($5='' OR raw_id::text=$5)`, src.ID, m.CaptureFolder, m.CaptureUID, mid, m.CaptureRawID)
 		if err != nil {
 			return err
 		}

@@ -88,3 +88,7 @@ Hostinger complete live callback/send/receive validation, off-server backup tran
 - [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
 - [Docker production Compose](https://docs.docker.com/compose/how-tos/production/).
 - [Traefik router observability](https://doc.traefik.io/traefik/reference/routing-configuration/http/routing/observability/).
+
+## Original mail retention
+
+[Streamed original capture](../platform/mail-original-capture.md) adds retained RFC822 objects to the existing private file volume and PostgreSQL references. The coordinated backup/restore commands already include both. `MAIL_RAW_MAX_BYTES` defaults to 64 MiB and accepts 25–128 MiB; file quota/free-space reserve and request deadlines remain independent. Reserve capacity for each active bounded download; no existing object is evicted on exhaustion. Apply additive migrations with writers stopped through the ordinary upgrade workflow. Development reset commands remain prohibited for upgrades.

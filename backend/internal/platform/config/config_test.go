@@ -86,3 +86,26 @@ func TestProviderKeyConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRawMailConfigurationBounds(t *testing.T) {
+	t.Setenv("AUTH_TOTP_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	t.Setenv("DATABASE_URL", "postgres://fixture:dummy@localhost/fixture?sslmode=disable")
+	t.Setenv("REDIS_URL", "redis://localhost:6379/0")
+	t.Setenv("APP_ORIGIN", "https://mail.example.test")
+	t.Setenv("MAIL_RAW_MAX_BYTES", "")
+	if cfg, err := Load(); err != nil || cfg.MailRawMaxBytes != 64<<20 {
+		t.Fatal("raw default", cfg.MailRawMaxBytes, err)
+	}
+	for _, value := range []string{"0", "-1", "26214399", "134217729", "invalid"} {
+		t.Setenv("MAIL_RAW_MAX_BYTES", value)
+		if _, err := Load(); err == nil {
+			t.Fatal("unbounded raw configuration", value)
+		}
+	}
+	for _, value := range []string{"26214400", "134217728"} {
+		t.Setenv("MAIL_RAW_MAX_BYTES", value)
+		if _, err := Load(); err != nil {
+			t.Fatal("bounded raw configuration", value, err)
+		}
+	}
+}

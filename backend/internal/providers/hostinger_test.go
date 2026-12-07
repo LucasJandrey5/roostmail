@@ -171,6 +171,12 @@ func (f *hostingerFixture) RoundTrip(r *http.Request) (*http.Response, error) {
 func hostingerSetup(t *testing.T) (*Service, *hostingerFixture, string) {
 	s, _, admin := fixture(t)
 	f := &hostingerFixture{boxes: map[string][]host.Mailbox{"one": {{ResourceID: "ACone", Address: "support@example.test"}}, "two": {{ResourceID: "ACtwo", Address: "second@example.test"}}}, messages: map[string]map[int64]string{"ACone/INBOX": {}, "ACtwo/INBOX": {}}, hooks: map[string]host.Webhook{}}
+	store, e := mailfiles.Open(t.TempDir(), 2<<30, 0)
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { store.Close() })
+	s.files = store
 	s.hostinger = host.New(nil)
 	s.hostinger.HTTP.Transport = f
 	s.validators[Hostinger] = s.hostinger
@@ -192,7 +198,21 @@ func runHostinger(t *testing.T, s *Service, kind string) {
 			t.Fatal(kind, e)
 		}
 	}
-
+	if kind == "history" || kind == "receiving" {
+		runHostinger(t, s, "content")
+		runHostinger(t, s, "content")
+	}
+	if kind == "content" {
+		for n := 0; n < 2 && countSQL(t, s, `SELECT count(*) FROM mail_raw_sources WHERE state='pending'`) > 0; n++ {
+			_, e = s.db.Exec(ctx, `UPDATE hostinger_jobs SET due_at=now() WHERE kind='content'`)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if _, e = s.ProcessHostingerOne(ctx, "content", ""); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
 }
 func hostingerConnection(t *testing.T, s *Service, actor, token string) Connection {
 	t.Helper()
@@ -291,7 +311,7 @@ func TestHostingerHistoryReceivingRestartAndIdentity(t *testing.T) {
 		t.Fatal("premature completion")
 	}
 	// Simulate a process replacement and an expired unfinished claim.
-	s = &Service{db: s.db, key: s.key, hostinger: s.hostinger, validators: s.validators}
+	s = &Service{db: s.db, key: s.key, hostinger: s.hostinger, validators: s.validators, files: s.files, rawLimit: s.rawLimit}
 	_, _ = s.db.Exec(ctx, `UPDATE hostinger_jobs SET lease_token=gen_random_uuid(),lease_until=now()-interval '1 second' WHERE kind='history'`)
 	for i := 0; i < 500; i++ {
 		runHostinger(t, s, "history")

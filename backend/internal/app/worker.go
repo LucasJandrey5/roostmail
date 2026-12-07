@@ -32,7 +32,7 @@ func RunWorker(ctx context.Context, cfg config.Config, logger *slog.Logger) erro
 		files = store
 	}
 
-	service := providers.NewService(clients.Database, clients.Redis, cfg.ProviderKey).WithFiles(files)
+	service := providers.NewService(clients.Database, clients.Redis, cfg.ProviderKey).WithFiles(files).WithRawLimit(cfg.MailRawMaxBytes)
 	mailService := mail.NewService(clients.Database, cfg.ProviderKey).WithFiles(files)
 	notices := notifications.New(clients.Database, service, service, cfg.AppOrigin, logger)
 	workCtx, stopWork := context.WithCancel(ctx)

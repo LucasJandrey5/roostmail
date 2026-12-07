@@ -220,6 +220,7 @@ func TestHostingerContentRetryFencesChangedSourceGeneration(t *testing.T) {
 	finishHistory(t, s)
 	b := sourceFor(t, s, c.ID)
 	_, _ = s.db.Exec(ctx, `UPDATE hostinger_message_errors SET retry_at=now()`)
+	_, _ = s.db.Exec(ctx, `UPDATE hostinger_jobs SET due_at=now() WHERE kind='content'`)
 	s.hostinger.HTTP.Transport = historyTransport(func(r *http.Request) (*http.Response, error) {
 		if strings.HasSuffix(r.URL.Path, "/source") {
 			_, err := s.db.Exec(ctx, `UPDATE mail_sources SET generation=generation+1 WHERE id=$1::uuid`, b.SourceID)

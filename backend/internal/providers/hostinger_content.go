@@ -12,17 +12,20 @@ import (
 
 // Bump after changing MIME conversion or derivative semantics. Old successful
 // occurrences and failed parses must be checked with the new implementation.
-const hostingerParserVersion = 1
+const hostingerParserVersion = 2
 
 func (s *Service) hostingerRetryContent(ctx context.Context, j hostingerJob, token string) (time.Duration, error) {
+	if worked, err := s.convertRaw(ctx, j, token); worked || err != nil {
+		return 0, err
+	}
 	var folder, destination string
 	var item host.Message
-	err := s.db.QueryRow(ctx, `SELECT folder,uid,message_date,message_size,destination FROM hostinger_message_errors
+	err := s.db.QueryRow(ctx, `SELECT folder,uid,message_date,message_size,destination FROM hostinger_message_errors e
  WHERE source_id=$1::uuid AND generation=$2 AND source_generation=$3 AND active AND (retry_at<=now() OR parser_version<>$4)
- ORDER BY retry_at,folder,uid LIMIT 1`, j.SID, j.Generation, j.SourceGeneration, hostingerParserVersion).Scan(&folder, &item.UID, &item.Date, &item.Size, &destination)
+  ORDER BY retry_at,folder,uid LIMIT 1`, j.SID, j.Generation, j.SourceGeneration, hostingerParserVersion).Scan(&folder, &item.UID, &item.Date, &item.Size, &destination)
 	if err == pgx.ErrNoRows {
 		var due *time.Time
-		err = s.db.QueryRow(ctx, `SELECT min(retry_at) FROM hostinger_message_errors WHERE source_id=$1::uuid AND generation=$2 AND source_generation=$3 AND active`, j.SID, j.Generation, j.SourceGeneration).Scan(&due)
+		err = s.db.QueryRow(ctx, `SELECT min(retry_at) FROM (SELECT retry_at FROM hostinger_message_errors e WHERE source_id=$1::uuid AND generation=$2 AND source_generation=$3 AND active  UNION ALL SELECT r.retry_at FROM mail_raw_sources r WHERE r.source_id=$1::uuid AND (r.state='pending' OR r.parser_version<>$4 OR r.state='failed' AND r.error_code='raw_storage_invalid') AND EXISTS(SELECT 1 FROM mail_capture_items c WHERE c.raw_id=r.id))due`, j.SID, j.Generation, j.SourceGeneration, hostingerParserVersion).Scan(&due)
 		if due != nil {
 			return max(time.Second, time.Until(*due)), err
 		}
@@ -32,10 +35,10 @@ func (s *Service) hostingerRetryContent(ctx context.Context, j hostingerJob, tok
 		return time.Minute, err
 	}
 	item.Path = folder
-	raw, err := s.hostinger.Source(ctx, token, j.Remote, folder, item.UID)
+	fetched := s.fetchRaw(ctx, token, j.Remote, folder, item.UID)
 	special := map[string]string{"sent": `\Sent`, "spam": `\Junk`, "trash": `\Trash`, "archive": `\Archive`}[destination]
 	c := hostingerScan{RetryContent: true}
-	err = s.hostingerScanItem(ctx, j, token, mail.NewService(s.db, s.key).WithFiles(s.files), &c, host.Folder{Path: folder, SpecialUse: &special}, item, hostingerFetched{raw: raw, err: err})
+	err = s.hostingerScanItem(ctx, j, token, mail.NewService(s.db, s.key).WithFiles(s.files), &c, host.Folder{Path: folder, SpecialUse: &special}, item, fetched)
 	if err != nil {
 		return time.Minute, err
 	}
@@ -111,7 +114,7 @@ func (s *Service) hostingerContentCurrent(ctx context.Context, j hostingerJob, f
 	err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM hostinger_occurrences o JOIN mail_sources s ON s.id=o.source_id JOIN provider_connections c ON c.id=s.connection_id JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id
  JOIN mail_messages m ON m.source_id=o.source_id AND m.remote_message_id=o.message_key JOIN hostinger_jobs j ON j.id=$8::uuid
  WHERE o.source_id=$1::uuid AND o.folder=$2 AND o.uid=$3 AND o.digest=$4 AND o.parser_version=$5 AND s.generation=$6 AND c.generation=$7 AND c.status='connected' AND i.active AND h.available AND j.lease_token=$9::uuid AND j.lease_until>now()
- AND m.content_state='available' AND NOT EXISTS(SELECT 1 FROM mail_attachments a WHERE a.message_id=m.id AND (NOT a.preview_checked AND a.content_type IN ('image/png','image/jpeg','image/gif') OR a.file_key IS NULL OR a.file_error<>'')))`, j.SID, folder, uid, sum, hostingerParserVersion, j.SourceGeneration, j.Generation, j.ID, j.Token).Scan(&current)
+ AND m.content_state='available' AND NOT EXISTS(SELECT 1 FROM mail_attachments a WHERE a.message_id=m.id AND (NOT a.preview_checked AND a.content_type IN ('image/png','image/jpeg','image/gif') OR (a.file_key IS NULL OR a.file_error<>'') AND a.file_error<>'original_unavailable')))`, j.SID, folder, uid, sum, hostingerParserVersion, j.SourceGeneration, j.Generation, j.ID, j.Token).Scan(&current)
 	if err != nil || !current || s.files == nil {
 		return current, err
 	}

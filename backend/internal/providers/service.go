@@ -20,6 +20,7 @@ type connectionValidator interface {
 	ValidateCredential(context.Context, string) error
 }
 type Service struct {
+	rawLimit   int64
 	files      mail.FileStore
 	db         *pgxpool.Pool
 	key        []byte
@@ -35,6 +36,13 @@ func NewService(db *pgxpool.Pool, cache *redis.Client, key []byte) *Service {
 	return &Service{db: db, key: key, validators: map[Provider]connectionValidator{Resend: client, Hostinger: h}, resendSender: client, hostinger: h}
 }
 func (s *Service) WithFiles(files mail.FileStore) *Service { s.files = files; return s }
+func (s *Service) WithRawLimit(limit int64) *Service       { s.rawLimit = limit; return s }
+func (s *Service) rawMax() int64 {
+	if s.rawLimit == 0 {
+		return 64 << 20
+	}
+	return s.rawLimit
+}
 
 func (s *Service) adminTx(ctx context.Context, actor string) (pgx.Tx, error) {
 	tx, err := s.db.Begin(ctx)

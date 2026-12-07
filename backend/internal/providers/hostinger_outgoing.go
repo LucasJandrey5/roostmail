@@ -2,7 +2,10 @@ package providers
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"io"
 	"time"
 
 	host "roostmail/backend/internal/integrations/hostinger"
@@ -24,8 +27,15 @@ func (s *Service) ProcessHostingerOutgoing(ctx context.Context) (bool, error) {
 			code = "mail_attachment_unavailable"
 		}
 		if e == nil && d.Payload.InReplyTo != nil {
-			b, err := s.hostinger.Source(work, token, d.Remote, d.Payload.InReplyTo.Folder, d.Payload.InReplyTo.UID)
-			if err != nil || digest(b) != d.ReplyDigest {
+			h := sha256.New()
+			err := s.hostinger.SourceStream(work, token, d.Remote, d.Payload.InReplyTo.Folder, d.Payload.InReplyTo.UID, func(r io.Reader) error {
+				n, e := io.Copy(h, io.LimitReader(r, s.rawMax()+1))
+				if n > s.rawMax() {
+					return errCode("hostinger_reply_unavailable")
+				}
+				return e
+			})
+			if err != nil || hex.EncodeToString(h.Sum(nil)) != d.ReplyDigest {
 				e = errCode("hostinger_reply_unavailable")
 				code = "hostinger_reply_unavailable"
 			}

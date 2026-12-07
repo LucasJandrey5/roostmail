@@ -26,7 +26,10 @@ func originalParts(raw []byte) (map[string][]byte, error) {
 	if len(raw) > maxOriginalBytes {
 		return nil, errLarge
 	}
-	root, err := stdmail.ReadMessage(bytes.NewReader(raw))
+	return originalPartsReader(bytes.NewReader(raw))
+}
+func originalPartsReader(input io.Reader) (map[string][]byte, error) {
+	root, err := stdmail.ReadMessage(input)
 	if err != nil {
 		return nil, err
 	}
@@ -69,6 +72,14 @@ func originalParts(raw []byte) (map[string][]byte, error) {
 		case "", "7bit", "8bit", "binary":
 		default:
 			return errInvalid
+		}
+		disposition, _, _ := mime.ParseMediaType(header.Get("Content-Disposition"))
+		if (kind == "text/plain" || kind == "text/html" || kind == "") && disposition != "attachment" {
+			if _, err = io.Copy(io.Discard, io.LimitReader(body, 128<<20)); err != nil {
+				return err
+			}
+			part++
+			return nil
 		}
 		b, err := io.ReadAll(io.LimitReader(body, int64(maxOriginalBytes-total)+1))
 		if err != nil {

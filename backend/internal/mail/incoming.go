@@ -23,21 +23,25 @@ type IncomingAttachment struct {
 	ContentID   *string             `json:"content_id"`
 }
 type IncomingMessage struct {
-	CaptureFolder string               `json:"-"`
-	CaptureUID    int64                `json:"-"`
-	ID            string               `json:"id"`
-	Direction     string               `json:"direction"`
-	From          *string              `json:"from"`
-	To            []string             `json:"to"`
-	CC            []string             `json:"cc"`
-	BCC           []string             `json:"bcc"`
-	ReplyTo       []string             `json:"reply_to"`
-	Subject       *string              `json:"subject"`
-	MessageID     *string              `json:"message_id"`
-	Text          *string              `json:"text"`
-	HTML          *string              `json:"html"`
-	Attachments   []IncomingAttachment `json:"attachments"`
-	ReceivedAt    time.Time            `json:"received_at"`
+	CaptureClaimID    string               `json:"-"`
+	CaptureClaimToken string               `json:"-"`
+	ContentError      string               `json:"-"`
+	CaptureRawID      string               `json:"-"`
+	CaptureFolder     string               `json:"-"`
+	CaptureUID        int64                `json:"-"`
+	ID                string               `json:"id"`
+	Direction         string               `json:"direction"`
+	From              *string              `json:"from"`
+	To                []string             `json:"to"`
+	CC                []string             `json:"cc"`
+	BCC               []string             `json:"bcc"`
+	ReplyTo           []string             `json:"reply_to"`
+	Subject           *string              `json:"subject"`
+	MessageID         *string              `json:"message_id"`
+	Text              *string              `json:"text"`
+	HTML              *string              `json:"html"`
+	Attachments       []IncomingAttachment `json:"attachments"`
+	ReceivedAt        time.Time            `json:"received_at"`
 }
 
 type source struct{ ID, InboxID string }
@@ -79,6 +83,13 @@ func (s *Service) Ingest(ctx context.Context, sourceID string, sourceGeneration,
 	}
 	if !available {
 		return errSource
+	}
+	if message.CaptureRawID != "" {
+		var valid bool
+		err = tx.QueryRow(ctx, `SELECT true FROM hostinger_jobs WHERE id=$1::uuid AND source_id=$2::uuid AND lease_token=$3::uuid AND lease_until>now() FOR SHARE`, message.CaptureClaimID, sourceID, message.CaptureClaimToken).Scan(&valid)
+		if err != nil || !valid {
+			return errSource
+		}
 	}
 	if err = s.ingest(ctx, tx, src, thread, message); err != nil {
 		return err

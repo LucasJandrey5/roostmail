@@ -18,7 +18,12 @@ import (
 const maxOriginalBytes = 25 << 20
 
 func historyMessageID(value []byte) string {
-	b := sha256.Sum256(value)
+	sum := sha256.Sum256(value)
+	return historyDigestID(sum[:])
+}
+func historyDigestID(sum []byte) string {
+	var b [32]byte
+	copy(b[:], sum)
 	b[6] = (b[6] & 15) | 80
 	b[8] = (b[8] & 63) | 128
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:16])
@@ -26,23 +31,67 @@ func historyMessageID(value []byte) string {
 
 // ParseMIME converts a bounded RFC822 message into provider-neutral local input.
 // Provider source identity, rather than Message-ID alone, defines deduplication.
-func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingThread, out IncomingMessage, failure error) {
+func ParseMIME(raw []byte, date time.Time, destination string) (IncomingThread, IncomingMessage, error) {
+	if len(raw) > maxOriginalBytes {
+		return IncomingThread{}, IncomingMessage{}, &mimeFailure{stage: "bounds", err: errInvalid}
+	}
+	thread, out, err := parseMIME(bytes.NewReader(raw), date, destination, historyMessageID(raw))
+	if err == nil {
+		attachOriginals(&out, bytes.NewReader(raw))
+	}
+	return thread, out, err
+}
+
+// ParseStoredMIME reads a previously bounded, integrity-checked original without
+// copying the entire RFC822 source into memory. Rendered bodies remain bounded.
+func ParseStoredMIME(raw io.ReadSeeker, date time.Time, destination string) (IncomingThread, IncomingMessage, error) {
+	if _, err := raw.Seek(0, io.SeekStart); err != nil {
+		return IncomingThread{}, IncomingMessage{}, err
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(raw, (128<<20)+1))
+	if err != nil || n > 128<<20 {
+		return IncomingThread{}, IncomingMessage{}, errInvalid
+	}
+	if _, err = raw.Seek(0, io.SeekStart); err != nil {
+		return IncomingThread{}, IncomingMessage{}, err
+	}
+	thread, out, err := parseMIME(raw, date, destination, historyDigestID(h.Sum(nil)))
+	if err == nil {
+		if _, err = raw.Seek(0, io.SeekStart); err == nil {
+			attachOriginals(&out, raw)
+		}
+	}
+	return thread, out, err
+}
+func attachOriginals(out *IncomingMessage, raw io.Reader) {
+	parts, originalErr := originalPartsReader(raw)
+	for i := range out.Attachments {
+		a := &out.Attachments[i]
+		if data, ok := parts[a.ID]; originalErr == nil && ok {
+			a.Original = &OriginalAttachment{Data: data}
+		} else {
+			a.Original = &OriginalAttachment{Error: "original_unavailable"}
+		}
+	}
+}
+func parseMIME(input io.Reader, date time.Time, destination string, identity string) (thread IncomingThread, out IncomingMessage, failure error) {
 	stage := "bounds"
 	defer func() {
 		if failure != nil {
 			failure = &mimeFailure{stage: stage, err: failure}
 		}
 	}()
-	if len(raw) > maxOriginalBytes || !folderOK(destination) {
+	if !folderOK(destination) {
 		return thread, out, errInvalid
 	}
 	stage = "headers"
-	reader, e := mimeMail.CreateReader(bytes.NewReader(raw))
+	reader, e := mimeMail.CreateReader(input)
 	if e != nil {
 		return thread, out, code("history_message_invalid")
 	}
 	defer reader.Close()
-	out.ID = historyMessageID(raw)
+	out.ID = identity
 	out.ReceivedAt = date
 	if d, err := reader.Header.Date(); err == nil && !d.IsZero() {
 		out.ReceivedAt = d
@@ -109,7 +158,7 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 			return thread, out, code("history_message_invalid")
 		}
 		b, err := io.ReadAll(io.LimitReader(part.Body, maxOriginalBytes+1))
-		if err != nil || len(b) > maxOriginalBytes {
+		if err != nil {
 			return thread, out, code("history_message_invalid")
 		}
 		previousAttachments := len(out.Attachments)
@@ -120,6 +169,12 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 				return thread, out, code("history_message_invalid")
 			}
 			if contentType == "text/plain" || contentType == "text/html" {
+				if len(b) > 8<<20 || text.Len()+html.Len()+len(b) > 8<<20 {
+					out.ContentError = "mail_content_too_large"
+					text.Reset()
+					html.Reset()
+					continue
+				}
 				if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
 					return thread, out, code("history_message_invalid")
 				}
@@ -135,7 +190,11 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 					return thread, out, code("history_message_invalid")
 				}
 				size := int64(len(b))
-				out.Attachments = append(out.Attachments, IncomingAttachment{ID: fmt.Sprintf("part-%d", n), Filename: ptr(filename), ContentType: ptr(contentType), Size: &size, ContentID: ptr(h.Get("Content-ID"))})
+				var sizeValue *int64 = &size
+				if len(b) > maxOriginalBytes {
+					sizeValue = nil
+				}
+				out.Attachments = append(out.Attachments, IncomingAttachment{ID: fmt.Sprintf("part-%d", n), Filename: ptr(filename), ContentType: ptr(contentType), Size: sizeValue, ContentID: ptr(h.Get("Content-ID"))})
 			}
 		case *mimeMail.AttachmentHeader:
 			filename, err := h.Filename()
@@ -144,8 +203,12 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 			}
 			contentType, _, _ := h.ContentType()
 			size := int64(len(b))
+			var sizeValue *int64 = &size
+			if len(b) > maxOriginalBytes {
+				sizeValue = nil
+			}
 			id := fmt.Sprintf("part-%d", n)
-			out.Attachments = append(out.Attachments, IncomingAttachment{ID: id, Filename: ptr(filename), ContentType: ptr(contentType), Size: &size, ContentID: ptr(h.Get("Content-ID"))})
+			out.Attachments = append(out.Attachments, IncomingAttachment{ID: id, Filename: ptr(filename), ContentType: ptr(contentType), Size: sizeValue, ContentID: ptr(h.Get("Content-ID"))})
 		}
 		if len(out.Attachments) > previousAttachments {
 			a := &out.Attachments[len(out.Attachments)-1]
@@ -157,8 +220,9 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 				previewBytes -= len(a.Preview.Thumbnail) + len(a.Preview.Image)
 			}
 		}
-		if text.Len()+html.Len() > 8<<20 {
-			return thread, out, code("history_message_large")
+		if out.ContentError != "" {
+			text.Reset()
+			html.Reset()
 		}
 	}
 	out.Text = ptr(text.String())
@@ -173,15 +237,6 @@ func ParseMIME(raw []byte, date time.Time, destination string) (thread IncomingT
 			if value != nil && strings.ContainsRune(*value, 0) {
 				return thread, out, code("history_message_invalid")
 			}
-		}
-	}
-	parts, originalErr := originalParts(raw)
-	for i := range out.Attachments {
-		a := &out.Attachments[i]
-		if data, ok := parts[a.ID]; originalErr == nil && ok {
-			a.Original = &OriginalAttachment{Data: data}
-		} else {
-			a.Original = &OriginalAttachment{Error: "original_unavailable"}
 		}
 	}
 	return thread, out, nil

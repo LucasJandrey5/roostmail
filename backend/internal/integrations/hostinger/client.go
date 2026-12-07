@@ -123,7 +123,7 @@ type Send struct {
 	InReplyTo   *Ref         `json:"inReplyTo,omitempty"`
 }
 
-func (c *Client) request(ctx context.Context, token, method, path string, in any, out any, raw bool) ([]byte, error) {
+func (c *Client) response(ctx context.Context, token, method, path string, in any) (*http.Response, error) {
 	if c.Gate != nil {
 		if e := c.Gate.Wait(ctx, token); e != nil {
 			return nil, e
@@ -147,8 +147,8 @@ func (c *Client) request(ctx context.Context, token, method, path string, in any
 	if e != nil {
 		return nil, &Error{Kind: "provider_unavailable"}
 	}
-	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		defer resp.Body.Close()
 		kind := "provider_response"
 		switch resp.StatusCode {
 		case 401:
@@ -174,8 +174,17 @@ func (c *Client) request(ctx context.Context, token, method, path string, in any
 		return nil, &Error{Status: resp.StatusCode, Kind: kind, RetryAfter: delay}
 	}
 	if method == "POST" && strings.HasSuffix(path, "/send") && resp.StatusCode != http.StatusNoContent {
+		resp.Body.Close()
 		return nil, &Error{Kind: "provider_response"}
 	}
+	return resp, nil
+}
+func (c *Client) request(ctx context.Context, token, method, path string, in any, out any, raw bool) ([]byte, error) {
+	resp, e := c.response(ctx, token, method, path, in)
+	if e != nil {
+		return nil, e
+	}
+	defer resp.Body.Close()
 	limit := int64(4 << 20)
 	if raw {
 		limit = 25 << 20
@@ -288,4 +297,14 @@ func (c *Client) DeleteWebhook(ctx context.Context, t, m, id string) error {
 func (c *Client) SetWebhookURL(ctx context.Context, t, m, id, u string) error {
 	_, e := c.request(ctx, t, "PATCH", mailbox(m)+"/webhooks/"+url.PathEscape(id), map[string]any{"url": u, "status": "disabled"}, nil, false)
 	return e
+}
+
+// SourceStream lends the bounded-time authoritative body to a streaming consumer.
+func (c *Client) SourceStream(ctx context.Context, t, m, f string, uid int64, consume func(io.Reader) error) error {
+	resp, e := c.response(ctx, t, "GET", fmt.Sprintf("%s/folders/%s/messages/%d/source", mailbox(m), url.PathEscape(f), uid), nil)
+	if e != nil {
+		return e
+	}
+	defer resp.Body.Close()
+	return consume(resp.Body)
 }
