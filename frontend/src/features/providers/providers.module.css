@@ -30,6 +30,24 @@
   flex-wrap: wrap;
   gap: var(--space-4);
 }
+.mailboxHeadingIdentity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.workspace .addMailbox {
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .workspace .addMailbox {
+    min-height: 44px;
+  }
+}
 .pageHeader {
   margin-bottom: var(--space-8);
 }

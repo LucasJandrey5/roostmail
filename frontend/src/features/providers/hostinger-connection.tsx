@@ -13,6 +13,7 @@ import {
   Inbox,
   Mail,
   Pause,
+  Plus,
   RefreshCw,
 } from "lucide-react";
 import type { ConnectionTab } from "./saved-connection";
@@ -105,12 +106,19 @@ export function HostingerConnection({
       ))}
       <section {...panelProps("mailboxes")}>
         <div className={styles.panelHeading}>
-          <h3 className={styles.sectionHeading}>
-            <Inbox aria-hidden="true" />
-            {connections("mailboxes")}
-          </h3>
+          <div className={styles.mailboxHeadingIdentity}>
+            <h3 className={styles.sectionHeading}>
+              <Inbox aria-hidden="true" />
+              {connections("mailboxes")}
+            </h3>
+            {data && (
+              <span className={styles.supporting}>
+                {connections("mailboxCount", { count: data.mailboxes.length })}
+              </span>
+            )}
+          </div>
           <Link
-            className="secondary-button"
+            className={`primary-button ${styles.addMailbox}`}
             id="add-hostinger-mailbox"
             href={(() => {
               const query = new URLSearchParams(searchParams.toString());
@@ -119,13 +127,9 @@ export function HostingerConnection({
               return `/settings/hostinger/add-mailbox?${query}`;
             })()}
           >
+            <Plus aria-hidden="true" />
             {t("mailboxGuide.add")}
           </Link>
-          {data && (
-            <span className={styles.supporting}>
-              {connections("mailboxCount", { count: data.mailboxes.length })}
-            </span>
-          )}
         </div>
         {!data && !error && <p role="status">{t("discovering")}</p>}
         {data && !data.discovered_at && <p role="status">{t("discovering")}</p>}
