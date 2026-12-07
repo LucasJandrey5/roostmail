@@ -17,6 +17,8 @@ The owner authorized the [reliability proposal](mail-reliability-plan.md) on 202
 
 The observation's source/folder/UID identifies retrieval work, not canonical content. Raw digests still determine verified occurrence identity. New content under an old UID preserves the original canonical message and makes a failed replacement independently visible. Successful ingestion links the observation to its message in the same canonical transaction; a verified cache hit can link an observation without rewriting good bodies. Exact replay does not create another visible record.
 
+Upgrade recovery also records pages saved by older workers before fetching their remaining source entries. The saved page is preserved rather than replaced with a fresh offset listing. A regression verifies that an entry deleted after an old listing still gets a retained 404 observation after upgrade.
+
 A source 404 retains an unavailable observation with `source_disappeared`. Invalid MIME, oversize sources and transient retrieval failures retain safe categories. Failed observations never erase existing canonical mail, shared reading or favorites. Generation/availability/claim checks fence writes, and inbox-before-observation locking follows canonical ingestion's order. Capture changes publish the existing commit-bound content-free refresh hint.
 
 ## API and Mail behavior

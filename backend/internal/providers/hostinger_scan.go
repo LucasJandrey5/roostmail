@@ -19,6 +19,7 @@ import (
 )
 
 type hostingerScan struct {
+	PageCaptured bool           `json:"page_captured,omitempty"`
 	StartedAt    time.Time      `json:"started_at,omitempty"`
 	RetryContent bool           `json:"-"`
 	PageSize     int            `json:"page_size,omitempty"`
@@ -158,6 +159,14 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 	delay := time.Duration(0)
 	if c.Folder < len(c.Folders) {
 		folder := c.Folders[c.Folder]
+		// Older workers saved pending listing pages without capture records.
+		// Preserve and account for those exact entries before any source GET.
+		if c.Items != nil && !c.PageCaptured {
+			c.PageCaptured = true
+			if e := s.saveHostingerPage(ctx, j, c, folder); e != nil {
+				return time.Minute, e
+			}
+		}
 		if c.Items == nil {
 			p, e := s.hostinger.MessagesPage(ctx, token, j.Remote, folder.Path, c.Page, c.PageSize)
 			if host.Status(e) == 404 {
@@ -172,6 +181,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 				return time.Minute, errCode("provider_response")
 			}
 			c.Items = p.Data
+			c.PageCaptured = true
 			c.Item = 0
 			c.LastPage = p.Pagination.TotalPages <= c.Page || len(p.Data) == 0
 			// Save the page itself before fetching bodies, so restarts and concurrent
@@ -206,6 +216,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			return delay, nil
 		} else {
 			c.Items = nil
+			c.PageCaptured = false
 			c.Item = 0
 			if c.LastPage || j.Kind == "receiving" {
 				c.Folder++

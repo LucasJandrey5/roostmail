@@ -2,9 +2,12 @@ package providers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	host "roostmail/backend/internal/integrations/hostinger"
 	"strings"
 	"testing"
+	"time"
 
 	"roostmail/backend/internal/mail"
 )
@@ -73,5 +76,24 @@ func TestHostingerCaptureReusedUIDDoesNotHideInvalidReplacement(t *testing.T) {
 	p, err = mail.NewService(s.db, s.key).Capture(ctx, admin, b.InboxID, "inbox", "", 25)
 	if err != nil || p.Total != 0 || countSQL(t, s, `SELECT count(*) FROM mail_messages`) != 2 {
 		t.Fatal("replacement recovery changed verified identity", p, err)
+	}
+}
+
+func TestHostingerCaptureAccountsForLegacyPendingPageBefore404(t *testing.T) {
+	s, _, admin := hostingerSetup(t)
+	ctx := context.Background()
+	hostingerConnection(t, s, admin, "one")
+	runHostinger(t, s, "discovery")
+	legacy := hostingerScan{Folders: []host.Folder{{Path: "INBOX", MessageCount: 1}}, Page: 1, PageSize: 10, LastPage: true, Items: []host.Message{{UID: 1, Path: "INBOX", Date: time.Now()}}}
+	b, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.Exec(ctx, `UPDATE hostinger_jobs SET cursor=$1 WHERE kind='history'`, b); err != nil {
+		t.Fatal(err)
+	}
+	runHostinger(t, s, "history")
+	if countSQL(t, s, `SELECT count(*) FROM mail_capture_items WHERE error_code='source_disappeared' AND message_id IS NULL`) != 1 {
+		t.Fatal("legacy pending page disappeared without an observation")
 	}
 }
