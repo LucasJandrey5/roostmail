@@ -434,6 +434,18 @@
 .account-password > p {
   margin-bottom: var(--space-6);
 }
+@media (min-width: 761px) {
+  .signed-in-workspace > .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+  .signed-in-workspace > .sidebar > * {
+    flex-shrink: 0;
+  }
+}
 @media (max-width: 760px) {
   .auth-header {
     min-height: 72px;

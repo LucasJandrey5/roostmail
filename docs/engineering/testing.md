@@ -16,6 +16,14 @@ The focused connection configuration passed all **40 Chromium desktop/mobile cas
 
 Route generation/TypeScript, catalog parity/ICU (890 messages per locale), targeted ESLint and whitespace checks passed. Full ESLint completed with one warning in the independently changing `inbox-account.tsx` (`aria-description` on a button), outside this change. The mechanical UI detector returned `[]`. Relative documentation file links were checked. Tests intercepted API responses and created no real mailbox or provider operation. No backend/API/schema change was made; a production build, physical devices and live Hostinger creation were not exercised for this interface-only change.
 
+## Settings sidebar height
+
+On 2026-12-07, the Settings sidebar was bounded to the dynamic viewport above 760px, with sticky positioning and independent overflow. [Frontend structure](../architecture/frontend.md#settings-sidebar-height) records the behavior and implementation scope.
+
+The final synthetic Chromium run passed **12 desktop/mobile cases (31.3 seconds)**: ten retained [workspace-route journeys](../../frontend/e2e/workspace-routes.spec.ts) plus two temporary geometry checks. These exercised natural long account content at 1440×900 and 800×600, sticky viewport bounds after document scrolling, internal overflow and focused Sign out at 1024×320, and unchanged stacked navigation with no horizontal overflow at 320×740. Desktop/light, low-height desktop/dark and mobile/light captures were visually inspected together. The initial geometry run failed only because its exact-zero position assertion rejected Chromium's fractional bottom-scroll rounding; a subpixel tolerance corrected the check before the final passing run.
+
+Changed-file Prettier, whitespace and affected documentation links passed; the scoped UI detector returned no findings. Temporary geometry checks, logs and synthetic captures remain ignored under `.cache/settings-sidebar/`. No production build, backend/provider operation, other browser engine or physical device verification was run for this CSS-only correction.
+
 ## Personal inbox bar
 
 On 2026-12-07, [personal inbox-bar preferences](../features/inbox-navigation-preferences.md) added account-owned circle colors and drag-and-drop order before pagination. The final synthetic Chromium suite passed **40 desktop/mobile cases (1.0 minute)** across the new inbox-navigation journeys and retained preferences/regional-date suites. It covers mouse and real CDP touch dragging, 80-inbox edge scrolling, later-page reordering, click-to-move, keyboard pickup/move/drop/Escape, Cancel, reset, save/reload persistence, retained unread badges and the identical mounted reader, save retry, failed initial loading, access revocation and 320px Portuguese/dark layout. All nine text/background circle pairs passed 4.5:1 in both themes. Initial and final desktop/light and mobile/dark captures were visually inspected in two bounded passes.
