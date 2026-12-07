@@ -20,7 +20,7 @@ The resting bird gives the [name](product-name.md) a concrete visual connection 
 
 ## Consequences
 
-The selected silhouette and lettering are preserved as vector outlines. Use black artwork on light backgrounds and white artwork on dark backgrounds; keep the original proportions and preserve space around the mark. Optional interface accents do not recolor the logo. On 2026-12-04, the owner requested the browser icon in white on a transparent background; it uses the same bird without a background tile.
+The selected silhouette and lettering are preserved as vector outlines. Use black artwork on light backgrounds and white artwork on dark backgrounds; keep the original proportions and preserve space around the mark. Optional interface accents do not recolor the logo. On 2026-12-04, the owner requested the browser icon in white on a transparent background. On 2026-12-07, the owner corrected its light-mode appearance: it now uses black in light browser/system appearance and white in dark appearance, with the same bird and no background tile.
 
 The [vector assets note](../product/logo-assets.md) records the canonical geometry, downloads, application component, build process, and verification. Selection of the logo does not accept the proposed tagline or implement email operations.
 

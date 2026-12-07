@@ -101,7 +101,7 @@ The workspace uses surface tones and borders. The Mail Slider thumb uses the sel
 
 ## Shapes
 
-Controls, navigation, and the connection panel use 6px corners; badges and theme segments use 4px. Step counters are circles. Structural borders are 1px. Lucide icons retain 1.65px strokes. The [browser icon](frontend/src/app/icon.svg) uses the approved white bird on a charcoal tile (64px square, 14px corners). Application chrome uses no decorative content imagery or gradients. Received email content preserves permitted images and sender styling.
+Controls, navigation, and the connection panel use 6px corners; badges and theme segments use 4px. Step counters are circles. Structural borders are 1px. Lucide icons retain 1.65px strokes. The [browser icon](frontend/src/app/icon.svg) uses the approved bird on transparency (64px square), black by default and white for `prefers-color-scheme: dark`. Application chrome uses no decorative content imagery or gradients. Received email content preserves permitted images and sender styling.
 
 ## Components
 

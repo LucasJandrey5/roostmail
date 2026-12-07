@@ -103,13 +103,14 @@ def build():
     )
     guide = replace_region(guide, "// BRAND DOWNLOADS START", "// BRAND DOWNLOADS END", downloads)
 
-    # Keep the browser icon white on a transparent background, as requested by the owner.
+    # Match browser chrome: black by default, white for a dark color scheme.
     mark = geometry["mark"]
     scale = 52 / mark["width"]
     top = (64 - mark["height"] * scale) / 2
     icon = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n'
-        f'<path d="{mark["path"]}" fill="#ffffff" fill-rule="evenodd" '
+        '<style>@media (prefers-color-scheme: dark) { path { fill: #ffffff; } }</style>\n'
+        f'<path d="{mark["path"]}" fill="#000000" fill-rule="evenodd" '
         f'transform="translate(6 {top:.6f}) scale({scale:.6f})"/>\n</svg>\n'
     )
     (ROOT / "frontend/src/app/icon.svg").write_text(icon)
