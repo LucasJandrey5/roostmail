@@ -199,7 +199,7 @@ function MailboxCard({
           return (
             <div key={stage}>
               <dt>{stages(stage)}</dt>
-              <dd>
+              <dd data-state={box[stage]}>
                 <StateIcon aria-hidden="true" />
                 {stage === "sending" && box.sending === "pending"
                   ? t("sendingUnverifiedShort")

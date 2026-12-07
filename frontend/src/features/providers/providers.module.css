@@ -206,6 +206,14 @@
   margin-top: 2px;
 }
 .states {
+  --status-success: light-dark(#176c43, #85d9aa);
+  --status-success-bg: light-dark(#edf8f1, #182d23);
+  --status-error: light-dark(#b52b35, #ff9ca3);
+  --status-error-bg: light-dark(#fff0f1, #361e22);
+  --status-warning: light-dark(#865b0b, #edca7a);
+  --status-warning-bg: light-dark(#fff7e5, #302819);
+  --status-progress: light-dark(#275f9a, #9fc8f5);
+  --status-progress-bg: light-dark(#eef5fd, #1c2a3b);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
@@ -240,8 +248,31 @@
   margin-bottom: 6px;
 }
 .states dd {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface-subtle);
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+.states dd[data-state="ready"],
+.states dd[data-state="complete"] {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+}
+.states dd[data-state="running"] {
+  color: var(--status-progress);
+  background: var(--status-progress-bg);
+}
+.states dd[data-state="failed"] {
+  color: var(--status-error);
+  background: var(--status-error-bg);
+}
+.states dd[data-state="delayed"],
+.states dd[data-state="pending"] {
+  color: var(--status-warning);
+  background: var(--status-warning-bg);
 }
 .diagnostics {
   display: grid;

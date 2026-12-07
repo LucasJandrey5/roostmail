@@ -56,14 +56,14 @@ Source of truth: [global styles](frontend/src/app/globals.css), [setup component
 
 **Key Characteristics:**
 
-- Black, white, and gray across the shared application interface in both themes; the inbox detail Overview has a scoped semantic status palette, and marked favorite stars use scoped gold.
+- Black, white, and gray across the shared application interface in both themes; the inbox detail Overview and Connections mailbox states have scoped semantic status palettes, and marked favorite stars use scoped gold.
 - Locally bundled DM Sans throughout the application interface.
 - Explicit service states with text and icons.
 - The approved original bird and outlined wordmark.
 
 ## Colors
 
-Use neutral colors for the shared application interface. At the owner’s request on 2026-12-04, the inbox detail Overview uses green success, red failure and amber pending status feedback, plus blue message and purple history section headings. This exception is confined to `overview.module.css`; text and distinct icons always accompany status color. CSS semantic roles use `light-dark()` and the root `color-scheme`: canvas `#f7f7f7` / `#171717`, surface `#ffffff` / `#1c1c1c`, subtle surface `#ededed` / `#2b2b2b`, text `#202020` / `#ededed`, muted `#686868` / `#aaaaaa`, borders `#e5e5e5` / `#363636`, control borders `#949494` / `#818181`, selection `#ededed` / `#303030`, and focus `#686868` / `#aaaaaa`.
+Use neutral colors for the shared application interface. At the owner’s request on 2026-12-04, the inbox detail Overview uses green success, red failure and amber pending status feedback, plus blue message and purple history section headings. That Overview palette is confined to `overview.module.css`. Connections mailbox states also use scoped green success, blue progress, red failure and amber pending/delayed labels with soft matching backgrounds in `providers.module.css`, as requested on 2026-12-07. Paused and unimplemented states remain neutral. Text and distinct icons always accompany status color. CSS semantic roles use `light-dark()` and the root `color-scheme`: canvas `#f7f7f7` / `#171717`, surface `#ffffff` / `#1c1c1c`, subtle surface `#ededed` / `#2b2b2b`, text `#202020` / `#ededed`, muted `#686868` / `#aaaaaa`, borders `#e5e5e5` / `#363636`, control borders `#949494` / `#818181`, selection `#ededed` / `#303030`, and focus `#686868` / `#aaaaaa`.
 
 Connected, checking, and unavailable states use explicit text plus check, refresh, and alert icons. Color never carries status meaning alone. Selection uses a subdued surface and stronger weight. Browser selection and scrollbars use the same neutral roles.
 
@@ -71,7 +71,7 @@ Brand Black is reserved for positive export artwork and the guide's positive pre
 
 Received HTML email preserves sender colors inside its isolated document, including when the surrounding application uses the dark theme. The document supplies a light fallback; application theme roles do not recolor email content.
 
-**The Neutral Palette Rule.** Shared application surfaces use black, white, and gray. The inbox detail Overview uses the scoped semantic status colors above. At the owner’s request, marked favorite stars and noninteractive favorite indicators use scoped gold (`#ffbf00` in light appearance, `#ffd43b` in dark appearance) through `favorites.module.css`; unmarked stars retain the muted outline. Received email content retains sender colors within its isolated document.
+**The Neutral Palette Rule.** Shared application surfaces use black, white, and gray. The inbox detail Overview and Connections mailbox states use the scoped semantic status colors above. At the owner’s request, marked favorite stars and noninteractive favorite indicators use scoped gold (`#ffbf00` in light appearance, `#ffd43b` in dark appearance) through `favorites.module.css`; unmarked stars retain the muted outline. Received email content retains sender colors within its isolated document.
 
 **The State Meaning Rule.** Text and distinct icons carry connection meaning.
 

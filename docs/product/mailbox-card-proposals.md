@@ -41,6 +41,8 @@ Details uses a native button with `aria-expanded` and a unique `aria-controls` a
 
 The button is labeled in both English and Brazilian Portuguese and has a 44px minimum target on coarse pointers. Card padding is 16px, with 6px corners and existing DM Sans/neutral roles. Pending sending remains explicitly unverified.
 
+On 2026-12-07, the owner requested colored mailbox status indicators. The implemented values and icons use compact labels with soft matching backgrounds: green for ready/complete, blue for running, red for failed, amber for delayed/pending, and neutral for paused/unimplemented states. Scoped `light-dark()` roles in the provider stylesheet retain readable contrast in both themes; the card hierarchy and Details behavior remain unchanged. [Status-color verification](../engineering/testing.md#mailbox-status-colors) records the checks.
+
 ## Mock verification
 
 Chromium checked all three variants at 736px and 320px in light and dark themes (12 renders), without horizontal page/card overflow or JavaScript exceptions. Keyboard activation opens/closes each Details section. Desktop and mobile captures were inspected. The final review adds a separator between identity and services in Linha and trims unused preview space; the confirmation verifies those changes and coarse-pointer targets.

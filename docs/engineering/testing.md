@@ -889,6 +889,14 @@ On 2026-12-04, the owner selected **Abas** from three mockups, then requested a 
 
 `make test-providers` (and its `make test-hostinger` alias) now includes the layout suite. The wrapper's shell syntax is checked; its PostgreSQL/Redis-backed Go portion was not rerun for this frontend-only change. Documentation links, actual source locations and changed-file whitespace were reconciled. These checks do not validate real provider traffic, production deployment, other browser engines or full assistive-technology behavior.
 
+## Mailbox status colors
+
+On 2026-12-07, the owner requested colored status indicators for the selected [Linha mailbox card](../product/mailbox-card-proposals.md#selected-implementation). The existing raw stage value now selects scoped foreground/background roles in [provider styles](../../frontend/src/features/providers/providers.module.css). Ready/complete use green, running uses blue, failed uses red, delayed/pending use amber, and paused/unimplemented remain neutral. Existing text, Lucide icons, translations and Details controls remain.
+
+The focused Chromium run passed all eight cases: four existing [Connections layout journeys](../../frontend/e2e/connections-layout.spec.ts) and four temporary color checks across desktop/320px mobile and both themes. A four-case confirmation also passed after replacing an unsupported synthetic state with `not_implemented`. Computed text/background contrast is at least **4.76:1 in light** and **6.09:1 in dark**, including neutral states. Checks confirmed five distinct semantic colors, retained text/icons and no horizontal overflow. Existing journeys cover tab/keyboard behavior, polling, Details retention and Portuguese dark narrow rendering. Desktop/light and mobile/dark captures were visually inspected together; evidence is under `/tmp/roostmail-status-colors/` and the temporary verification source is retained under ignored `.cache/status-colors/`.
+
+Targeted ESLint, changed-source Prettier, Next route generation/TypeScript and the mechanical UI detector (`[]`) passed. Affected documentation links, actual source locations and whitespace were checked. No production build, backend suites, live provider operations, other browser engines or full assistive-technology audit were repeated for this presentation change.
+
 ## Mailbox line card verification
 
 On 2026-12-04, the owner selected **Linha** from the [three mailbox card alternatives](../product/mailbox-card-proposals.md). The implemented card places split address identity and Details on the left, with three independent service columns on the right. Mobile stacks those regions. Details controls an inline region and remains open across tab changes; polling and credential operations are retained.
