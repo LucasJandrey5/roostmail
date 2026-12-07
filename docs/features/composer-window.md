@@ -23,6 +23,12 @@ The header/footer occupy separate fixed flex rows; only the content area scrolls
 
 Save and close waits for the existing draft acknowledgment. Failure leaves/restores the window and exposes retry; closing never means discard. Successful provider submission retains the accepted/uncertain distinction. The minimized state exposes access loss, and current sender permission/status is refreshed while visible, independently of the background inbox. Denial clears private input/recovery and disables further drafting/sending.
 
+## Submission feedback
+
+Sending replaces the editing fields with a focused status presentation containing a loading indicator, localized heading, explanation and a summary of From, To, subject and attachment count. The footer disables submission while the request is pending. The existing session retains message content and immutable submission identity; a failed request restores the editable or submission-check recovery view as appropriate.
+
+Queued and dispatching states remain busy while existing polling follows the same outgoing intent. Accepted, observed Sent, delivered, uncertain and rejected results use distinct headings and check/attention icons. Provider acceptance still explicitly states that recipient delivery is unconfirmed. Uncertain outcomes keep the no-automatic-resend instruction; rejected outcomes retain Save as a new draft. Submitted states offer Close in the footer. Reduced motion disables spinner rotation, and light/dark, keyboard focus and narrow-screen wrapping use existing design roles.
+
 ## Fields and sender selection
 
 The compact form contains From, To, optional Cc/Bcc, Subject and the [formatted message body](composer-formatting.md). Cc/Bcc buttons reveal their fields and move focus there; saved nonempty fields reopen automatically. Bcc is absent from list summaries and navigation URLs.
@@ -44,13 +50,14 @@ No new API, database migration, dependency or provider call is needed. From uses
 ## Implementation locations
 
 - [Window and focus lifecycle](../../frontend/src/features/mail/composition/composer-window.tsx).
+- [Submission presentation](../../frontend/src/features/mail/composition/submission-status.tsx).
 - [Composition controls, source checks and sender copy](../../frontend/src/features/mail/composer.tsx), [styles](../../frontend/src/features/mail/composer.module.css).
 - [Workspace host](../../frontend/src/features/mail/mail-workspace.tsx), [navigation](../../frontend/src/features/mail/api.ts), [draft session](../../frontend/src/features/mail/composition/draft-session.ts).
 - [Browser scenarios](../../frontend/e2e/mail-composer-window.spec.ts), [combined config](../../frontend/playwright.composer-window.config.ts).
 
 ## Verification and limits
 
-See [composition stage 3 verification](../engineering/testing.md#composition-stage-3-window) for executed checks, captures and remaining device/accessibility limitations. The tests use synthetic API responses and no real email sends. [Stage 4](composer-formatting.md) now integrates the opt-in proof's editor with production persistence and server rendering; its own verification is recorded separately.
+See [composition stage 3 verification](../engineering/testing.md#composition-stage-3-window) for executed checks, captures and remaining device/accessibility limitations. The tests use synthetic API responses and no real email sends. The later [card and submission feedback checks](../engineering/testing.md#composer-cards-and-submission-feedback) cover the status presentation, outgoing-state transitions and narrow attachment layout. [Stage 4](composer-formatting.md) now integrates the opt-in proof's editor with production persistence and server rendering; its own verification is recorded separately.
 
 ## Related notes
 

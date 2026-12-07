@@ -363,3 +363,88 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+.submission {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  padding-block: var(--space-8);
+  outline: none;
+}
+.submissionIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+.submissionMessage {
+  text-align: center;
+}
+.submissionMessage h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.submissionMessage p {
+  margin: var(--space-2) 0 0;
+  line-height: 1.65;
+}
+.submissionSummary {
+  align-self: stretch;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.submissionSummary > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.submissionSummary dt {
+  color: var(--muted);
+}
+.submissionSummary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.submissionFiles {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.submissionFiles dt {
+  display: flex;
+  align-items: center;
+}
+.spinner {
+  flex: none;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

@@ -54,11 +54,17 @@ test("attachments persist across reload, native download, sender copy and remova
   await expect(
     files(page).getByRole("link", { name: "café.txt", exact: true }),
   ).toBeVisible();
+  await files(page)
+    .getByRole("link", { name: "café.txt", exact: true })
+    .locator("../..")
+    .scrollIntoViewIfNeeded();
   const readyFile = await files(page)
     .getByRole("link", { name: "café.txt", exact: true })
+    .locator("../..")
     .boundingBox();
   const send = await page
-    .getByRole("button", { name: "Send", exact: true })
+    .getByRole("dialog", { name: "Compose email", exact: true })
+    .locator("footer")
     .boundingBox();
   expect(readyFile!.y + readyFile!.height).toBeLessThanOrEqual(send!.y);
   await page.screenshot({

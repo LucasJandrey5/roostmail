@@ -118,3 +118,5 @@ At widths of 760px and above, [RowActions](../../frontend/src/features/mail/row-
 ## Composer attachment uploads
 
 [Stage 5](../features/composer-attachments.md) adds a feature-local attachment list and sequential native XHR uploads, with fresh user/CSRF checks, abort/timeout, computable progress or indeterminate status, immutable retry IDs and explicit removal. The existing draft session atomically saves ordered file membership; tab recovery includes metadata without file bytes. Pending files guard sending/close/replacement and survive minimization; confirmed files reload from the private draft. Downloads remain native protected links. No new browser dependency is added.
+
+Composer attachments now use scoped document cards with native upload progress. [Submission feedback](../features/composer-window.md#submission-feedback) uses [SubmissionStatus](../../frontend/src/features/mail/composition/submission-status.tsx) for sending/outgoing states, message context and focused feedback; existing draft/session polling and API authority are unchanged.

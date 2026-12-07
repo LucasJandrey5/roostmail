@@ -16,28 +16,77 @@
   font-size: 12px;
 }
 .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-2);
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
 }
-.list li {
+.list:empty {
+  display: none;
+}
+.card {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
-  padding-block: var(--space-1);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
-.name,
-.list a {
+.card:focus-within {
+  border-color: var(--control-border);
+}
+.fileIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
-.list a {
+.name,
+.details a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.details a {
   color: var(--text);
+  text-decoration: none;
+}
+.details a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.details a[aria-disabled="true"] {
+  cursor: progress;
+}
+.metadata,
+.details [role="status"],
+.details [role="alert"] {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.progress {
+  width: 100%;
+  height: 4px;
+  margin-top: var(--space-1);
+  accent-color: var(--text);
 }
 .list button {
   display: grid;
@@ -45,14 +94,23 @@
   flex: none;
   width: 32px;
   height: 32px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-sm);
-  color: var(--text);
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
 }
-.list button:hover {
+.list button:hover:not(:disabled) {
   background: var(--accent-soft);
+  color: var(--text);
 }
-.list button:focus-visible {
+.list button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.list button:focus-visible,
+.details a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

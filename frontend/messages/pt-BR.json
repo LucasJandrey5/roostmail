@@ -733,7 +733,22 @@
     },
     "checkHelp": "A resposta foi interrompida. Consulte a solicitação para recuperar o mesmo pedido; o conteúdo fica bloqueado para evitar envios duplicados.",
     "bodyRequired": "Escreva uma mensagem antes de enviar.",
-    "attachmentUnavailable": "Não foi possível ler um anexo salvo. Nenhuma mensagem foi enviada. Salve uma cópia e remova ou adicione novamente o arquivo."
+    "attachmentUnavailable": "Não foi possível ler um anexo salvo. Nenhuma mensagem foi enviada. Salve uma cópia e remova ou adicione novamente o arquivo.",
+    "submission": {
+      "title": "Envio da mensagem",
+      "submitting": "Enviando mensagem…",
+      "sendingHelp": "Salvando sua mensagem e preparando o envio. Aguarde.",
+      "queued": "Mensagem na fila",
+      "dispatching": "Enviando mensagem…",
+      "accepted": "Envio aceito",
+      "sent": "Mensagem em Enviados",
+      "delivered": "Mensagem entregue",
+      "uncertain": "Confira o resultado do envio",
+      "rejected": "Mensagem não enviada",
+      "noSubject": "Sem assunto",
+      "attachmentsLabel": "Anexos",
+      "attachments": "{count, plural, one {# anexo} other {# anexos}}"
+    }
   },
   "InboxOverview": {
     "connected": "Email conectado",
@@ -863,6 +878,7 @@
     "confirming": "Confirmando upload…",
     "failed": "Falha no upload. Tente novamente ou remova o arquivo.",
     "pending": "Conclua ou remova os anexos pendentes para fechar, trocar o remetente ou enviar a mensagem.",
-    "uploading": "Enviando…"
+    "uploading": "Enviando…",
+    "uploadProgress": "Progresso do upload de {name}"
   }
 }

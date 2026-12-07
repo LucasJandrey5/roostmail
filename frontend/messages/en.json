@@ -733,7 +733,22 @@
     },
     "checkHelp": "The response was interrupted. Check submission to recover the same request; its content stays locked to prevent duplicate sends.",
     "bodyRequired": "Write a message before sending.",
-    "attachmentUnavailable": "A saved attachment could not be read. No message was submitted. Save a copy and remove or attach the file again."
+    "attachmentUnavailable": "A saved attachment could not be read. No message was submitted. Save a copy and remove or attach the file again.",
+    "submission": {
+      "title": "Message submission",
+      "submitting": "Sending message…",
+      "sendingHelp": "Saving your message and preparing submission. Please wait.",
+      "queued": "Message queued",
+      "dispatching": "Sending message…",
+      "accepted": "Message accepted",
+      "sent": "Message in Sent",
+      "delivered": "Message delivered",
+      "uncertain": "Check the send outcome",
+      "rejected": "Message not sent",
+      "noSubject": "No subject",
+      "attachmentsLabel": "Attachments",
+      "attachments": "{count, plural, one {# attachment} other {# attachments}}"
+    }
   },
   "InboxOverview": {
     "connected": "Email connected",
@@ -863,6 +878,7 @@
     "confirming": "Confirming upload…",
     "failed": "Upload failed. Retry or remove the file.",
     "pending": "Finish or remove pending attachments before closing, changing sender or sending.",
-    "uploading": "Uploading…"
+    "uploading": "Uploading…",
+    "uploadProgress": "Upload progress for {name}"
   }
 }

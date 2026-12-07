@@ -24,6 +24,7 @@ export class DraftServer {
   interruptSendOnce = false;
   denied = false;
   delaySave = 0;
+  delaySend = 0;
   outcome: "accepted" | "uncertain" | "queued" | "rejected" = "accepted";
   async attach(page: Page) {
     await page.route("**/api/v1/inboxes/*/drafts**", async (route) => {
@@ -226,6 +227,8 @@ export class DraftServer {
           this.interruptSendOnce = false;
           return route.abort("failed");
         }
+        if (this.delaySend)
+          await new Promise((resolve) => setTimeout(resolve, this.delaySend));
         return route.fulfill({ status: 202, json: serial(row) });
       }
       return fail(405, "method_not_allowed");

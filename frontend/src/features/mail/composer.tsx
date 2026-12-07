@@ -18,8 +18,9 @@ import {
   type AttachmentsHandle,
 } from "./composition/draft-attachments";
 import { richBody } from "./composition/rich-body";
+import { SubmissionStatus } from "./composition/submission-status";
 import { useTranslations } from "next-intl";
-import { Trash2 } from "lucide-react";
+import { LoaderCircle, Trash2 } from "lucide-react";
 import { APIError, leaveOnExpired } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
 import {
@@ -126,6 +127,7 @@ export function Composer({
   const [uploadsPending, setUploadsPending] = useState(false);
   const attachmentsRef = useRef<AttachmentsHandle>(null);
   const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
   const [showCC, setShowCC] = useState(false);
   const [showBCC, setShowBCC] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
@@ -235,7 +237,12 @@ export function Composer({
     }
     if (canSend)
       void act(async () => {
-        await session.submit();
+        setSending(true);
+        try {
+          await session.submit();
+        } finally {
+          setSending(false);
+        }
       });
   }
   const choices = [source.data?.box, ...inboxes].filter(
@@ -314,7 +321,13 @@ export function Composer({
     <ComposerWindow
       ref={frame}
       title={title}
-      status={state.error && state.denied ? w("accessLost") : statusText}
+      status={
+        state.error && state.denied
+          ? w("accessLost")
+          : sending
+            ? t("submission.submitting")
+            : statusText
+      }
       closeDisabled={pending || state.loading || uploadsPending}
       onClose={() => void saveAndClose()}
     >
@@ -323,7 +336,7 @@ export function Composer({
           {(state.loading || source.loading) && (
             <p role="status">{common("loading")}</p>
           )}
-          {state.ready && !state.denied && !state.submitted && (
+          {state.ready && !state.denied && !state.submitted && !sending && (
             <fieldset disabled={locked} className={styles.fields}>
               <div className={styles.fieldRow}>
                 <label htmlFor={`${id}-from`}>{w("from")}</label>
@@ -508,38 +521,46 @@ export function Composer({
               </button>
             </div>
           )}
-          {state.outgoing && (
-            <p role="status">
-              {t(
-                state.outgoing.error_code === "mail_attachment_unavailable"
-                  ? "attachmentUnavailable"
-                  : `states.${state.outgoing.state}`,
-              )}
-            </p>
-          )}
-          {state.outgoing?.state === "rejected" && (
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={pending}
-              onClick={() =>
-                void act(async () => {
-                  const copy = await session.copy();
-                  if (copy && isCurrent()) onOpen(copy, inbox);
-                })
-              }
-            >
-              {d("saveCopy")}
-            </button>
+          {!state.denied && (sending || state.submitted) && (
+            <SubmissionStatus
+              content={state.content}
+              from={source.data?.box.address ?? w("loadingSender")}
+              outgoing={state.outgoing}
+            />
           )}
         </div>
         <footer className={styles.footer}>
-          {state.ready && !state.denied && !state.submitted && (
+          {state.ready && !state.denied && !state.submitted && !sending && (
             <p role="status" className={styles.saveStatus}>
               {statusText}
             </p>
           )}
           <div className={styles.footerButtons}>
+            {state.submitted && (
+              <button
+                type="button"
+                className="primary-button"
+                disabled={pending}
+                onClick={() => void saveAndClose()}
+              >
+                {t("close")}
+              </button>
+            )}
+            {state.outgoing?.state === "rejected" && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={pending}
+                onClick={() =>
+                  void act(async () => {
+                    const copy = await session.copy();
+                    if (copy && isCurrent()) onOpen(copy, inbox);
+                  })
+                }
+              >
+                {d("saveCopy")}
+              </button>
+            )}
             {state.ready && !state.submitted && !state.denied && (
               <button
                 className="primary-button"
@@ -547,15 +568,25 @@ export function Composer({
                   pending || uploadsPending || state.conflict || !canSend
                 }
               >
-                {pending
-                  ? common("saving")
-                  : t(state.checking ? "retry" : "send")}
+                {sending && (
+                  <LoaderCircle
+                    size={16}
+                    className={styles.spinner}
+                    aria-hidden="true"
+                  />
+                )}
+                {sending
+                  ? t("submission.submitting")
+                  : pending
+                    ? common("saving")
+                    : t(state.checking ? "retry" : "send")}
               </button>
             )}
             {state.error &&
               !state.denied &&
               !state.conflict &&
               !state.checking &&
+              !sending &&
               !state.submitted && (
                 <button
                   type="button"
@@ -572,6 +603,7 @@ export function Composer({
               )}
             {!state.submitted &&
               !state.checking &&
+              !sending &&
               state.ready &&
               !state.denied && (
                 <button

@@ -5,5 +5,6 @@ export default defineConfig({
   testMatch: [
     ...(base.testMatch as string[]),
     "mail-compose-attachments.spec.ts",
+    "mail-composer-feedback.spec.ts",
   ],
 });

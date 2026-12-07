@@ -8,6 +8,16 @@ tags:
 
 # Testing Strategy
 
+## Composer cards and submission feedback
+
+On 2026-12-07, the owner requested document cards and clearer sending feedback. [Composer attachments](../features/composer-attachments.md) now use wrapping document cards, file metadata, native upload progress and separate actions. [Submission feedback](../features/composer-window.md#submission-feedback) retains message context through submission and existing outgoing polling, with distinct acceptance/delivery/uncertain/rejection semantics and a footer Close action. No API, backend, dependency or provider dispatch behavior changed.
+
+The [new feedback journeys](../../frontend/e2e/mail-composer-feedback.spec.ts), included in [the attachment suite](../../frontend/playwright.attachments.config.ts), cover one immutable submission through queued/dispatching/accepted states, pending focus/busy feedback, uncertain/rejected recovery, long filenames, upload progress and 320px Portuguese/dark presentation with reduced motion. The [retained attachment journey](../../frontend/e2e/mail-compose-attachments.spec.ts) now checks the complete card against the footer.
+
+Verification uses synthetic API responses and the pinned Node 24.22.1/Chromium toolchain in a disposable network-disabled container, with read-only source/dependencies, bounded resources and scratch output. No private mailbox or real send is involved. The initial production build, full ESLint, route generation/TypeScript and catalog parity/ICU checks passed (798 messages per locale). The combined browser suite passed all **100 desktop/mobile cases (3.1 minutes)**, including eight new feedback cases and 92 retained composition/attachment/window/draft/Hostinger/preferences cases. The scoped mechanical detector returned `[]`.
+
+The batched desktop/light and 320px Portuguese/dark visual review found card metadata partially below the scrolling viewport. A corrective batch reduced the composer editor minimum, brings newly added cards into view, and strengthens complete-card/footer geometry checks. The final confirmation passed all **28 desktop/mobile attachment, feedback and rich-editor cases (1.3 minutes)**. Final full ESLint, route generation/TypeScript, catalog parity/ICU and production build also passed. The second bounded visual pass confirmed complete cards above the footer in desktop/light and narrow Portuguese/dark layouts, including native mobile controls; no further visual edits were made. All affected documentation links and staged whitespace were checked. Captures and logs remain ignored under `.cache/composer-feedback/` and `.cache/composer-feedback-final/`. Physical devices, other browser engines, full assistive-technology behavior and live provider delivery remain unverified.
+
 ## Classic mobile message list
 
 On 2026-12-05, the owner selected **Clássico** from the [three mobile proposals](../product/mobile-message-list-proposals.md). [Navigation](../features/mail-navigation.md#classic-mobile-list) records the implemented avatar/hold selection, right-side stars, contextual header and multi-page footer below 760px. No backend, API, dependency, provider operation or authorization change is included.
