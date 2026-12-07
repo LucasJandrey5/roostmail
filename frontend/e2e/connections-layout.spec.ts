@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fixture, capture, now, cid, a, b } from "./mail-fixture";
 
-async function connectionLayout(page: Page) {
+async function connectionLayout(
+  page: Page,
+  options: {
+    status?: "connected" | "unavailable" | "restricted" | "disconnected";
+    provider?: "hostinger" | "resend";
+    checkedAt?: string | null;
+  } = {},
+) {
   await fixture(page, { empty: true });
   let scans = 398;
   let reads = 0;
@@ -46,12 +53,13 @@ async function connectionLayout(page: Page) {
         items: [
           {
             id: cid,
-            provider: "hostinger",
+            provider: options.provider ?? "hostinger",
             name: "Primary Hostinger",
             fingerprint: "primary123",
             generation: 1,
-            status: "connected",
-            last_checked_at: now,
+            status: options.status ?? "connected",
+            last_checked_at:
+              options.checkedAt === undefined ? now : options.checkedAt,
             error_code: "",
             created_at: now,
           },
@@ -226,6 +234,9 @@ test("Portuguese dark Hostinger tabs and expanded details fit 320px", async ({
     await expect(
       card.getByRole("tabpanel", { name, exact: true }),
     ).toBeVisible();
+    if (name === "Credenciais") {
+      await capture(page, `credentials-pt-dark-${info.project.name}`);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -302,4 +313,147 @@ test("unavailable connection links offer a way back without opening another conn
   await expect(
     page.getByRole("link", { name: "Primary Hostinger", exact: true }),
   ).toBeVisible();
+});
+
+test("credential verification keeps pending, success and retry feedback beside the action", async ({
+  page,
+}) => {
+  await connectionLayout(page);
+  let release: () => void = () => {};
+  let fail = false;
+  let checks = 0;
+  await page.route(
+    `**/api/v1/admin/connections/${cid}/check`,
+    async (route) => {
+      checks++;
+      if (checks === 1)
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      await route.fulfill(
+        fail
+          ? {
+              status: 503,
+              json: { code: "provider_unavailable", message: "Unavailable" },
+            }
+          : { status: 204 },
+      );
+    },
+  );
+  await page.goto(`/settings?connection=${cid}`);
+  await page.getByRole("tab", { name: "Credentials", exact: true }).click();
+  const panel = page.getByRole("tabpanel", {
+    name: "Credentials",
+    exact: true,
+  });
+  await expect(
+    panel.getByText("Last verification", { exact: true }),
+  ).toBeVisible();
+  await expect(panel.locator("time")).toHaveAttribute("datetime", now);
+  const check = panel.getByRole("button", {
+    name: "Check credentials",
+    exact: true,
+  });
+  await check.click();
+  const busy = panel.getByRole("button", { name: "Checking…", exact: true });
+  await expect(busy).toBeDisabled();
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  expect(checks).toBe(1);
+  await page.getByRole("tab", { name: "Mailboxes", exact: true }).click();
+  release();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Credentials checked." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Credentials checked." }),
+  ).toBeFocused();
+  await page.getByRole("tab", { name: "Credentials", exact: true }).click();
+  await expect(panel.getByRole("status")).toHaveText("Credentials checked.");
+  await capture(page, `credentials-success-${test.info().project.name}`);
+  fail = true;
+  await check.click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await expect(panel.getByRole("status")).toHaveCount(0);
+  await expect(check).toBeEnabled();
+  fail = false;
+  await check.click();
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  expect(checks).toBe(3);
+  await panel
+    .getByRole("button", { name: "Check credentials", exact: true })
+    .focus();
+  await expect(check).toBeFocused();
+});
+
+test("credential states and missing verification stay explicit for saved providers", async ({
+  page,
+}) => {
+  for (const status of ["unavailable", "restricted", "disconnected"] as const) {
+    await connectionLayout(page, {
+      status,
+      checkedAt: null,
+      provider: "resend",
+    });
+    await page.goto(`/settings?connection=${cid}`);
+    await expect(
+      page.getByRole("heading", {
+        level: 4,
+        name: {
+          unavailable: "Unavailable",
+          restricted: "Access restricted",
+          disconnected: "Disconnected",
+        }[status],
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Not checked yet", { exact: true }),
+    ).toBeVisible();
+    const check = page.getByRole("button", {
+      name: "Check credentials",
+      exact: true,
+    });
+    if (status === "disconnected") await expect(check).toHaveCount(0);
+    else await expect(check).toBeEnabled();
+  }
+});
+
+test("credential settings expose edit and password-confirmed disconnect without writes on cancel", async ({
+  page,
+}) => {
+  const data = await connectionLayout(page);
+  await page.goto(`/settings?connection=${cid}`);
+  await page.getByRole("tab", { name: "Credentials", exact: true }).click();
+  const panel = page.getByRole("tabpanel", {
+    name: "Credentials",
+    exact: true,
+  });
+  const edit = panel.getByRole("button", {
+    name: "Edit credentials",
+    exact: true,
+  });
+  await edit.click();
+  await expect(panel.getByLabel("Connection name")).toBeFocused();
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(edit).toBeFocused();
+  const disconnect = panel.getByRole("button", {
+    name: "Disconnect",
+    exact: true,
+  });
+  await disconnect.click();
+  await expect(
+    panel.getByRole("heading", { name: "Disconnect credentials", exact: true }),
+  ).toBeVisible();
+  const password = panel.getByLabel(
+    "Current password (required to replace a key or disconnect)",
+  );
+  await expect(password).toBeFocused();
+  await expect(password).toHaveAttribute("required", "");
+  await expect(
+    page.getByRole("tab", { name: "Mailboxes", exact: true }),
+  ).toBeDisabled();
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(disconnect).toBeFocused();
+  expect(data.writes).toHaveLength(0);
 });

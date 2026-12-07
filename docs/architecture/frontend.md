@@ -138,3 +138,12 @@ The existing [Hostinger mailbox card](../../frontend/src/features/providers/host
 ## History progress and status refresh
 
 The retained Connections mailbox cards and Inbox Overview consume the common [history progress projection](../platform/hostinger-history.md). Visible availability, current work, exceptions and receiving freshness no longer depend on one stage label. `use-hostinger-summary.ts` serializes and aborts requests, pauses while hidden, revalidates on return and uses active/idle/error cadences. Retained failed-refresh data is visibly stale; authorization failures clear it. Meaningful stage transitions use one polite contextual announcement. English/Brazilian Portuguese, existing tokens and settings-only technical status remain.
+
+
+## Credential verification and management
+
+The Credentials panel in [SavedConnection](../../frontend/src/features/providers/saved-connection.tsx) groups the current credential state and Check action above provider, key fingerprint and localized last-verification metadata. A missing timestamp is explicit. The full key remains undisplayed; a privacy footer explains server-side encrypted storage. Metadata stacks below 600px using the existing neutral tokens and controls.
+
+A separate Connection settings section exposes Edit credentials and Disconnect. Both reuse [ConnectionForm](../../frontend/src/features/providers/provider-workspace.tsx); Disconnect opens its existing password-confirmed mode directly, and Cancel restores the initiating action's focus. The header Manage shortcut remains. No credential, provider or authorization contract changes.
+
+[ProviderWorkspace](../../frontend/src/features/providers/provider-workspace.tsx) places action feedback inside Credentials while it is visible and at connection level when another tab is active. This keeps completion and refresh errors visible even when tabs change during verification. Pending labels, retry, safe errors and success focus remain localized. [Verification](../engineering/testing.md#credential-panel-verification) records synthetic checks and remaining limits.

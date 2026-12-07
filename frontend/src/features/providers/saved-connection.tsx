@@ -8,7 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import {
   Activity,
   Bell,
@@ -16,6 +16,7 @@ import {
   CircleX,
   Inbox,
   KeyRound,
+  LockKeyhole,
   Plug,
   RefreshCw,
   Settings2,
@@ -81,6 +82,9 @@ export function SavedConnection({
   pending,
   onCheck,
   onManage,
+  onDisconnect,
+  onTabChange,
+  feedback,
   children,
 }: {
   connection: Connection;
@@ -88,10 +92,14 @@ export function SavedConnection({
   pending: boolean;
   onCheck: (event: MouseEvent<HTMLButtonElement>) => void;
   onManage: (event: MouseEvent<HTMLButtonElement>) => void;
+  onDisconnect: (event: MouseEvent<HTMLButtonElement>) => void;
+  onTabChange: (tab: ConnectionTab) => void;
+  feedback: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("Connections");
   const common = useTranslations("Common");
+  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const id = useId();
   const [tab, setTab] = useState<ConnectionTab>("mailboxes");
@@ -99,6 +107,10 @@ export function SavedConnection({
     Partial<Record<ConnectionTab, HTMLButtonElement | null>>
   >({});
   const mail = connection.provider === "hostinger";
+  function selectTab(value: ConnectionTab) {
+    setTab(value);
+    onTabChange(value);
+  }
 
   return (
     <article aria-labelledby={`${id}-title`}>
@@ -112,7 +124,7 @@ export function SavedConnection({
           className="secondary-button"
           disabled={disabled}
           onClick={(event) => {
-            setTab("credentials");
+            selectTab("credentials");
             onManage(event);
           }}
         >
@@ -147,7 +159,7 @@ export function SavedConnection({
                 ref={(element) => {
                   buttons.current[value] = element;
                 }}
-                onClick={() => setTab(value)}
+                onClick={() => selectTab(value)}
                 onKeyDown={(event) => {
                   if (children) return;
                   const next =
@@ -162,7 +174,7 @@ export function SavedConnection({
                             : null;
                   if (next) {
                     event.preventDefault();
-                    setTab(next);
+                    selectTab(next);
                     buttons.current[next]?.focus();
                   }
                 }}
@@ -189,27 +201,87 @@ export function SavedConnection({
           <KeyRound aria-hidden="true" />
           {t("credentials")}
         </h3>
-        <dl className={styles.diagnostics}>
-          <div>
-            <dt>{t("provider")}</dt>
-            <dd>{mail ? "Hostinger" : "Resend"}</dd>
+        <div className={styles.credentialCard}>
+          <div className={styles.credentialVerification}>
+            <div className={styles.credentialState}>
+              <h4>{t(`states.${connection.status}`)}</h4>
+              <p>{t(`credentialStates.${connection.status}`)}</p>
+            </div>
+            {connection.status !== "disconnected" && (
+              <button
+                className="secondary-button"
+                disabled={disabled}
+                aria-busy={pending}
+                onClick={onCheck}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t(pending ? "checking" : "check")}
+              </button>
+            )}
           </div>
+          <dl className={styles.credentialMetadata}>
+            <div>
+              <dt>{t("provider")}</dt>
+              <dd>{mail ? "Hostinger" : "Resend"}</dd>
+            </div>
+            <div>
+              <dt>{t("fingerprintLabel")}</dt>
+              <dd>
+                <code>{connection.fingerprint || common("unavailable")}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{t("lastChecked")}</dt>
+              <dd>
+                {connection.last_checked_at ? (
+                  <time dateTime={connection.last_checked_at}>
+                    {format.dateTime(new Date(connection.last_checked_at), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                ) : (
+                  t("neverChecked")
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className={styles.credentialFeedback}>{feedback}</div>
+          <p className={styles.credentialPrivacy}>
+            <LockKeyhole aria-hidden="true" />
+            {t("credentialPrivacy")}
+          </p>
+        </div>
+        <section
+          className={styles.credentialManagement}
+          aria-labelledby={`${id}-management`}
+        >
           <div>
-            <dt>{t("fingerprintLabel")}</dt>
-            <dd>{connection.fingerprint || common("unavailable")}</dd>
+            <h4 id={`${id}-management`}>{t("credentialSettings")}</h4>
+            <p>{t("credentialSettingsHelp")}</p>
           </div>
-        </dl>
-        {connection.status !== "disconnected" && (
-          <button
-            className="secondary-button"
-            disabled={disabled}
-            aria-busy={pending}
-            onClick={onCheck}
-          >
-            <RefreshCw aria-hidden="true" />
-            {t("check")}
-          </button>
-        )}
+          <div className={styles.actions}>
+            <button
+              className="secondary-button"
+              disabled={disabled}
+              onClick={onManage}
+            >
+              <Settings2 aria-hidden="true" />
+              {t("editCredentials")}
+            </button>
+            {connection.status !== "disconnected" && (
+              <button
+                className="secondary-button"
+                disabled={disabled}
+                onClick={onDisconnect}
+              >
+                <Unplug aria-hidden="true" />
+                {t("disconnect")}
+              </button>
+            )}
+          </div>
+          <p className={styles.disconnectNote}>{t("disconnectHelp")}</p>
+        </section>
         {children}
       </section>
     </article>

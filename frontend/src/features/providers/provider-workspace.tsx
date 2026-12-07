@@ -7,7 +7,11 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Bell, ChevronRight, Plus } from "lucide-react";
 import { APIError, authRequest, leaveOnExpired } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
-import { ConnectionIdentity, SavedConnection } from "./saved-connection";
+import {
+  ConnectionIdentity,
+  SavedConnection,
+  type ConnectionTab,
+} from "./saved-connection";
 import { all, base, type Connection } from "./api";
 import styles from "./providers.module.css";
 
@@ -51,11 +55,16 @@ function ConnectionWorkspace({
   const [editing, setEditing] = useState<Connection | "new" | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState("");
+  const [activeTab, setActiveTab] = useState<ConnectionTab>("mailboxes");
+  const [disconnecting, setDisconnecting] = useState(false);
   const busy = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const feedback = useRef<HTMLParagraphElement | null>(null);
   const restoredFocus = useRef(false);
   const selected = items?.find((item) => item.id === selectedId);
+  const inlineFeedback =
+    selected &&
+    (selected.provider !== "hostinger" || activeTab === "credentials");
   useEffect(() => {
     if (
       items &&
@@ -144,8 +153,8 @@ function ConnectionWorkspace({
         </Link>
       )}
       <div className={styles.feedback}>
-        <Feedback message={error} />
-        {done && (
+        {!inlineFeedback && <Feedback message={error} />}
+        {done && !inlineFeedback && (
           <p ref={feedback} role="status" tabIndex={-1}>
             {done}
           </p>
@@ -180,6 +189,19 @@ function ConnectionWorkspace({
           connection={selected}
           disabled={pending || editing !== null}
           pending={pending}
+          onTabChange={setActiveTab}
+          feedback={
+            inlineFeedback && (
+              <>
+                <Feedback message={error} />
+                {done && (
+                  <p ref={feedback} role="status" tabIndex={-1}>
+                    {done}
+                  </p>
+                )}
+              </>
+            )
+          }
           onCheck={(event) => {
             trigger.current = event.currentTarget;
             void check(selected);
@@ -187,6 +209,13 @@ function ConnectionWorkspace({
           onManage={(event) => {
             trigger.current = event.currentTarget;
             setDone("");
+            setDisconnecting(false);
+            setEditing(selected);
+          }}
+          onDisconnect={(event) => {
+            trigger.current = event.currentTarget;
+            setDone("");
+            setDisconnecting(true);
             setEditing(selected);
           }}
         >
@@ -194,6 +223,7 @@ function ConnectionWorkspace({
             <ConnectionForm
               key={selected.id}
               connection={selected}
+              initialDisconnect={disconnecting}
               saved={finish}
               cancel={() => setEditing(null)}
             />
@@ -250,10 +280,12 @@ function ConnectionWorkspace({
 }
 function ConnectionForm({
   connection,
+  initialDisconnect = false,
   saved,
   cancel,
 }: {
   connection?: Connection;
+  initialDisconnect?: boolean;
   saved: (message: string) => void;
   cancel: () => void;
 }) {
@@ -264,7 +296,7 @@ function ConnectionForm({
   const [provider, setProvider] = useState<"hostinger" | "resend">(
     connection?.provider ?? "hostinger",
   );
-  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(initialDisconnect);
   const [replacingKey, setReplacingKey] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const busy = useRef(false);
