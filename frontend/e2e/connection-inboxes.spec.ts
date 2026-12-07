@@ -72,7 +72,7 @@ async function setup(page: Page, unavailable = false, member = false) {
   };
 }
 
-test("creation belongs to selected Hostinger or Resend and preserves input on failure", async ({
+test("Resend creation preserves input on failure and uses the selected connection", async ({
   page,
 }) => {
   const data = await setup(page);
@@ -83,60 +83,55 @@ test("creation belongs to selected Hostinger or Resend and preserves input on fa
   await expect(
     page.getByRole("button", { name: "Create inbox", exact: true }),
   ).toHaveCount(0);
-  for (const [id, name] of [
-    [cid, "Primary Hostinger"],
-    [b, "Primary Resend"],
-  ]) {
-    await page.getByRole("link", { name, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`connection=${id}`));
-    const trigger = page.getByRole("button", {
-      name: "Create inbox",
-      exact: true,
-    });
-    await trigger.click();
-    const form = page.getByRole("form", { name: "Create inbox" });
-    await expect(form.getByLabel("Inbox name")).toBeFocused();
-    await form.getByLabel("Inbox name").fill("Sales");
-    await form.getByLabel("Email address").fill("sales@example.test");
-    if (id === cid)
-      await capture(
-        page,
-        `connection-create-light-${test.info().project.name}`,
-      );
-    await form
-      .getByRole("button", { name: "Create inbox", exact: true })
-      .click();
-    if (id === cid) {
-      await expect(form.getByRole("alert").first()).toBeVisible();
-      await expect(form.getByLabel("Inbox name")).toHaveValue("Sales");
-      data.succeed();
-      await form
-        .getByRole("button", { name: "Create inbox", exact: true })
-        .click();
-    }
-    await expect(
-      page.getByRole("link", { name: "Open inbox", exact: true }),
-    ).toHaveAttribute("href", `/settings?inbox=${a}`);
-    await expect(trigger).toBeFocused();
-    expect(data.writes.at(-1)).toEqual({
-      name: "Sales",
-      address: "sales@example.test",
-      connection_id: id,
-    });
-    await page
-      .getByRole("link", { name: "Back to inboxes", exact: true })
-      .click();
-  }
+  await page.getByRole("link", { name: "Primary Resend", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`connection=${b}`));
+  const trigger = page.getByRole("button", {
+    name: "Create inbox",
+    exact: true,
+  });
+  await trigger.click();
+  const form = page.getByRole("form", { name: "Create inbox" });
+  await expect(form.getByLabel("Inbox name")).toBeFocused();
+  await form.getByLabel("Inbox name").fill("Sales");
+  await form.getByLabel("Email address").fill("sales@example.test");
+  await capture(page, `connection-create-light-${test.info().project.name}`);
+  await form.getByRole("button", { name: "Create inbox", exact: true }).click();
+  await expect(form.getByRole("alert").first()).toBeVisible();
+  await expect(form.getByLabel("Inbox name")).toHaveValue("Sales");
+  data.succeed();
+  await form.getByRole("button", { name: "Create inbox", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Open inbox", exact: true }),
+  ).toHaveAttribute("href", `/settings?inbox=${a}`);
+  await expect(trigger).toBeFocused();
+  expect(data.writes.at(-1)).toEqual({
+    name: "Sales",
+    address: "sales@example.test",
+    connection_id: b,
+  });
+  await page
+    .getByRole("link", { name: "Back to inboxes", exact: true })
+    .click();
 });
 
-test("cancel and unavailable connections never create inboxes", async ({
+test("Hostinger guides external creation even when disconnected; Resend cancel never writes", async ({
   page,
 }) => {
   const data = await setup(page, true);
   await page.goto(`/settings?connection=${cid}`);
   await expect(
     page.getByRole("button", { name: "Create inbox", exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  const guide = page.getByRole("region", {
+    name: "Add mailboxes in Hostinger",
+  });
+  await expect(guide.getByRole("listitem")).toHaveCount(3);
+  await expect(guide).toContainText("every five minutes");
+  await expect(guide).toContainText("All mailboxes");
+  await expect(guide.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://hpanel.hostinger.com/emails",
+  );
   await page
     .getByRole("link", { name: "Back to inboxes", exact: true })
     .click();
@@ -164,7 +159,9 @@ test("members cannot open connection creation", async ({ page }) => {
   expect(data.writes).toHaveLength(0);
 });
 
-test("Portuguese dark creation fits narrow screens", async ({ page }) => {
+test("Portuguese Hostinger guide and Resend creation fit narrow dark screens", async ({
+  page,
+}) => {
   await setup(page);
   await page.context().addCookies([
     {
@@ -180,6 +177,23 @@ test("Portuguese dark creation fits narrow screens", async ({ page }) => {
     width: test.info().project.name === "mobile" ? 320 : 1440,
     height: 900,
   });
+  await page.goto(`/settings?connection=${cid}`);
+  const guide = page.getByRole("region", {
+    name: "Adicione caixas na Hostinger",
+  });
+  await expect(guide.getByRole("listitem")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: "Criar caixa de entrada", exact: true }),
+  ).toHaveCount(0);
+  await expect(guide.getByRole("link")).toHaveAttribute("target", "_blank");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await capture(page, `hostinger-guide-${test.info().project.name}`);
+  await page.getByRole("tab", { name: "Credenciais", exact: true }).click();
+  await expect(guide).toBeHidden();
   await page.goto(`/settings?connection=${b}`);
   await page
     .getByRole("button", { name: "Criar caixa de entrada", exact: true })

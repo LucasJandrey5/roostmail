@@ -30,3 +30,7 @@ The reusable schema and ingestion/mapping primitives are implemented, and Hostin
 ## Connection-scoped local inbox configuration
 
 On 2026-12-07 the owner required inbox creation inside connection details and a mandatory Hostinger or Resend connection. Local configuration now reserves the selected connection before provider discovery. Existing authoritative sources backfill that owner; legacy unbound inboxes are preserved. Discovery must respect the reservation and retain memberships. This adds local configuration ownership without changing automatic provider discovery, provisioning remote resources or advancing Resend's pending mail integration. [Inbox access](../features/inbox-access.md#connection-owned-creation) and [the foundation](../architecture/provider-connections.md#local-configuration-ownership) record the implemented boundary.
+
+## Hostinger mailbox creation stays in Hostinger
+
+On 2026-12-07 the owner chose external mailbox creation for Hostinger. Remove its local creation form from connection details and provide a short guide to the Hostinger panel, token access and automatic discovery instead. The administrative API capability investigated in [Hostinger integration](../platform/hostinger-integration.md#mailbox-creation-in-hostinger) is not selected for implementation. Resend’s existing local configuration flow remains unchanged; this decision adds no administrative provider credential or remote provisioning operation.

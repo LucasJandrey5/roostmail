@@ -600,6 +600,33 @@
   margin: 12px 0 0;
 }
 
+.mailboxGuide {
+  max-width: 65ch;
+  margin: var(--space-4) 0 var(--space-6);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.mailboxGuide h4 {
+  margin: 0 0 var(--space-2);
+  font-size: inherit;
+  font-weight: 600;
+}
+.mailboxGuide ol {
+  list-style: decimal;
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+.mailboxGuide li + li {
+  margin-top: var(--space-2);
+}
+.mailboxGuide p {
+  margin: var(--space-3) 0;
+  color: var(--muted);
+}
+.mailboxGuide a {
+  min-height: 44px;
+}
+
 .mailboxActivity {
   grid-column: 1 / -1;
   display: flex;

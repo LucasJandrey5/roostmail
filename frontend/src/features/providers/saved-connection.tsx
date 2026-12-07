@@ -137,7 +137,7 @@ export function SavedConnection({
           {errorMessage(connection.error_code)}
         </p>
       )}
-      <ConnectionInboxCreation connection={connection} />
+      {!mail && <ConnectionInboxCreation connection={connection} />}
       {mail && (
         <div
           className={styles.tabs}

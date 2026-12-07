@@ -8,6 +8,14 @@ tags:
 
 # Testing Strategy
 
+## Hostinger external mailbox creation
+
+On 2026-12-07 the owner removed the local creation flow from Hostinger connection details. [Inbox access](../features/inbox-access.md#connection-owned-creation) and [Hostinger integration](../platform/hostinger-integration.md#mailbox-creation-in-hostinger) record the external-panel guide and unchanged automatic discovery/local API boundary.
+
+The focused connection configuration passed all **40 Chromium desktop/mobile cases (1.3 minutes)**. After the final numbered-list and copy adjustments, all **eight creation/guide cases passed again (14.3 seconds)**. They cover the absent Hostinger form, the three-step panel/token guide and link, discovery cadence, disconnected guidance, tab isolation, member restrictions, retained Resend validation/retry/cancel/focus, and Portuguese/dark at 320px. Desktop/light and desktop/mobile Portuguese/dark captures were reviewed in two bounded rounds; final captures are ignored under `.cache/hostinger-guide/`.
+
+Route generation/TypeScript, catalog parity/ICU (890 messages per locale), targeted ESLint and whitespace checks passed. Full ESLint completed with one warning in the independently changing `inbox-account.tsx` (`aria-description` on a button), outside this change. The mechanical UI detector returned `[]`. Relative documentation file links were checked. Tests intercepted API responses and created no real mailbox or provider operation. No backend/API/schema change was made; a production build, physical devices and live Hostinger creation were not exercised for this interface-only change.
+
 ## Personal inbox bar
 
 On 2026-12-07, [personal inbox-bar preferences](../features/inbox-navigation-preferences.md) added account-owned circle colors and drag-and-drop order before pagination. The final synthetic Chromium suite passed **40 desktop/mobile cases (1.0 minute)** across the new inbox-navigation journeys and retained preferences/regional-date suites. It covers mouse and real CDP touch dragging, 80-inbox edge scrolling, later-page reordering, click-to-move, keyboard pickup/move/drop/Escape, Cancel, reset, save/reload persistence, retained unread badges and the identical mounted reader, save retry, failed initial loading, access revocation and 320px Portuguese/dark layout. All nine text/background circle pairs passed 4.5:1 in both themes. Initial and final desktop/light and mobile/dark captures were visually inspected in two bounded passes.

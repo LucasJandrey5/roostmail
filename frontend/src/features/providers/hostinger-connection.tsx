@@ -115,6 +115,26 @@ export function HostingerConnection({
             </span>
           )}
         </div>
+        <section
+          className={styles.mailboxGuide}
+          aria-labelledby={`${panelPrefix}-mailbox-guide`}
+        >
+          <h4 id={`${panelPrefix}-mailbox-guide`}>{t("mailboxGuide.title")}</h4>
+          <ol>
+            <li>{t("mailboxGuide.openPanel")}</li>
+            <li>{t("mailboxGuide.create")}</li>
+            <li>{t("mailboxGuide.access")}</li>
+          </ol>
+          <p>{t("mailboxGuide.discovery")}</p>
+          <a
+            className="secondary-button"
+            href="https://hpanel.hostinger.com/emails"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("mailboxGuide.openHostinger")}
+          </a>
+        </section>
         {!data && !error && <p role="status">{t("discovering")}</p>}
         {data && !data.discovered_at && <p role="status">{t("discovering")}</p>}
         {data?.discovered_at && data.mailboxes.length === 0 && (

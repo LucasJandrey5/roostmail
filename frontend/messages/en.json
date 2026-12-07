@@ -177,7 +177,7 @@
     "loading": "Loading inboxes…",
     "firstTitle": "Create your first inbox.",
     "noAccess": "No inbox access yet.",
-    "firstHint": "Open a Hostinger or Resend connection above to create an inbox.",
+    "firstHint": "Open a connection above to view its inboxes. Add Hostinger mailboxes in the Hostinger panel.",
     "askAdmin": "Ask your administrator to assign an inbox to your account.",
     "addAddress": "Add an email address",
     "deliveryHint": "Open an inbox to check its connection, messages and access.",
@@ -714,6 +714,14 @@
     }
   },
   "Hostinger": {
+    "mailboxGuide": {
+      "title": "Add mailboxes in Hostinger",
+      "openPanel": "In the Hostinger panel, open Emails and select Mailboxes for this connection’s domain.",
+      "create": "Select Add mailboxes, enter the email name and password, then select Create. Your email plan needs an available mailbox slot.",
+      "access": "In Agentic Mail → API access, give this connection’s token access to the new mailbox. Tokens scoped to All mailboxes already include new addresses.",
+      "discovery": "Return here and wait for automatic discovery. Active connections check for new mailboxes every five minutes.",
+      "openHostinger": "Open Hostinger panel (new tab)"
+    },
     "phases": {
       "pending": "Waiting to start",
       "running": "In progress",

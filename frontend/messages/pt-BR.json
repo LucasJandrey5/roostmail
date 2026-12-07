@@ -177,7 +177,7 @@
     "loading": "Carregando caixas de entrada…",
     "firstTitle": "Crie sua primeira caixa de entrada.",
     "noAccess": "Você ainda não tem acesso a caixas de entrada.",
-    "firstHint": "Abra uma conexão Hostinger ou Resend acima para criar uma caixa de entrada.",
+    "firstHint": "Abra uma conexão acima para ver suas caixas. Adicione caixas Hostinger pelo painel da Hostinger.",
     "askAdmin": "Peça ao administrador que conceda acesso a uma caixa de entrada para sua conta.",
     "addAddress": "Adicionar endereço de email",
     "deliveryHint": "Abra uma caixa para conferir a conexão, as mensagens e o acesso.",
@@ -714,6 +714,14 @@
     }
   },
   "Hostinger": {
+    "mailboxGuide": {
+      "title": "Adicione caixas na Hostinger",
+      "openPanel": "No painel da Hostinger, abra E-mails e selecione Caixas de e-mail no domínio desta conexão.",
+      "create": "Clique em Adicionar caixas de e-mail, informe o nome do e-mail e a senha e clique em Criar. Seu plano precisa ter uma vaga disponível.",
+      "access": "Em Agentic Mail → Acesso à API, dê ao token desta conexão acesso à nova caixa. Tokens com acesso a Todas as caixas já incluem novos endereços.",
+      "discovery": "Volte aqui e aguarde a descoberta automática. Conexões ativas verificam novas caixas a cada cinco minutos.",
+      "openHostinger": "Abrir painel da Hostinger (nova aba)"
+    },
     "phases": {
       "pending": "Aguardando início",
       "running": "Em andamento",
