@@ -186,10 +186,11 @@ func (s *Service) Status(ctx context.Context, actor, inbox string) (Status, erro
 		}
 	}
 	e = tx.QueryRow(ctx, `SELECT count(*),
- count(*) FILTER (WHERE m.direction='inbound' AND NOT EXISTS(SELECT 1 FROM mail_shared_reads r WHERE r.message_id=m.id)),
+ count(*) FILTER (WHERE t.folder='inbox' AND m.direction='inbound' AND NOT EXISTS(SELECT 1 FROM mail_shared_reads r WHERE r.message_id=m.id)),
  count(*) FILTER (WHERE m.direction='inbound'),count(*) FILTER (WHERE m.direction='outbound'),
  count(*) FILTER (WHERE m.is_favorite)
- FROM mail_messages m WHERE m.inbox_id=$1::uuid`, inbox).Scan(&out.TotalMessages, &out.UnreadMessages, &out.ReceivedMessages, &out.SentMessages, &out.FavoriteMessages)
+ FROM mail_messages m JOIN mail_threads t ON t.inbox_id=m.inbox_id AND t.id=m.thread_id
+ WHERE m.inbox_id=$1::uuid`, inbox).Scan(&out.TotalMessages, &out.UnreadMessages, &out.ReceivedMessages, &out.SentMessages, &out.FavoriteMessages)
 	if e != nil {
 		return out, e
 	}

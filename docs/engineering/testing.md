@@ -8,6 +8,14 @@ tags:
 
 # Testing Strategy
 
+## Inbox-only unread account badges
+
+On 2026-12-07, the owner restricted account-circle badges to shared unread inbound messages in conversations currently placed in Inbox. Archive, Spam, Trash, outbound messages and stars outside Inbox do not contribute. [Mail navigation](../features/mail-navigation.md#mailbox-identity-and-unread-badges), [the status contract](../features/mail-api.md) and [shared reading](../features/shared-mail-reading.md) describe the current scope. Folder unread conversation counts and all-folder total/received/sent/favorite message aggregates retain their scope.
+
+The new [PostgreSQL regression](../../backend/internal/mail/folder_counts_test.go) first reproduced the old result of five unread messages where only two belonged to Inbox. The final complete `go test -count=1 ./internal/mail` passed in the pinned development Go container with explicit PostgreSQL/Redis test URLs (74.688 seconds). Disposable schemas cover multiple inbound messages in one conversation, shared reads, outbound-only mail, starred messages in excluded folders, archive/return-to-Inbox count changes and mark-all Inbox read while other folders stay unread. The existing shared-reading migration case now verifies the unread Spam conversation separately from the Inbox-only badge.
+
+Focused mail `go vet`, API compilation, OpenAPI client regeneration, changed-note relative file links and `git diff --check` passed. The existing OpenAPI field description incorrectly still said per-user reading; it now matches implemented shared reading and the new Inbox-only scope. The local API was restarted and `/api/v1/health/ready` returned `ok` for PostgreSQL, Redis and worker. No migration, frontend rendering or provider operation changed. Browser suites, real provider validation and production deployment were not performed for this backend count correction.
+
 ## Version 0.1.0 production packaging
 
 On 2026-12-07, [production deployment](production-deployment.md) and [release management](releases.md) added compiled Linux amd64 application images, a separate persistent Compose configuration, optional existing-Traefik routing and coordinated backup/restore/operator commands. No mail/authentication domain implementation or database migration changed.

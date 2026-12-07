@@ -1418,7 +1418,7 @@ export interface components {
       favorite_messages?: number;
       /** @description All locally stored messages across all folders, counted once. */
       total_messages?: number;
-      /** @description Locally stored inbound messages unread by the current user, across all folders. */
+      /** @description Shared unread inbound messages in conversations currently placed in Inbox; excludes archive, spam, trash and outbound messages. */
       unread_messages?: number;
       /** @description All locally stored inbound messages, including spam and trash. */
       received_messages?: number;

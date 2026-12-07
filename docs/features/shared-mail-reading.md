@@ -13,7 +13,7 @@ On 2026-12-04 the owner selected one read/unread state per message in each inbox
 
 Every authorized reader, including a read-only member, can mark mail read or unread. This is an explicit exception to shared-organization permissions: it does not grant sending, favorites or folder-changing authority. Administrators retain reading/read-marker access to inactive inboxes; members still require an active inbox and current assignment. Go rechecks authority for every query and write.
 
-Displaying an available inbound body still triggers the separate authenticated read mutation, now for the inbox. GET requests alone, collapsed/unfetched/off-screen bodies and outgoing mail do not trigger it. Outgoing messages always appear read. A conversation is unread when any inbound message in it is unread. Reading indicators, first-unread anchors, search filters and account/status unread counts use that same shared state.
+Displaying an available inbound body still triggers the separate authenticated read mutation, now for the inbox. GET requests alone, collapsed/unfetched/off-screen bodies and outgoing mail do not trigger it. Outgoing messages always appear read. A conversation is unread when any inbound message in it is unread. Reading indicators, first-unread anchors, search filters and account/status unread counts use that same shared state. The account badge and status `unread_messages` count only unread inbound messages in conversations currently placed in Inbox. Other placements retain shared unread state and their folder-level unread conversation counts, but do not contribute to the account badge.
 
 ## Controls and scope
 

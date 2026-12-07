@@ -130,7 +130,7 @@ func TestSharedReadingFolderScopeAndMigration(t *testing.T) {
 	must(t, e)
 	status, e := f.s.Status(ctx, f.other, f.src.InboxID)
 	must(t, e)
-	if status.UnreadMessages != 1 {
+	if status.UnreadMessages != 0 || status.Folders[3].UnreadThreads != 1 {
 		t.Fatal("migration lost existing reads", status)
 	}
 	headers, e := f.s.Headers(ctx, f.reader, f.src.InboxID, first.ID, "", "", 0)
@@ -146,7 +146,7 @@ func TestSharedReadingFolderScopeAndMigration(t *testing.T) {
 	must(t, e)
 	status, e = f.s.Status(ctx, f.other, f.src.InboxID)
 	must(t, e)
-	if status.UnreadMessages != 1 {
+	if status.UnreadMessages != 0 || status.Folders[3].UnreadThreads != 1 {
 		t.Fatal("folder operation included spam")
 	}
 	for _, folder := range []string{"sent", "favorites", "trash"} {

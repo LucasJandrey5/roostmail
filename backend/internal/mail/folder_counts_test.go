@@ -7,6 +7,57 @@ import (
 	"time"
 )
 
+func TestPostgresInboxUnreadMessageCount(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	at := time.Now().Add(-time.Hour)
+	remote := f.addThread(msg(at, "inbound"), msg(at, "inbound"), msg(at, "inbound"), msg(at, "outbound"))
+	f.addThread(msg(at, "outbound"))
+	for _, folder := range []string{"archive", "spam", "trash"} {
+		outside := f.addThread(msg(at, "inbound"))
+		f.f.folders[outside] = folder
+	}
+	f.importAll(t)
+	for remote, folder := range f.f.folders {
+		exec(t, f.s, `UPDATE mail_threads SET folder=$1 WHERE remote_thread_id=$2`, folder, remote)
+	}
+	// Stars do not pull unread mail from other placements into the Inbox badge.
+	exec(t, f.s, `UPDATE mail_messages SET is_favorite=true WHERE inbox_id=$1::uuid`, f.src.InboxID)
+	var thread, message string
+	must(t, f.s.db.QueryRow(ctx, `SELECT thread_id::text,id::text FROM mail_messages WHERE remote_message_id=$1`, f.f.messages[remote][0].ID).Scan(&thread, &message))
+	read := true
+	_, err := f.s.Read(ctx, f.reader, f.src.InboxID, thread, ReadInput{IsRead: &read, ExpectedVersion: "0", MessageIDs: []string{message}})
+	must(t, err)
+	assertCount := func(want int64) {
+		t.Helper()
+		for _, actor := range []string{f.reader, f.other} {
+			status, err := f.s.Status(ctx, actor, f.src.InboxID)
+			must(t, err)
+			if status.UnreadMessages != want || status.TotalMessages != 8 || status.ReceivedMessages != 6 || status.SentMessages != 2 {
+				t.Fatalf("Inbox unread count = %d, want %d; status: %+v", status.UnreadMessages, want, status)
+			}
+			for _, folder := range status.Folders {
+				if folder.Folder != "inbox" && folder.Folder != "sent" && folder.UnreadThreads < 1 {
+					t.Fatalf("excluded folder lost its unread state: %+v", folder)
+				}
+			}
+		}
+	}
+	assertCount(2)
+	for _, placement := range []struct {
+		folder string
+		want   int64
+	}{{"archive", 0}, {"inbox", 2}} {
+		_, err = f.s.Place(ctx, f.admin, f.src.InboxID, PlacementInput{Folder: placement.folder, ThreadIDs: []string{thread}})
+		must(t, err)
+		assertCount(placement.want)
+	}
+	folder := "inbox"
+	_, err = f.s.BulkRead(ctx, f.other, f.src.InboxID, BulkReadInput{IsRead: &read, Folder: &folder})
+	must(t, err)
+	assertCount(0)
+}
+
 func TestPostgresFolderMessageCounts(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
