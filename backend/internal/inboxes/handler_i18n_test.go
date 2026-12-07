@@ -24,7 +24,7 @@ func TestInboxValidationResponseHasStructuredErrors(t *testing.T) {
 	if body.FieldErrors["address"].Code != "ascii_email" || body.FieldErrors["name"].Code != "inbox_name" || body.FieldErrors["name"].Params["max"] != 100 {
 		t.Fatalf("missing inbox validation codes: %#v", body.FieldErrors)
 	}
-	if len(body.Fields) != 2 || strings.Contains(recorder.Body.String(), address) {
+	if len(body.Fields) != 3 || strings.Contains(recorder.Body.String(), address) {
 		t.Fatal("legacy fields missing or validation echoed the rejected input")
 	}
 	recorder = httptest.NewRecorder()

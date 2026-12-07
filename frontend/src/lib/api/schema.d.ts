@@ -251,7 +251,7 @@ export interface paths {
     /** List inboxes for administration. */
     get: operations["listAdminInboxes"];
     put?: never;
-    /** Create an inbox and primary address atomically. */
+    /** Create an inbox and primary address under a connected Hostinger or Resend connection atomically. */
     post: operations["createInbox"];
     delete?: never;
     options?: never;
@@ -1189,6 +1189,11 @@ export interface components {
       recovery_codes: string[];
     };
     Inbox: {
+      /**
+       * Format: uuid
+       * @description Owning connection, omitted only for legacy unbound inboxes.
+       */
+      connection_id?: string;
       /** Format: uuid */
       id: string;
       name: string;
@@ -1211,6 +1216,11 @@ export interface components {
       can_send: boolean;
     };
     InboxCreate: {
+      /**
+       * Format: uuid
+       * @description Available Hostinger or Resend connection that permanently owns the inbox.
+       */
+      connection_id: string;
       name: string;
       /** Format: email */
       address: string;

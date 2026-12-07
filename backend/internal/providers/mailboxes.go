@@ -88,6 +88,15 @@ func (s *Service) linkMailbox(ctx context.Context, actor, cid string, generation
 	} else if err != nil {
 		return out, err
 	}
+	// A locally configured inbox reserves its connection before discovery.
+	var owner string
+	err = tx.QueryRow(ctx, `SELECT COALESCE(connection_id::text,'') FROM inboxes WHERE id=$1::uuid FOR UPDATE`, out.InboxID).Scan(&owner)
+	if err != nil {
+		return out, err
+	}
+	if owner != "" && owner != cid {
+		return out, errCode("provider_conflict")
+	}
 	err = tx.QueryRow(ctx, `INSERT INTO mail_sources(inbox_id,connection_id,provider,remote_inbox_id) VALUES($1::uuid,$2::uuid,$3,$4) RETURNING id::text`, out.InboxID, cid, provider, box.RemoteID).Scan(&out.SourceID)
 	if err != nil {
 		return out, dbError(err)

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useErrorMessage } from "@/i18n/api-errors";
 import type { Connection } from "./api";
+import { ConnectionInboxCreation } from "./connection-inbox-creation";
 import { HostingerConnection } from "./hostinger-connection";
 import styles from "./providers.module.css";
 
@@ -124,6 +125,7 @@ export function SavedConnection({
           {errorMessage(connection.error_code)}
         </p>
       )}
+      <ConnectionInboxCreation connection={connection} />
       {mail && (
         <div
           className={styles.tabs}

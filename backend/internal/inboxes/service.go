@@ -14,7 +14,7 @@ type Service struct{ db *pgxpool.Pool }
 func NewService(db *pgxpool.Pool) *Service { return &Service{db: db} }
 
 const columns = `i.id::text,i.name,a.address,i.active,
- (i.active AND (u.role='admin' OR COALESCE(m.can_send,false))),i.created_at,i.updated_at`
+ (i.active AND (u.role='admin' OR COALESCE(m.can_send,false))),i.created_at,i.updated_at,COALESCE(i.connection_id::text,'')`
 const accessible = ` FROM inboxes i JOIN inbox_addresses a ON a.inbox_id=i.id
  JOIN users u ON u.id=$1::uuid AND u.active
  LEFT JOIN inbox_memberships m ON m.inbox_id=i.id AND m.user_id=u.id
@@ -22,7 +22,7 @@ const accessible = ` FROM inboxes i JOIN inbox_addresses a ON a.inbox_id=i.id
 
 func scanInbox(row pgx.Row) (Inbox, error) {
 	var in Inbox
-	err := row.Scan(&in.ID, &in.Name, &in.Address, &in.Active, &in.CanSend, &in.CreatedAt, &in.UpdatedAt)
+	err := row.Scan(&in.ID, &in.Name, &in.Address, &in.Active, &in.CanSend, &in.CreatedAt, &in.UpdatedAt, &in.ConnectionID)
 	return in, err
 }
 
@@ -118,12 +118,24 @@ func (s *Service) Create(ctx context.Context, actor string, in Input) (Inbox, er
 		return Inbox{}, err
 	}
 	defer tx.Rollback(ctx)
+	if in.ConnectionID == nil || !validID(*in.ConnectionID) {
+		return Inbox{}, ErrConnection
+	}
+	var available bool
+	err = tx.QueryRow(ctx, `SELECT true FROM provider_connections WHERE id=$1::uuid
+ AND provider IN ('hostinger','resend') AND status='connected' AND credential IS NOT NULL FOR SHARE`, *in.ConnectionID).Scan(&available)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Inbox{}, ErrConnection
+	}
+	if err != nil {
+		return Inbox{}, err
+	}
 	active := true
 	if in.Active != nil {
 		active = *in.Active
 	}
 	var result Inbox
-	err = tx.QueryRow(ctx, `INSERT INTO inboxes(name,active) VALUES($1,$2) RETURNING id::text,name,active,created_at,updated_at`, *in.Name, active).Scan(&result.ID, &result.Name, &result.Active, &result.CreatedAt, &result.UpdatedAt)
+	err = tx.QueryRow(ctx, `INSERT INTO inboxes(name,active,connection_id) VALUES($1,$2,$3::uuid) RETURNING id::text,name,active,created_at,updated_at`, *in.Name, active, *in.ConnectionID).Scan(&result.ID, &result.Name, &result.Active, &result.CreatedAt, &result.UpdatedAt)
 	if err != nil {
 		return Inbox{}, err
 	}
@@ -131,19 +143,23 @@ func (s *Service) Create(ctx context.Context, actor string, in Input) (Inbox, er
 	if err != nil {
 		return Inbox{}, addressError(err)
 	}
+	result.ConnectionID = *in.ConnectionID
 	result.Address = *in.Address
 	result.CanSend = active
 	return result, tx.Commit(ctx)
 }
 
 func (s *Service) Update(ctx context.Context, actor, id string, in Input) (Inbox, error) {
+	if in.ConnectionID != nil {
+		return Inbox{}, ErrConnection
+	}
 	tx, err := s.adminTx(ctx, actor)
 	if err != nil {
 		return Inbox{}, err
 	}
 	defer tx.Rollback(ctx)
 	var result Inbox
-	err = tx.QueryRow(ctx, `UPDATE inboxes SET name=COALESCE($2,name),active=COALESCE($3,active),updated_at=CURRENT_TIMESTAMP WHERE id=$1::uuid RETURNING id::text,name,active,created_at,updated_at`, id, in.Name, in.Active).Scan(&result.ID, &result.Name, &result.Active, &result.CreatedAt, &result.UpdatedAt)
+	err = tx.QueryRow(ctx, `UPDATE inboxes SET name=COALESCE($2,name),active=COALESCE($3,active),updated_at=CURRENT_TIMESTAMP WHERE id=$1::uuid RETURNING id::text,name,active,created_at,updated_at,COALESCE(connection_id::text,'')`, id, in.Name, in.Active).Scan(&result.ID, &result.Name, &result.Active, &result.CreatedAt, &result.UpdatedAt, &result.ConnectionID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Inbox{}, ErrNotFound
 	}

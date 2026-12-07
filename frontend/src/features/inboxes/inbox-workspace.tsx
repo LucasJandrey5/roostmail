@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   ChevronRight,
   Inbox as InboxIcon,
-  Plus,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -36,12 +35,10 @@ type Member = components["schemas"]["InboxMember"];
 type Page<T> = { items: T[]; next_cursor?: string };
 
 export function InboxWorkspace({ user }: { user: User }) {
-  const t = useTranslations();
   const searchParams = useSearchParams();
   const requestedInbox = searchParams.get("inbox");
   const requestedConnection = searchParams.get("connection");
   const [selected, setSelected] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
   const [version, setVersion] = useState(0);
   const [focusView, setFocusView] = useState(false);
   const headingRef = useCallback(
@@ -55,7 +52,6 @@ export function InboxWorkspace({ user }: { user: User }) {
     const sync = (event?: PopStateEvent) => {
       if (event) setFocusView(true);
       setSelected(new URLSearchParams(window.location.search).get("inbox"));
-      setCreating(false);
     };
     sync();
     window.addEventListener("popstate", sync);
@@ -68,7 +64,6 @@ export function InboxWorkspace({ user }: { user: User }) {
     else url.searchParams.delete("inbox");
     window.history.pushState(null, "", url);
     setSelected(id);
-    setCreating(false);
     setVersion((v) => v + 1);
   }
   if (selected)
@@ -82,35 +77,12 @@ export function InboxWorkspace({ user }: { user: User }) {
       />
     );
   if (admin && requestedConnection) return <ProviderWorkspace />;
-  if (creating)
-    return (
-      <>
-        <button className={styles.back} onClick={() => open(null)}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          {t("Inboxes.all")}
-        </button>
-        <div className="intro">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {t("Inboxes.createTitle")}
-          </h1>
-          <p>{t("Inboxes.createIntro")}</p>
-        </div>
-        <InboxForm
-          onSaved={(inbox) => open(inbox.id)}
-          onCancel={() => open(null)}
-        />
-      </>
-    );
   return (
     <InboxList
       key={version}
       admin={admin}
       headingRef={headingRef}
       open={open}
-      create={() => {
-        setFocusView(true);
-        setCreating(true);
-      }}
     />
   );
 }
@@ -119,12 +91,10 @@ function InboxList({
   admin,
   headingRef,
   open,
-  create,
 }: {
   admin: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   open: (id: string) => void;
-  create: () => void;
 }) {
   const t = useTranslations();
   const [page, setPage] = useState<Page<Inbox> | null>(null);
@@ -187,12 +157,6 @@ function InboxList({
             <RefreshCw size={16} aria-hidden="true" />
             {t("Common.refresh")}
           </button>
-          {admin && (
-            <button className="primary-button" onClick={create}>
-              <Plus size={17} aria-hidden="true" />
-              {t("Inboxes.create")}
-            </button>
-          )}
         </div>
       </div>
       {admin && (
@@ -214,11 +178,6 @@ function InboxList({
           <InboxIcon size={30} aria-hidden="true" />
           <h2>{admin ? t("Inboxes.firstTitle") : t("Inboxes.noAccess")}</h2>
           <p>{admin ? t("Inboxes.firstHint") : t("Inboxes.askAdmin")}</p>
-          {admin && (
-            <button className="secondary-button" onClick={create}>
-              {t("Inboxes.addAddress")}
-            </button>
-          )}
         </section>
       )}
       {!!page?.items.length && (
@@ -266,13 +225,11 @@ function InboxList({
 function InboxForm({
   inbox,
   onSaved,
-  onCancel,
   bound = false,
   compact = false,
 }: {
-  inbox?: Inbox;
+  inbox: Inbox;
   onSaved: (inbox: Inbox) => void;
-  onCancel?: () => void;
   bound?: boolean;
   compact?: boolean;
 }) {
@@ -296,12 +253,12 @@ function InboxForm({
     setSuccess("");
     try {
       const result = await authRequest<Inbox>(
-        inbox ? `/admin/inboxes/${inbox.id}` : "/admin/inboxes",
-        inbox ? "PATCH" : "POST",
+        `/admin/inboxes/${inbox.id}`,
+        "PATCH",
         {
           name: data.get("name"),
           address: data.get("address"),
-          active: inbox ? data.get("active") === "on" : true,
+          active: data.get("active") === "on",
         },
       );
       onSaved(result);
@@ -318,14 +275,14 @@ function InboxForm({
       noValidate
       className={`${styles.form} ${compact ? styles.compactForm : ""}`}
       onSubmit={save}
-      aria-label={inbox ? t("Inboxes.settings") : t("Inboxes.create")}
+      aria-label={t("Inboxes.settings")}
     >
       <Feedback message={error} />
       {success && <p role="status">{t(success)}</p>}
       <Field
         name="name"
         label={t("Inboxes.name")}
-        defaultValue={inbox?.name}
+        defaultValue={inbox.name}
         error={fields.name}
         hint={compact ? undefined : t("Inboxes.nameHint")}
       />
@@ -333,7 +290,7 @@ function InboxForm({
         name="address"
         label={t("Common.emailAddress")}
         type="email"
-        defaultValue={inbox?.address}
+        defaultValue={inbox.address}
         readOnly={bound}
         error={fields.address}
         hint={compact ? undefined : t("Inboxes.addressHint")}
@@ -353,22 +310,8 @@ function InboxForm({
       )}
       <div className={styles.actions}>
         <button className="primary-button" disabled={pending}>
-          {pending
-            ? t("Common.saving")
-            : inbox
-              ? t("Inboxes.saveSettings")
-              : t("Inboxes.create")}
+          {pending ? t("Common.saving") : t("Inboxes.saveSettings")}
         </button>
-        {onCancel && (
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={pending}
-            onClick={onCancel}
-          >
-            {t("Common.cancel")}
-          </button>
-        )}
       </div>
     </form>
   );

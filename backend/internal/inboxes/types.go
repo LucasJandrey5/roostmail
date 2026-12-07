@@ -13,11 +13,12 @@ import (
 )
 
 var (
-	ErrNotFound  = errors.New("inbox not found")
-	ErrForbidden = errors.New("inbox action forbidden")
-	ErrMember    = errors.New("select an active member")
-	ErrConflict  = errors.New("inbox address already in use")
-	ErrBound     = errors.New("inbox address is bound to a provider")
+	ErrNotFound   = errors.New("inbox not found")
+	ErrForbidden  = errors.New("inbox action forbidden")
+	ErrMember     = errors.New("select an active member")
+	ErrConflict   = errors.New("inbox address already in use")
+	ErrConnection = errors.New("select an available Hostinger or Resend connection")
+	ErrBound      = errors.New("inbox address is bound to a provider")
 )
 
 type Capability string
@@ -28,13 +29,14 @@ const (
 )
 
 type Inbox struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Address   string    `json:"address"`
-	Active    bool      `json:"active"`
-	CanSend   bool      `json:"can_send"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ConnectionID string    `json:"connection_id,omitempty"`
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Address      string    `json:"address"`
+	Active       bool      `json:"active"`
+	CanSend      bool      `json:"can_send"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 type Member struct {
 	UserID  string `json:"user_id"`
@@ -48,9 +50,10 @@ type Page[T any] struct {
 	NextCursor string `json:"next_cursor,omitempty"`
 }
 type Input struct {
-	Name    *string `json:"name"`
-	Address *string `json:"address"`
-	Active  *bool   `json:"active"`
+	ConnectionID *string `json:"connection_id"`
+	Name         *string `json:"name"`
+	Address      *string `json:"address"`
+	Active       *bool   `json:"active"`
 }
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -92,6 +95,12 @@ func normalizeAddress(value string) (string, bool) {
 
 func (in *Input) validate(create bool) validation.Fields {
 	fields := validation.Fields{}
+	if create && (in.ConnectionID == nil || !validID(*in.ConnectionID)) {
+		fields["connection_id"] = validation.Field{Code: "inbox_connection", Message: "Choose an available Hostinger or Resend connection."}
+	}
+	if !create && in.ConnectionID != nil {
+		fields["connection_id"] = validation.Field{Code: "inbox_connection", Message: "An inbox connection cannot be changed."}
+	}
 	if create && in.Name == nil {
 		fields["name"] = validation.Field{Code: "required_name", Message: "Enter an inbox name."}
 	}

@@ -162,6 +162,10 @@
     "update": "Update password"
   },
   "Inboxes": {
+    "openCreated": "Open inbox",
+    "createdForConnection": "Inbox created in {name}.",
+    "connectionRequired": "A connected Hostinger or Resend connection is required to create an inbox. Check or reconnect this connection to continue.",
+    "createForConnection": "This inbox will belong to {name} ({provider}). This creates a local inbox; provider discovery and mail availability are managed separately.",
     "all": "All inboxes",
     "createTitle": "Create an inbox.",
     "createIntro": "Choose an email address and then give your team access.",
@@ -173,7 +177,7 @@
     "loading": "Loading inboxes…",
     "firstTitle": "Create your first inbox.",
     "noAccess": "No inbox access yet.",
-    "firstHint": "Add an address for support, sales, or another part of your team.",
+    "firstHint": "Open a Hostinger or Resend connection above to create an inbox.",
     "askAdmin": "Ask your administrator to assign an inbox to your account.",
     "addAddress": "Add an email address",
     "deliveryHint": "Open an inbox to check its connection, messages and access.",
@@ -257,6 +261,7 @@
     "waiting": "Waiting for first connection check"
   },
   "Errors": {
+    "inbox_connection": "Choose an available Hostinger or Resend connection.",
     "request_failed": "The request could not be completed. Please try again.",
     "network_error": "The workspace could not be reached. Please try again.",
     "request_timeout": "The request timed out. Please try again.",
@@ -327,6 +332,7 @@
     "inbox_inactive": "This inbox is inactive. An administrator can activate it in inbox settings."
   },
   "Validation": {
+    "inbox_connection": "Choose an available Hostinger or Resend connection.",
     "invalid_length": "Enter a name between {min, number} and {max, number} characters.",
     "email": "Enter a valid email address.",
     "password_policy": "Use {min, number}–{max, number} characters and avoid common or repeated passwords.",

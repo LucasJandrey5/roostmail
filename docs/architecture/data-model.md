@@ -42,3 +42,7 @@ Versions 5/8/11 were rewritten for the explicitly disposable development baselin
 ## Account regional format
 
 [Migration 22](../../backend/db/migrations/00022_regional_format.sql) adds `users.regional_format` with a non-null `en-US` default and a check allowing only `en-US` or `pt-BR`. It does not change message timestamps or the browser-owned interface language. The authenticated preferences resource scopes reads/writes to the session owner. See [message-list dates](../features/mail-list-dates.md).
+
+## Inbox connection ownership
+
+[Migration 26](../../backend/db/migrations/00026_inbox_connections.sql) adds `inboxes.connection_id`, a foreign key to `provider_connections`, and backfills every existing mail-source owner. New inbox creation requires an available Hostinger or Resend connection; nullable values preserve only legacy unbound inboxes. A unique `(id,connection_id)` pair supports the composite source foreign key. Before inserting/updating a source, a trigger adopts a legacy null owner; the foreign key rejects a mismatched owner. This reservation creates no remote mailbox/source and changes no stored mail or assignments. See [inbox creation](../features/inbox-access.md#connection-owned-creation).

@@ -154,3 +154,7 @@ The authorized folder navigation includes Drafts for the current user/inbox. Com
 [Shared Trash](mail-trash.md) adds Delete to the reader/current-page selection toolbar outside Trash, and Move to Inbox for an all-Trash selection. Placement changes refresh the first page and counts, with no permanent deletion.
 
 At desktop widths, [message-list row actions](mail-row-actions.md) expose Delete, Archive/Move to Inbox and the current read/unread envelope on hover or keyboard focus, using the existing authorized mutations.
+
+## Connection-owned inbox creation
+
+Administrator inbox creation lives inside `/settings?connection=<id>` for a saved Hostinger or Resend connection. The inbox list and its empty state direct users to connections rather than opening a standalone form. Successful local creation retains the connection detail and offers Open inbox; existing list/detail and Mail navigation remain unchanged. [Inbox access](inbox-access.md#connection-owned-creation) owns required connection validation and local/provider boundaries.

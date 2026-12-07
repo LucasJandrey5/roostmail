@@ -199,7 +199,7 @@ test("Portuguese dark Hostinger tabs and expanded details fit 320px", async ({
     {
       name: "roostmail-locale",
       value: "pt-BR",
-      url: "http://localhost:3100",
+      url: process.env.APP_URL ?? "http://localhost:3100",
     },
   ]);
   await page.addInitScript(() =>

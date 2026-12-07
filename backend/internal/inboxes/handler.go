@@ -50,6 +50,8 @@ func fail(w http.ResponseWriter, status int, code, message string, fields valida
 }
 func (h *Handler) failure(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, ErrConnection):
+		fail(w, 400, "inbox_connection", "Choose an available Hostinger or Resend connection.", validation.Fields{"connection_id": {Code: "inbox_connection", Message: "Choose an available Hostinger or Resend connection."}})
 	case errors.Is(err, ErrBound):
 		fail(w, 409, "provider_bound_address", "Unlink this inbox from its provider before changing its address.", nil)
 	case errors.Is(err, ErrNotFound):

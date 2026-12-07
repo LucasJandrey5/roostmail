@@ -68,19 +68,22 @@ test("admin manages inboxes and member access is enforced through real sessions"
     expect(accepted.status()).toBe(201);
     const member = (await accepted.json()).user;
     await page.goto("/settings");
+    await page.goto(
+      `/settings?connection=${process.env.INBOX_E2E_CONNECTION_ID}`,
+    );
     await page
       .getByRole("button", { name: "Create inbox", exact: true })
       .click();
-    await expect(
-      page.getByRole("heading", { name: "Create an inbox." }),
-    ).toBeFocused();
+    await expect(page.getByLabel("Inbox name")).toBeFocused();
     await page.getByLabel("Inbox name").fill(`Support ${suffix}`);
     await page
       .getByLabel("Email address", { exact: true })
       .fill(`support-${suffix}@example.test`);
     await page
+      .getByRole("form", { name: "Create inbox" })
       .getByRole("button", { name: "Create inbox", exact: true })
       .click();
+    await page.getByRole("link", { name: "Open inbox", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: `Support ${suffix}` }),
     ).toBeFocused();
@@ -202,6 +205,9 @@ test("admin manages inboxes and member access is enforced through real sessions"
     await expect(
       page.getByRole("heading", { name: "Your inboxes." }),
     ).toBeFocused();
+    await page.goto(
+      `/settings?connection=${process.env.INBOX_E2E_CONNECTION_ID}`,
+    );
     await page
       .getByRole("button", { name: "Create inbox", exact: true })
       .click();
@@ -210,6 +216,7 @@ test("admin manages inboxes and member access is enforced through real sessions"
       .getByLabel("Email address", { exact: true })
       .fill(`SUPPORT-${suffix}@example.test`);
     await page
+      .getByRole("form", { name: "Create inbox" })
       .getByRole("button", { name: "Create inbox", exact: true })
       .click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(

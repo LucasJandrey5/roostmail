@@ -162,6 +162,10 @@
     "update": "Atualizar senha"
   },
   "Inboxes": {
+    "openCreated": "Abrir caixa de entrada",
+    "createdForConnection": "Caixa de entrada criada em {name}.",
+    "connectionRequired": "É necessária uma conexão Hostinger ou Resend conectada para criar uma caixa de entrada. Verifique ou reconecte esta conexão para continuar.",
+    "createForConnection": "Esta caixa de entrada ficará vinculada a {name} ({provider}). O cadastro é local; a descoberta no provedor e a disponibilidade do email são gerenciadas separadamente.",
     "all": "Todas as caixas de entrada",
     "createTitle": "Crie uma caixa de entrada.",
     "createIntro": "Escolha um endereço de email e depois conceda acesso à sua equipe.",
@@ -173,7 +177,7 @@
     "loading": "Carregando caixas de entrada…",
     "firstTitle": "Crie sua primeira caixa de entrada.",
     "noAccess": "Você ainda não tem acesso a caixas de entrada.",
-    "firstHint": "Adicione um endereço para suporte, vendas ou outra área da sua equipe.",
+    "firstHint": "Abra uma conexão Hostinger ou Resend acima para criar uma caixa de entrada.",
     "askAdmin": "Peça ao administrador que conceda acesso a uma caixa de entrada para sua conta.",
     "addAddress": "Adicionar endereço de email",
     "deliveryHint": "Abra uma caixa para conferir a conexão, as mensagens e o acesso.",
@@ -257,6 +261,7 @@
     "waiting": "Aguardando a primeira verificação de conexão"
   },
   "Errors": {
+    "inbox_connection": "Escolha uma conexão Hostinger ou Resend disponível.",
     "request_failed": "Não foi possível concluir a solicitação. Tente novamente.",
     "network_error": "Não foi possível acessar o espaço de trabalho. Tente novamente.",
     "request_timeout": "A solicitação demorou demais. Tente novamente.",
@@ -327,6 +332,7 @@
     "inbox_inactive": "Esta caixa está inativa. Um administrador pode ativá-la nas configurações da caixa."
   },
   "Validation": {
+    "inbox_connection": "Escolha uma conexão Hostinger ou Resend disponível.",
     "invalid_length": "Informe um nome com {min, number} a {max, number} caracteres.",
     "email": "Informe um endereço de email válido.",
     "password_policy": "Use de {min, number} a {max, number} caracteres e evite senhas comuns ou repetidas.",

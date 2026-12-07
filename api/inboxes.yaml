@@ -176,7 +176,7 @@ paths:
       parameters: *id002
     post:
       operationId: createInbox
-      summary: Create an inbox and primary address atomically.
+      summary: Create an inbox and primary address under a connected Hostinger or Resend connection atomically.
       tags:
       - Inboxes
       security:
@@ -540,6 +540,10 @@ components:
       - created_at
       - updated_at
       properties:
+        connection_id:
+          type: string
+          format: uuid
+          description: Owning connection, omitted only for legacy unbound inboxes.
         id: *id001
         name: &id007
           type: string
@@ -576,7 +580,12 @@ components:
       required:
       - name
       - address
+      - connection_id
       properties:
+        connection_id:
+          type: string
+          format: uuid
+          description: Available Hostinger or Resend connection that permanently owns the inbox.
         name:
           type: string
           minLength: 1

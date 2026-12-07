@@ -45,7 +45,7 @@ func TestInputValidation(t *testing.T) {
 			t.Fatalf("accepted %#v", in)
 		}
 	}
-	in := Input{Name: ptr("  Finance  "), Address: ptr("Finance@EXAMPLE.COM")}
+	in := Input{ConnectionID: ptr("11111111-1111-4111-8111-111111111111"), Name: ptr("  Finance  "), Address: ptr("Finance@EXAMPLE.COM")}
 	if len(in.validate(true)) != 0 || *in.Name != "Finance" || *in.Address != "finance@example.com" {
 		t.Fatal("invalid normalization")
 	}
@@ -88,7 +88,7 @@ func integration(t *testing.T) (*Service, *redis.Client) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	for _, name := range []string{"00002_authentication.sql", "00003_inboxes.sql", "00004_totp.sql", "00005_connections.sql", "00010_login_notifications.sql", "00011_notification_sender.sql"} {
+	for _, name := range []string{"00002_authentication.sql", "00003_inboxes.sql", "00004_totp.sql", "00005_connections.sql", "00008_mail.sql", "00010_login_notifications.sql", "00011_notification_sender.sql", "00026_inbox_connections.sql"} {
 		content, err := db.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			t.Fatal(err)
@@ -122,7 +122,7 @@ func seedUser(t *testing.T, s *Service, role string) string {
 }
 func create(t *testing.T, s *Service, admin, address string) Inbox {
 	t.Helper()
-	in, err := s.Create(context.Background(), admin, Input{Name: ptr("Support"), Address: ptr(address)})
+	in, err := s.Create(context.Background(), admin, Input{ConnectionID: ptr(seedConnection(t, s, "hostinger")), Name: ptr("Support"), Address: ptr(address)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestPostgresAtomicChangesAndAudit(t *testing.T) {
 	member := seedUser(t, s, "member")
 	a := create(t, s, admin, "a@example.test")
 	b := create(t, s, admin, "b@example.test")
-	_, err := s.Create(ctx, admin, Input{Name: ptr("Duplicate"), Address: ptr(a.Address)})
+	_, err := s.Create(ctx, admin, Input{ConnectionID: &a.ConnectionID, Name: ptr("Duplicate"), Address: ptr(a.Address)})
 	checkError(t, err, ErrConflict)
 	var count int
 	if err = s.db.QueryRow(ctx, `SELECT count(*) FROM inboxes`).Scan(&count); err != nil || count != 2 {
@@ -355,7 +355,9 @@ func TestPostgresHTTPAuthenticationAndAuthorization(t *testing.T) {
 	a := sessionClient(t, s, mux, admin)
 	m := sessionClient(t, s, mux, member)
 	a.request("POST", "/api/v1/admin/inboxes", `{"name":"Support","address":"Support@EXAMPLE.test"}`, 403, false)
-	w := a.request("POST", "/api/v1/admin/inboxes", `{"name":"Support","address":"Support@EXAMPLE.test"}`, 201, true)
+	cid := seedConnection(t, s, "hostinger")
+	a.request("POST", "/api/v1/admin/inboxes", `{"name":"Support","address":"Support@EXAMPLE.test"}`, 400, true)
+	w := a.request("POST", "/api/v1/admin/inboxes", `{"connection_id":"`+cid+`","name":"Support","address":"Support@EXAMPLE.test"}`, 201, true)
 	var in Inbox
 	if err = json.Unmarshal(w.Body.Bytes(), &in); err != nil {
 		t.Fatal(err)
