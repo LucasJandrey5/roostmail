@@ -39,6 +39,8 @@ For outside contributions, start with [CONTRIBUTING.md](../CONTRIBUTING.md) and 
 
 The [history progress and recovery](platform/hostinger-history.md) follow-up separates current activity from retained coverage, converges with content exceptions and reuses verified local content.
 
+The [mail visibility and loss review](platform/mail-visibility-review.md) records observed messages excluded by size limits, a failed search projection and verified receiving/recovery boundaries; current synchronization does not guarantee that every received message appears locally.
+
 The [Hostinger integration](platform/hostinger-integration.md) implements automatic token-only setup, durable history/receiving/sending, owned callbacks/polling and composition/replies. It separates official contract evidence, local tests and live validation still required. The [performance investigation](platform/hostinger-performance.md) measures local receiving/history bottlenecks and records historical experiments, the implemented scheduler/page/download optimizations and remaining live checks. [Authorized live updates](features/mail-live-updates.md) bring locally committed mail to visible lists while retaining periodic recovery and reader/search snapshots.
 
 [Private original attachment downloads](platform/attachment-storage.md) complement image previews with authorized native file downloads, local persistence and bounded recovery of older Hostinger originals.
