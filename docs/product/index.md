@@ -16,6 +16,7 @@ The product category defines the problem, boundaries, and delivery sequence.
 - [Roadmap](roadmap.md): proposed implementation milestones.
 - [Visual identity reference](visual-identity.md): monochrome identity and inbox structure applied to the workspace, plus the standalone prototype and component guide.
 - [Connections layout proposals](connections-layout-proposals.md): three mockups and the selected, implemented tabbed layout with clearer sections and concise status information.
+- [Add mailbox button proposals](add-mailbox-button-proposals.md): three placement/emphasis alternatives for the Hostinger add action, awaiting selection.
 - [Mailbox card proposals](mailbox-card-proposals.md): three variations and the selected, implemented Linha card within the accepted tabbed Connections direction.
 - [Unread indicator proposals](unread-indicator-proposals.md): four alternatives and the selected, implemented background-only unread state.
 - [Message list avatar proposals](message-list-avatar-proposals.md): selected, implemented lateral sender logos and the original placement comparison.
