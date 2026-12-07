@@ -19,9 +19,14 @@ async function attach(
   name = "notes.txt",
   buffer = Buffer.from("café\nline\x00"),
 ) {
-  await page
-    .getByLabel("Attach files", { exact: true })
-    .setInputFiles({ name, mimeType: "text/plain", buffer });
+  const chooser = page.waitForEvent("filechooser");
+  const button = page.getByRole("button", {
+    name: "Attach files",
+    exact: true,
+  });
+  await expect(button).toHaveText("");
+  await button.click();
+  await (await chooser).setFiles({ name, mimeType: "text/plain", buffer });
 }
 async function saved(page: Page) {
   await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();

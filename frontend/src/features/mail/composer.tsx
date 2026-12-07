@@ -20,7 +20,7 @@ import {
 import { richBody } from "./composition/rich-body";
 import { SubmissionStatus } from "./composition/submission-status";
 import { useTranslations } from "next-intl";
-import { LoaderCircle, Trash2 } from "lucide-react";
+import { LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import { APIError, leaveOnExpired } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
 import {
@@ -76,6 +76,7 @@ export function Composer({
   const d = useTranslations("Drafts");
   const w = useTranslations("ComposerWindow");
   const common = useTranslations("Common");
+  const attachments = useTranslations("ComposeAttachments");
   const session = useMemo(
     () => new DraftSession(owner, inbox, draftID, initial),
     [owner, inbox, draftID, initial],
@@ -581,6 +582,27 @@ export function Composer({
                     ? common("saving")
                     : t(state.checking ? "retry" : "send")}
               </button>
+            )}
+            {state.ready && !state.submitted && !state.denied && !sending && (
+              <>
+                <button
+                  type="button"
+                  className={styles.attachButton}
+                  aria-label={attachments("add")}
+                  title={attachments("add")}
+                  aria-describedby={`${id}-attachment-limits`}
+                  disabled={locked || state.conflict}
+                  onClick={() => attachmentsRef.current?.openPicker()}
+                >
+                  <Paperclip size={18} aria-hidden="true" />
+                </button>
+                <span
+                  id={`${id}-attachment-limits`}
+                  className="visually-hidden"
+                >
+                  {attachments("limits")}
+                </span>
+              </>
             )}
             {state.error &&
               !state.denied &&

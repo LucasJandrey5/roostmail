@@ -127,7 +127,7 @@ test("long attachment cards and accepted summary fit Portuguese dark narrow scre
   const name =
     "Proposta Readequada – Pregão Processo administrativo 774 – Edital 61-2025 – FORN #01 – 07-12-2026 09h25.pdf";
   const files = page.getByRole("region", { name: "Anexos da mensagem" });
-  await page.getByLabel("Anexar arquivos", { exact: true }).setInputFiles({
+  await files.getByLabel("Anexar arquivos", { exact: true }).setInputFiles({
     name,
     mimeType: "application/pdf",
     buffer: Buffer.alloc(114 * 1024),

@@ -7,7 +7,7 @@ import {
   type Ref,
   useImperativeHandle,
 } from "react";
-import { FileText, Paperclip, X, RotateCcw } from "lucide-react";
+import { FileText, X, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { asAPIError } from "@/lib/api/auth";
 import { DraftSession } from "./draft-session";
@@ -20,7 +20,10 @@ type Job = {
   state: "queued" | "uploading" | "failed";
   percent: number | null;
 };
-export type AttachmentsHandle = { pending: () => boolean };
+export type AttachmentsHandle = {
+  pending: () => boolean;
+  openPicker: () => void;
+};
 export function DraftAttachments({
   session,
   disabled,
@@ -56,6 +59,7 @@ export function DraftAttachments({
   }
   useImperativeHandle(ref, () => ({
     pending: () => jobsRef.current.length > 0,
+    openPicker: () => input.current?.click(),
   }));
   useEffect(() => {
     alive.current = true;
@@ -129,60 +133,48 @@ export function DraftAttachments({
   }
   return (
     <section className={styles.attachments} aria-label={t("title")}>
-      <div className={styles.heading}>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={disabled}
-          onClick={() => input.current?.click()}
-        >
-          <Paperclip size={16} aria-hidden="true" />
-          {t("add")}
-        </button>
-        <span>{t("limits")}</span>
-        <input
-          ref={input}
-          type="file"
-          tabIndex={-1}
-          multiple
-          className="visually-hidden"
-          aria-label={t("add")}
-          disabled={disabled}
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
-            const existing =
-              state.attachments
-                .filter((row) => ids.includes(row.id))
-                .reduce((sum, row) => sum + row.size, 0) +
-              jobsRef.current.reduce((sum, row) => sum + row.file.size, 0);
-            const count = ids.length + jobsRef.current.length;
-            if (
-              files.some(
-                (file) =>
-                  file.size > 5 * 1024 * 1024 ||
-                  new TextEncoder().encode(file.name).length > 255,
-              ) ||
-              count + files.length > 20 ||
-              existing + files.reduce((sum, file) => sum + file.size, 0) >
-                10 * 1024 * 1024
-            ) {
-              setError(true);
-              return;
-            }
-            setError(false);
-            const added = files.map((file): Job => ({
-              id: crypto.randomUUID(),
-              file,
-              state: "queued",
-              percent: null,
-            }));
-            revealFile.current = added.at(-1)?.id ?? null;
-            update([...jobsRef.current, ...added]);
-            void pump();
-          }}
-        />
-      </div>
+      <input
+        ref={input}
+        type="file"
+        tabIndex={-1}
+        multiple
+        hidden
+        aria-label={t("add")}
+        disabled={disabled}
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          event.target.value = "";
+          const existing =
+            state.attachments
+              .filter((row) => ids.includes(row.id))
+              .reduce((sum, row) => sum + row.size, 0) +
+            jobsRef.current.reduce((sum, row) => sum + row.file.size, 0);
+          const count = ids.length + jobsRef.current.length;
+          if (
+            files.some(
+              (file) =>
+                file.size > 5 * 1024 * 1024 ||
+                new TextEncoder().encode(file.name).length > 255,
+            ) ||
+            count + files.length > 20 ||
+            existing + files.reduce((sum, file) => sum + file.size, 0) >
+              10 * 1024 * 1024
+          ) {
+            setError(true);
+            return;
+          }
+          setError(false);
+          const added = files.map((file): Job => ({
+            id: crypto.randomUUID(),
+            file,
+            state: "queued",
+            percent: null,
+          }));
+          revealFile.current = added.at(-1)?.id ?? null;
+          update([...jobsRef.current, ...added]);
+          void pump();
+        }}
+      />
       {error && <p role="alert">{t("limitError")}</p>}
       <ul ref={list} className={styles.list}>
         {ids
