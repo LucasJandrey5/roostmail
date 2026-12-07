@@ -1,0 +1,64 @@
+.attachments {
+  flex: none;
+  min-width: 0;
+  padding-block: var(--space-2);
+  font-size: 13px;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.heading span,
+.help {
+  color: var(--muted);
+  font-size: 12px;
+}
+.list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+.name,
+.list a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.list a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.list button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.list button:hover {
+  background: var(--accent-soft);
+}
+.list button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .list button {
+    width: 44px;
+    height: 44px;
+  }
+}

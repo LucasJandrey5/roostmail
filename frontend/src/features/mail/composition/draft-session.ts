@@ -19,7 +19,9 @@ import {
   type Draft,
 } from "./draft-api";
 
+export type ComposeAttachment = NonNullable<Draft["attachments"]>[number];
 type Snapshot = {
+  attachments: ComposeAttachment[];
   content: DraftContent;
   version: string;
   loading: boolean;
@@ -40,6 +42,7 @@ const same = (a: DraftContent, b: DraftContent) =>
 // operation, while newer keystrokes stay separately in the per-tab buffer.
 export class DraftSession {
   private state: Snapshot = {
+    attachments: [],
     content: emptyDraft(),
     version: "0",
     loading: true,
@@ -90,6 +93,9 @@ export class DraftSession {
       operation: this.operation,
       sendVersion: this.sendVersion,
       updatedAt: new Date().toISOString(),
+      attachments: this.state.attachments.filter((row) =>
+        (this.state.content.attachment_ids ?? []).includes(row.id),
+      ),
     });
     this.update({ buffered });
   }
@@ -106,7 +112,9 @@ export class DraftSession {
     this.update({
       error: failure,
       denied,
-      ...(denied ? { content: emptyDraft(), needsSave: false } : {}),
+      ...(denied
+        ? { content: emptyDraft(), attachments: [], needsSave: false }
+        : {}),
       conflict:
         !denied &&
         (this.state.conflict ||
@@ -145,6 +153,7 @@ export class DraftSession {
         this.removeBuffer();
         this.update({
           content: contentOf(draft),
+          attachments: draft.attachments ?? [],
           version: draft.version,
           loading: false,
           ready: true,
@@ -162,6 +171,7 @@ export class DraftSession {
           !this.operation &&
           local.version !== (draft?.version ?? "0");
         this.update({
+          attachments: local?.attachments ?? draft?.attachments ?? [],
           content:
             local?.content ??
             (draft ? contentOf(draft) : (this.initial ?? emptyDraft())),
@@ -186,11 +196,42 @@ export class DraftSession {
       }
     }
   }
-  edit(field: Exclude<keyof DraftContent, "body_document">, value: string) {
+  edit(
+    field: Exclude<keyof DraftContent, "body_document" | "attachment_ids">,
+    value: string,
+  ) {
     this.editContent({ [field]: value });
   }
   editBody(body: string, document: DraftContent["body_document"]) {
     this.editContent({ body, body_document: document });
+  }
+  async ensureSaved(): Promise<boolean> {
+    if (this.state.version === "0") this.editContent({});
+    return this.flush();
+  }
+  addAttachment(file: ComposeAttachment) {
+    if (this.state.denied || this.state.submitted) return;
+    this.update({
+      attachments: [
+        ...this.state.attachments.filter((row) => row.id !== file.id),
+        file,
+      ],
+    });
+    this.editContent({
+      attachment_ids: [
+        ...(this.state.content.attachment_ids ?? []).filter(
+          (id) => id !== file.id,
+        ),
+        file.id,
+      ],
+    });
+  }
+  removeAttachment(id: string) {
+    this.editContent({
+      attachment_ids: (this.state.content.attachment_ids ?? []).filter(
+        (value) => value !== id,
+      ),
+    });
   }
   private editContent(patch: Partial<DraftContent>) {
     if (
@@ -231,7 +272,12 @@ export class DraftSession {
   }
   async flush(): Promise<boolean> {
     if (this.epoch !== draftRecoveryEpoch()) {
-      this.update({ denied: true, content: emptyDraft(), needsSave: false });
+      this.update({
+        denied: true,
+        content: emptyDraft(),
+        attachments: [],
+        needsSave: false,
+      });
       return false;
     }
     if (
@@ -264,7 +310,12 @@ export class DraftSession {
     try {
       const draft = await saveDraft(this.owner, this.inbox, this.id, operation);
       if (this.epoch !== draftRecoveryEpoch()) {
-        this.update({ denied: true, content: emptyDraft(), needsSave: false });
+        this.update({
+          denied: true,
+          content: emptyDraft(),
+          attachments: [],
+          needsSave: false,
+        });
         return false;
       }
       this.operation = undefined;
@@ -275,6 +326,15 @@ export class DraftSession {
         needsSave,
         error: null,
         conflict: false,
+        attachments: Array.from(
+          new Map(
+            [...this.state.attachments, ...(draft.attachments ?? [])].map(
+              (file) => [file.id, file],
+            ),
+          ).values(),
+        ).filter((file) =>
+          (this.state.content.attachment_ids ?? []).includes(file.id),
+        ),
       });
       if (needsSave) this.buffer();
       else {

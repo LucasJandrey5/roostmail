@@ -241,6 +241,84 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MailDraftVersion'
+  /api/v1/inboxes/{id}/drafts/{draft_id}/attachments/{attachment_id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    - name: draft_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    - name: attachment_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    put:
+      operationId: uploadComposeAttachment
+      summary: Upload one immutable private file; retry the same UUID and bytes after a lost response.
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Staged privately. Save attachment_ids on the draft to retain the file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailComposeAttachment'
+        '400':
+          $ref: ./mail.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./mail.yaml#/components/responses/Conflict
+        '413':
+          description: File exceeds 5 MiB (or request envelope exceeds 5 MiB plus 64 KiB).
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
+    get:
+      operationId: downloadComposeAttachment
+      summary: Download an attached file from your private draft with current inbox send authority.
+      tags: [Mail]
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Private original bytes with attachment disposition and no-store.
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '401':
+          $ref: ./mail.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./mail.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./mail.yaml#/components/responses/NotFound
+        '503':
+          $ref: ./mail.yaml#/components/responses/Unavailable
 components:
   schemas:
     MailDraftInput:
@@ -271,6 +349,14 @@ components:
         body:
           type: string
           maxLength: 49152
+        attachment_ids:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Private uploaded file IDs in display/send order. Explicit empty array removes attachments. Omission cannot erase existing attachments.
         body_document:
           anyOf:
           - $ref: '#/components/schemas/MailRichDocument'
@@ -329,6 +415,14 @@ components:
         body:
           type: string
           maxLength: 49152
+        attachment_ids:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Private uploaded file IDs in display/send order. Explicit empty array removes attachments. Omission cannot erase existing attachments.
         body_document:
           anyOf:
           - $ref: '#/components/schemas/MailRichDocument'
@@ -359,6 +453,11 @@ components:
         created_at:
           type: string
           format: date-time
+        attachments:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/MailComposeAttachment'
         updated_at: &id006
           type: string
           format: date-time
@@ -463,3 +562,18 @@ components:
                     type: 'null'
                   title:
                     type: 'null'
+    MailComposeAttachment:
+      type: object
+      additionalProperties: false
+      required: [id, filename, size]
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+          maxLength: 255
+        size:
+          type: integer
+          minimum: 0
+          maximum: 5242880

@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,6 +19,7 @@ import (
 
 	host "roostmail/backend/internal/integrations/hostinger"
 	"roostmail/backend/internal/mail"
+	"roostmail/backend/internal/mailfiles"
 	"roostmail/backend/internal/platform/secretbox"
 )
 
@@ -27,6 +29,7 @@ type hostingerFixture struct {
 	messages                    map[string]map[int64]string
 	hooks                       map[string]host.Webhook
 	revoked                     bool
+	lastSend                    host.Send
 	sendMode                    string
 	sends, creates, regenerates int
 }
@@ -143,6 +146,9 @@ func (f *hostingerFixture) RoundTrip(r *http.Request) (*http.Response, error) {
 				return nil, fmt.Errorf("unexpected webhook route %s", path)
 			}
 		case "send":
+			if e := json.NewDecoder(r.Body).Decode(&f.lastSend); e != nil {
+				return nil, e
+			}
 			f.sends++
 			status = 204
 			switch f.sendMode {
@@ -752,5 +758,76 @@ func TestHostingerAccessLossFencesSourceAndRestoresJobs(t *testing.T) {
 	runHostinger(t, s, "discovery")
 	if countSQL(t, s, `SELECT count(*) FROM hostinger_jobs WHERE source_id=$1::uuid AND source_generation=2 AND cursor='{}'::jsonb`, b.SourceID) != 3 || countSQL(t, s, `SELECT count(*) FROM mail_sources WHERE connection_id=$1::uuid`, c.ID) != 1 {
 		t.Fatal("restore did not resume fenced jobs without duplication")
+	}
+}
+
+func TestHostingerPrivateDraftAttachmentDispatch(t *testing.T) {
+	for _, missing := range []bool{false, true} {
+		t.Run(fmt.Sprint(missing), func(t *testing.T) {
+			s, remote, admin := hostingerSetup(t)
+			ctx := context.Background()
+			c := hostingerConnection(t, s, admin, "one")
+			runHostinger(t, s, "discovery")
+			box := sourceFor(t, s, c.ID)
+			store, e := mailfiles.Open(t.TempDir(), 100<<20, 0)
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer store.Close()
+			s.WithFiles(store)
+			m := mail.NewService(s.db, s.key).WithFiles(store)
+			draftID := id()
+			input := mail.DraftInput{DraftContent: mail.DraftContent{ToInput: "recipient@example.test", Subject: "Private file", Body: "Synthetic attachment"}, Version: "0", MutationID: id()}
+			if _, e = m.SaveDraft(ctx, admin, box.InboxID, draftID, input); e != nil {
+				t.Fatal(e)
+			}
+			data := []byte("binary\x00text\n\xff")
+			file, e := m.UploadComposeFile(ctx, admin, box.InboxID, draftID, id(), "fixture.txt", data)
+			if e != nil {
+				t.Fatal(e)
+			}
+			input.Version = "1"
+			input.MutationID = id()
+			input.AttachmentIDs = []string{file.ID}
+			saved, e := m.SaveDraft(ctx, admin, box.InboxID, draftID, input)
+			if e != nil {
+				t.Fatal(e)
+			}
+			sent, e := m.SendDraft(ctx, admin, box.InboxID, draftID, saved.Version)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if missing {
+				var key string
+				if e = s.db.QueryRow(ctx, `SELECT file_key FROM mail_compose_files WHERE id=$1::uuid`, file.ID).Scan(&key); e != nil {
+					t.Fatal(e)
+				}
+				if e = store.Delete(key); e != nil {
+					t.Fatal(e)
+				}
+			}
+			if _, e = s.ProcessHostingerOutgoing(ctx); e != nil {
+				t.Fatal(e)
+			}
+			outcome, e := m.Outgoing(ctx, admin, box.InboxID, sent.Outgoing.ID)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if missing {
+				if outcome.State != "rejected" || outcome.ErrorCode != "mail_attachment_unavailable" || remote.sends != 0 {
+					t.Fatal("missing attachment was sent", outcome, remote.sends)
+				}
+			} else {
+				if outcome.State != "accepted" || remote.sends != 1 || len(remote.lastSend.Attachments) != 1 || !bytes.Equal(remote.lastSend.Attachments[0].Content, data) || remote.lastSend.Attachments[0].ContentType != "application/octet-stream" {
+					t.Fatal("incorrect attachment dispatch", outcome, remote.lastSend)
+				}
+			}
+			if _, e = s.ProcessHostingerOutgoing(ctx); e != nil {
+				t.Fatal(e)
+			}
+			if (!missing && remote.sends != 1) || (missing && remote.sends != 0) {
+				t.Fatal("duplicate send")
+			}
+		})
 	}
 }

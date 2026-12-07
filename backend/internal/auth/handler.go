@@ -200,6 +200,9 @@ func (h *Handler) limited(handler func(http.ResponseWriter, *http.Request, User)
 	return h.scoped(false, true, handler)
 }
 func (h *Handler) scoped(admin, limited bool, handler func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
+	return h.scopedMedia(admin, limited, "application/json", handler)
+}
+func (h *Handler) scopedMedia(admin, limited bool, media string, handler func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, err := h.current(r)
 		var state MFAState
@@ -224,7 +227,7 @@ func (h *Handler) scoped(admin, limited bool, handler func(http.ResponseWriter, 
 			return
 		}
 		if r.Method != "GET" {
-			if err := h.mutation(r); err != nil {
+			if err := h.mutationMedia(r, media); err != nil {
 				if strings.HasPrefix(r.URL.Path, "/api/v1/auth/mfa/") || r.URL.Path == "/api/v1/admin/auth-policy" {
 					h.mfaFailure(w, r, user, err)
 				} else {

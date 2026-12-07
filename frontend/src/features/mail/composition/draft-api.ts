@@ -13,11 +13,28 @@ function checkDraft(d: Draft, owner: string, inbox: string, id: string) {
     !/^[1-9][0-9]{0,18}$/.test(d.version) ||
     !["active", "submitted"].includes(d.state) ||
     Object.keys(emptyDraft()).some((key) =>
-      key === "body_document"
-        ? d.body_document != null &&
-          (d.body_document.version !== 1 || d.body_document.doc?.type !== "doc")
-        : typeof d[key as keyof Draft] !== "string",
+      key === "attachment_ids"
+        ? d.attachment_ids != null &&
+          (!Array.isArray(d.attachment_ids) ||
+            d.attachment_ids.length > 20 ||
+            d.attachment_ids.some((id) => !uuid(id)))
+        : key === "body_document"
+          ? d.body_document != null &&
+            (d.body_document.version !== 1 ||
+              d.body_document.doc?.type !== "doc")
+          : typeof d[key as keyof Draft] !== "string",
     ) ||
+    (d.attachments !== undefined &&
+      (!Array.isArray(d.attachments) ||
+        d.attachments.length > 20 ||
+        d.attachments.some(
+          (file) =>
+            !uuid(file.id) ||
+            typeof file.filename !== "string" ||
+            !Number.isSafeInteger(file.size) ||
+            file.size < 0 ||
+            file.size > 5 * 1024 * 1024,
+        ))) ||
     (d.state === "submitted" &&
       (!d.outgoing ||
         !uuid(d.outgoing.id) ||

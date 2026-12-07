@@ -243,3 +243,7 @@ At desktop widths, the trailing Delete, Archive/Move to Inbox and read/unread co
 ### Composition stage 4
 
 [Rich formatting](docs/features/composer-formatting.md) replaces the plain textarea with a labeled multiline editor and a flat bottom toolbar, reusing the stage-1 proof and the window's existing tokens. Bold/italic/underline/link/list controls expose pressed states and keyboard navigation; mobile controls remain 44px and body text 16px. The native link dialog preserves selection and returns focus without submitting/minimizing the composer. Pasted content and editor limits produce local feedback; Go independently validates stored documents and generates HTML/plain alternatives. This increment preserves the window geometry, palette, fonts and logo.
+
+### Composition stage 5
+
+[Attachments](docs/features/composer-attachments.md) extend the flat composer with a native picker, compact filename/size rows, explicit Remove/Retry and announced upload states. The body retains its intrinsic height so formatting controls cannot overlap attachment rows as content scrolls. Coarse-pointer controls remain 44px; existing focus, tokens, window/footer geometry and English/pt-BR conventions are preserved. Pending files explain why sending/closing/sender changes are temporarily unavailable; no new visual system or dependency is introduced.

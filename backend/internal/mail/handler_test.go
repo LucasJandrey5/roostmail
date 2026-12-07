@@ -1,15 +1,18 @@
 package mail
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"roostmail/backend/internal/mailfiles"
 	"strings"
 	"testing"
 	"time"
@@ -59,7 +62,7 @@ func TestPostgresHTTPAuthorityCSRFAndRemovedRoutes(t *testing.T) {
 	f.importAll(t)
 	list, e := f.s.Threads(ctx, f.reader, f.src.InboxID, "inbox", "", 10)
 	must(t, e)
-	request := func(user, method, path, body string, csrf bool) *httptest.ResponseRecorder {
+	request := func(user, method, path, body string, csrf bool, contentType ...string) *httptest.ResponseRecorder {
 		t.Helper()
 		rawToken := sha256.Sum256([]byte("mail-fixture-" + user))
 		token := base64.RawURLEncoding.EncodeToString(rawToken[:])
@@ -77,6 +80,9 @@ func TestPostgresHTTPAuthorityCSRFAndRemovedRoutes(t *testing.T) {
 		_ = json.Unmarshal(response.Body.Bytes(), &v)
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
+		if len(contentType) > 0 {
+			r.Header.Set("Content-Type", contentType[0])
+		}
 		r.AddCookie(&http.Cookie{Name: "ti_session", Value: token})
 		for _, cookie := range response.Result().Cookies() {
 			r.AddCookie(cookie)
@@ -128,6 +134,56 @@ func TestPostgresHTTPAuthorityCSRFAndRemovedRoutes(t *testing.T) {
 	}
 	if w := request(f.admin, "GET", draftPath, "", false); w.Code != 404 {
 		t.Fatal("discarded draft body", w.Code)
+	}
+	// Multipart uploads retain the existing session/MFA/CSRF/owner boundary.
+	store, e := mailfiles.Open(t.TempDir(), 100<<20, 0)
+	must(t, e)
+	defer store.Close()
+	f.s.WithFiles(store)
+	uploadDraft := newID()
+	_, e = f.s.SaveDraft(ctx, f.admin, f.src.InboxID, uploadDraft, draftInput("0", "Upload body"))
+	must(t, e)
+	var multipartBody bytes.Buffer
+	writer := multipart.NewWriter(&multipartBody)
+	part, e := writer.CreateFormFile("file", "notes.txt")
+	must(t, e)
+	_, e = part.Write([]byte("one\ntwo\x00"))
+	must(t, e)
+	must(t, writer.Close())
+	uploadID := newID()
+	uploadPath := base + "/drafts/" + uploadDraft + "/attachments/" + uploadID
+	if w := request(f.admin, "PUT", uploadPath, multipartBody.String(), false, writer.FormDataContentType()); w.Code != 403 {
+		t.Fatal("upload without CSRF", w.Code)
+	}
+	if w := request(f.reader, "PUT", uploadPath, multipartBody.String(), true, writer.FormDataContentType()); w.Code != 404 {
+		t.Fatal("foreign upload", w.Code)
+	}
+	exec(t, f.s, `UPDATE inbox_memberships SET can_send=false WHERE inbox_id=$1::uuid AND user_id=$2::uuid`, f.src.InboxID, f.other)
+	if w := request(f.other, "PUT", uploadPath, multipartBody.String(), true, writer.FormDataContentType()); w.Code != 403 {
+		t.Fatal("read-only multipart upload", w.Code)
+	}
+	exec(t, f.s, `UPDATE inbox_memberships SET can_send=true WHERE inbox_id=$1::uuid AND user_id=$2::uuid`, f.src.InboxID, f.other)
+	if w := request(f.admin, "PUT", uploadPath, `{}`, true); w.Code != 403 {
+		t.Fatal("JSON upload accepted", w.Code)
+	}
+	if w := request(f.admin, "PUT", "/api/v1/auth/preferences", multipartBody.String(), true, writer.FormDataContentType()); w.Code != 403 {
+		t.Fatal("multipart allowed on JSON-only account route", w.Code)
+	}
+	if w := request(f.admin, "PUT", uploadPath, multipartBody.String(), true, writer.FormDataContentType()); w.Code != 200 {
+		t.Fatal("multipart upload", w.Code, w.Body.String())
+	}
+	if w := request(f.admin, "GET", uploadPath, "", false); w.Code != 404 {
+		t.Fatal("unattached download", w.Code)
+	}
+	attach := draftInput("1", "Upload body")
+	attach.AttachmentIDs = []string{uploadID}
+	_, e = f.s.SaveDraft(ctx, f.admin, f.src.InboxID, uploadDraft, attach)
+	must(t, e)
+	if w := request(f.admin, "GET", uploadPath, "", false); w.Code != 200 || w.Body.String() != "one\ntwo\x00" || w.Header().Get("Content-Type") != "application/octet-stream" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("private upload download", w.Code, w.Header())
+	}
+	if w := request(f.reader, "GET", uploadPath, "", false); w.Code != 404 {
+		t.Fatal("foreign private download", w.Code)
 	}
 	// Recipient/body limits are independent; the combined valid draft can exceed
 	// the legacy outgoing endpoint's 64 KiB transport bound.

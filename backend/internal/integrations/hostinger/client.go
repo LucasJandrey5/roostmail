@@ -97,7 +97,7 @@ type Ref struct {
 }
 
 // Attachment is the official send payload. JSON encodes Content as base64;
-// files remain local until a future authorized composer dispatch supplies them.
+// files remain private/local until an authorized composer dispatch supplies them.
 type Attachment struct {
 	Filename    string `json:"filename"`
 	Content     []byte `json:"content"`

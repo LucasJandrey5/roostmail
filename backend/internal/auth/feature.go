@@ -67,3 +67,20 @@ func (h *Handler) ConfirmPassword(w http.ResponseWriter, r *http.Request, user U
 	}
 	return true
 }
+
+// ProtectUpload opts one PUT route into multipart without weakening JSON-only
+// account mutations. Session, MFA, Origin and session-bound CSRF remain shared.
+func (h *Handler) ProtectUpload(next func(http.ResponseWriter, *http.Request, User)) http.HandlerFunc {
+	protected := h.scopedMedia(false, false, "multipart/form-data", next)
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if r.Method != http.MethodPut {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		protected(w, r.WithContext(ctx))
+	}
+}

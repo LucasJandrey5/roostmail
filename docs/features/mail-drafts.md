@@ -11,7 +11,7 @@ tags: [features, mail, composition, drafts]
 
 Composition stage 2 adds durable drafts to the existing plain-text composer. The owner authorized this next step after [stage 1 validation](../engineering/composer-validation.md). [Draft ownership](../decisions/draft-ownership.md) is individual per user and inbox, including for administrators. Shared reading, folders and favorites remain separate collaboration state.
 
-This delivery covers incomplete recipients, Cc/Bcc, subject, body, replies, automatic saving, resuming, explicit discard, concurrency and durable send recovery. The initial stage-2 pane used the current inbox as sender. [Stage 3](composer-window.md) now supplies floating/minimized/expanded composition, mobile presentation and confirmed sender selection; [stage 4 formatting](composer-formatting.md) now persists validated rich documents and generates outgoing HTML/plain text; outgoing uploads remain stage 5. Scheduling is excluded.
+This delivery covers incomplete recipients, Cc/Bcc, subject, body, replies, automatic saving, resuming, explicit discard, concurrency and durable send recovery. The initial stage-2 pane used the current inbox as sender. [Stage 3](composer-window.md) now supplies floating/minimized/expanded composition, mobile presentation and confirmed sender selection; [stage 4 formatting](composer-formatting.md) now persists validated rich documents and generates outgoing HTML/plain text; [stage 5 attachments](composer-attachments.md) now persists ordered private file membership. Scheduling is excluded.
 
 ## User flow
 
@@ -68,7 +68,7 @@ The existing worker distinguishes queued, dispatching, accepted, sent, delivered
 
 ## Verification and remaining limits
 
-[Stage 2 verification](../engineering/testing.md#composition-stage-2-drafts) records actual checks, local migration and remaining device/provider limitations. This stage uses synthetic browser responses and disposable PostgreSQL/Redis; it does not claim a new live Hostinger delivery check. Outgoing attachments, shared editing, retention cleanup and complete-tab offline recovery remain outside this increment.
+[Stage 2 verification](../engineering/testing.md#composition-stage-2-drafts) records actual checks, local migration and remaining device/provider limitations. This stage uses synthetic browser responses and disposable PostgreSQL/Redis; it does not claim a new live Hostinger delivery check. Shared editing, retention cleanup and complete-tab offline recovery remain outside this increment.
 
 ## Related notes
 

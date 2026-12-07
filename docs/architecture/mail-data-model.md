@@ -49,3 +49,7 @@ Queries use a repeatable-read authorized snapshot. Signed cursors bind resource/
 Hostinger adds occurrence/checkpoint/intent storage through [migration 14](../../backend/db/migrations/00014_hostinger.sql), without changing these local message/read invariants. [Its identity rules](../platform/hostinger-integration.md#durable-work-identity-and-progress) explain folder/UID/raw digests, unambiguous moves, inaccessible-source generation fences and retained local content.
 
 [Shared Trash](../features/mail-trash.md) reuses existing folder/cutoff/audit storage for reversible local deletion and restoration. New arrivals preserve Trash; no message, attachment or file reference is removed by placement.
+
+## Private outgoing file references
+
+[Migration 24](../../backend/db/migrations/00024_compose_attachments.sql) adds owner-scoped `mail_compose_files` metadata and bounded, ordered `attachment_ids` UUID arrays on drafts/outgoing intents. [Composer attachments](../features/composer-attachments.md) defines explicit membership saves, canonical retry/CAS, server-only immutable intent references, byte/count quotas and cleanup serialization. Binary data stays in the private file adapter; outgoing JSON does not embed file bytes. Copies retain the same immutable owner-scoped references.

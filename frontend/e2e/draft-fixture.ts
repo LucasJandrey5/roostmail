@@ -11,6 +11,14 @@ export class DraftServer {
   saves: Input[] = [];
   sendAttempts: Record<string, unknown>[] = [];
   remoteIntents = 0;
+  uploads = new Map<
+    string,
+    { id: string; filename: string; size: number; bytes: Buffer }
+  >();
+  uploadAttempts: string[] = [];
+  failUpload = false;
+  interruptUploadOnce = false;
+  delayUpload = 0;
   failSave = false;
   interruptSaveOnce = false;
   interruptSendOnce = false;
@@ -39,7 +47,13 @@ export class DraftServer {
         const { mutation: _mutation, discarded: _discarded, ...value } = row;
         void _mutation;
         void _discarded;
-        return value;
+        return {
+          ...value,
+          attachments: (value.attachment_ids ?? []).map((id) => {
+            const file = this.uploads.get(id)!;
+            return { id: file.id, filename: file.filename, size: file.size };
+          }),
+        };
       };
       if (!id)
         return route.fulfill({
@@ -67,6 +81,53 @@ export class DraftServer {
         });
       let row = this.rows.get(id);
       if (row && row.inbox_id !== inbox) return fail(404, "mail_not_found");
+      if (path[7] === "attachments") {
+        if (!row || row.discarded) return fail(404, "mail_not_found");
+        const attachmentID = path[8];
+        if (method === "GET") {
+          const file = this.uploads.get(attachmentID);
+          return file && row.attachment_ids?.includes(attachmentID)
+            ? route.fulfill({
+                body: file.bytes,
+                contentType: "application/octet-stream",
+                headers: {
+                  "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+                },
+              })
+            : fail(404, "mail_not_found");
+        }
+        if (method !== "PUT" || row.state !== "active")
+          return fail(409, "mail_state_conflict");
+        this.uploadAttempts.push(attachmentID);
+        if (this.failUpload) return fail(503, "service_unavailable");
+        const raw = route.request().postDataBuffer()!;
+        const headerEnd = raw.indexOf("\r\n\r\n");
+        const boundary = route
+          .request()
+          .headers()
+          ["content-type"].split("boundary=")[1];
+        const filename = /filename="([^"]*)"/.exec(
+          raw.subarray(0, headerEnd).toString("utf8"),
+        )![1];
+        const bytes = raw.subarray(
+          headerEnd + 4,
+          raw.indexOf(`\r\n--${boundary}`, headerEnd + 4),
+        );
+        const file = { id: attachmentID, filename, size: bytes.length, bytes };
+        const old = this.uploads.get(attachmentID);
+        if (old && (!old.bytes.equals(bytes) || old.filename !== filename))
+          return fail(409, "mail_state_conflict");
+        this.uploads.set(attachmentID, file);
+        if (this.delayUpload)
+          await new Promise((resolve) => setTimeout(resolve, this.delayUpload));
+        if (this.interruptUploadOnce) {
+          this.interruptUploadOnce = false;
+          return route.abort("failed");
+        }
+        return route.fulfill({
+          json: { id: file.id, filename: file.filename, size: file.size },
+        });
+      }
       if (method === "GET")
         return row && !row.discarded
           ? route.fulfill({ json: serial(row) })

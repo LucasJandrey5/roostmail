@@ -78,7 +78,7 @@ services:
       - ../.cache/go-build:/tmp/go-build
       - ../.cache/go-mod:/tmp/go-mod
       - auth_keys:/run/auth-keys:ro
-      - mail_files:/run/mailfiles:ro
+      - mail_files:/run/mailfiles
     command: [sh, -c, "go build -o /tmp/roostmail-api ./cmd/api && exec /tmp/roostmail-api"]
     init: true
     depends_on:

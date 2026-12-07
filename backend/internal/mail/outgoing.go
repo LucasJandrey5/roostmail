@@ -14,6 +14,7 @@ import (
 )
 
 type OutgoingInput struct {
+	fileIDs []string
 	// Only the server renderer may populate this field; JSON cannot supply HTML.
 	html           string
 	RequestID      string   `json:"request_id"`
@@ -32,6 +33,7 @@ type Outgoing struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 type Dispatch struct {
+	AttachmentIDs []string
 	Outgoing
 	Token, CID, SID, Inbox, Actor, Remote, ReplyDigest string
 	Generation, SourceGeneration                       int64
@@ -108,9 +110,9 @@ func (s *Service) queueOutgoingTx(ctx context.Context, tx pgx.Tx, actor, inbox s
 	// The request key protects a user's repeated submissions. Reusing a key with
 	// different immutable content is an error, never a second remote send.
 	var o Outgoing
-	e = tx.QueryRow(ctx, `INSERT INTO mail_outgoing(inbox_id,source_id,connection_id,actor_id,request_id,generation,source_generation,payload,reply_message_id,reply_digest) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6,$7,$8,$9::uuid,$10) ON CONFLICT(actor_id,inbox_id,request_id) DO NOTHING RETURNING `+outgoingColumns, inbox, sid, cid, actor, in.RequestID, gen, sgen, b, nullableString(in.ReplyMessageID), nullableString(replyDigest)).Scan(&o.ID, &o.State, &o.ErrorCode, &o.CreatedAt, &o.UpdatedAt)
+	e = tx.QueryRow(ctx, `INSERT INTO mail_outgoing(inbox_id,source_id,connection_id,actor_id,request_id,generation,source_generation,payload,reply_message_id,reply_digest,attachment_ids) VALUES($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6,$7,$8,$9::uuid,$10,$11::uuid[]) ON CONFLICT(actor_id,inbox_id,request_id) DO NOTHING RETURNING `+outgoingColumns, inbox, sid, cid, actor, in.RequestID, gen, sgen, b, nullableString(in.ReplyMessageID), nullableString(replyDigest), nonnilIDs(in.fileIDs)).Scan(&o.ID, &o.State, &o.ErrorCode, &o.CreatedAt, &o.UpdatedAt)
 	if errors.Is(e, pgx.ErrNoRows) {
-		e = tx.QueryRow(ctx, `SELECT `+outgoingColumns+` FROM mail_outgoing WHERE actor_id=$1::uuid AND inbox_id=$2::uuid AND request_id=$3::uuid AND payload=$4::jsonb AND reply_message_id IS NOT DISTINCT FROM $5::uuid`, actor, inbox, in.RequestID, b, nullableString(in.ReplyMessageID)).Scan(&o.ID, &o.State, &o.ErrorCode, &o.CreatedAt, &o.UpdatedAt)
+		e = tx.QueryRow(ctx, `SELECT `+outgoingColumns+` FROM mail_outgoing WHERE actor_id=$1::uuid AND inbox_id=$2::uuid AND request_id=$3::uuid AND payload=$4::jsonb AND reply_message_id IS NOT DISTINCT FROM $5::uuid AND attachment_ids=$6::uuid[]`, actor, inbox, in.RequestID, b, nullableString(in.ReplyMessageID), nonnilIDs(in.fileIDs)).Scan(&o.ID, &o.State, &o.ErrorCode, &o.CreatedAt, &o.UpdatedAt)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return o, errConflict
 		}
@@ -167,7 +169,7 @@ func (s *Service) ClaimOutgoing(ctx context.Context, token string) (Dispatch, bo
 		return d, false, nil
 	}
 	var raw []byte
-	e = tx.QueryRow(ctx, `SELECT o.id::text,o.connection_id::text,o.source_id::text,o.inbox_id::text,o.actor_id::text,o.generation,o.source_generation,o.payload,COALESCE(o.reply_digest,''),s.remote_inbox_id FROM mail_outgoing o JOIN mail_sources s ON s.id=o.source_id JOIN provider_connections c ON c.id=o.connection_id WHERE o.state='queued' AND NOT COALESCE(c.mail_lease_until>now(),false) ORDER BY o.created_at,o.id FOR UPDATE OF o SKIP LOCKED LIMIT 1`).Scan(&d.ID, &d.CID, &d.SID, &d.Inbox, &d.Actor, &d.Generation, &d.SourceGeneration, &raw, &d.ReplyDigest, &d.Remote)
+	e = tx.QueryRow(ctx, `SELECT o.id::text,o.connection_id::text,o.source_id::text,o.inbox_id::text,o.actor_id::text,o.generation,o.source_generation,o.payload,o.attachment_ids::text[],COALESCE(o.reply_digest,''),s.remote_inbox_id FROM mail_outgoing o JOIN mail_sources s ON s.id=o.source_id JOIN provider_connections c ON c.id=o.connection_id WHERE o.state='queued' AND NOT COALESCE(c.mail_lease_until>now(),false) ORDER BY o.created_at,o.id FOR UPDATE OF o SKIP LOCKED LIMIT 1`).Scan(&d.ID, &d.CID, &d.SID, &d.Inbox, &d.Actor, &d.Generation, &d.SourceGeneration, &raw, &d.AttachmentIDs, &d.ReplyDigest, &d.Remote)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return d, false, nil
 	}

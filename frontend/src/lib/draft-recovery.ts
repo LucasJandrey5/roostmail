@@ -7,6 +7,7 @@ export type DraftContent = Pick<
   | "bcc_input"
   | "subject"
   | "body"
+  | "attachment_ids"
   | "body_document"
   | "reply_message_id"
 >;
@@ -20,6 +21,7 @@ export type Recovery = {
   operation?: DraftInput;
   sendVersion?: string;
   updatedAt: string;
+  attachments?: components["schemas"]["MailComposeAttachment"][];
 };
 const prefix = "roostmail-draft-recovery:";
 let epoch = 0;
@@ -35,13 +37,15 @@ export const emptyDraft = (): DraftContent => ({
   subject: "",
   body: "",
   body_document: null,
+  attachment_ids: [],
   reply_message_id: "",
 });
 export function contentOf(value: DraftContent): DraftContent {
   return Object.fromEntries(
     Object.keys(emptyDraft()).map((key) => [
       key,
-      value[key as keyof DraftContent] ?? null,
+      value[key as keyof DraftContent] ??
+        (key === "attachment_ids" ? [] : null),
     ]),
   ) as DraftContent;
 }
@@ -106,11 +110,17 @@ export function readRecoveries(owner: string, inbox: string): Recovery[] {
           !/^(0|[1-9][0-9]{0,18})$/.test(value.version) ||
           !value.content ||
           Object.keys(emptyDraft()).some((field) =>
-            field === "body_document"
-              ? value.content.body_document != null &&
-                (value.content.body_document.version !== 1 ||
-                  value.content.body_document.doc?.type !== "doc")
-              : typeof value.content[field as keyof DraftContent] !== "string",
+            field === "attachment_ids"
+              ? value.content.attachment_ids != null &&
+                (!Array.isArray(value.content.attachment_ids) ||
+                  value.content.attachment_ids.length > 20 ||
+                  value.content.attachment_ids.some((id) => !uuid(id)))
+              : field === "body_document"
+                ? value.content.body_document != null &&
+                  (value.content.body_document.version !== 1 ||
+                    value.content.body_document.doc?.type !== "doc")
+                : typeof value.content[field as keyof DraftContent] !==
+                  "string",
           ) ||
           Date.now() - Date.parse(value.updatedAt) > 86400000 ||
           !Number.isFinite(Date.parse(value.updatedAt))
@@ -126,6 +136,20 @@ export function readRecoveries(owner: string, inbox: string): Recovery[] {
           sessionStorage.removeItem(name);
           continue;
         }
+        if (
+          !Array.isArray(value.attachments) ||
+          value.attachments.length > 20 ||
+          value.attachments.some(
+            (file) =>
+              !uuid(file.id) ||
+              typeof file.filename !== "string" ||
+              !Number.isSafeInteger(file.size) ||
+              file.size < 0 ||
+              file.size > 5 * 1024 * 1024,
+          )
+        )
+          value.attachments = [];
+        value.content = contentOf(value.content);
         records.push(value);
       } catch {
         sessionStorage.removeItem(name);

@@ -1092,6 +1092,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/inboxes/{id}/drafts/{draft_id}/attachments/{attachment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        draft_id: string;
+        attachment_id: string;
+      };
+      cookie?: never;
+    };
+    /** Download an attached file from your private draft with current inbox send authority. */
+    get: operations["downloadComposeAttachment"];
+    /** Upload one immutable private file; retry the same UUID and bytes after a lost response. */
+    put: operations["uploadComposeAttachment"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1667,6 +1689,12 @@ export interface components {
       /** Format: date-time */
       updated_at: string;
     };
+    MailComposeAttachment: {
+      /** Format: uuid */
+      id: string;
+      filename: string;
+      size: number;
+    };
     /** @description Version 1 supports paragraphs, hard breaks, bold, italic, underline, explicit HTTP/HTTPS/mailto links and lists. Maximum 256 KiB canonical JSON, 2048 nodes and depth 12. No client HTML is accepted. */
     MailRichDocument: {
       /** @constant */
@@ -1709,6 +1737,8 @@ export interface components {
       bcc_input: string;
       subject: string;
       body: string;
+      /** @description Private uploaded file IDs in display/send order. Explicit empty array removes attachments. Omission cannot erase existing attachments. */
+      attachment_ids?: string[];
       /** @description Optional versioned rich body. Omit or null for legacy plain text. Body must equal its server-defined plain rendering. */
       body_document?: components["schemas"]["MailRichDocument"] | null;
       /** @description Empty, or the UUID of a local message in this inbox. */
@@ -1727,6 +1757,8 @@ export interface components {
       bcc_input: string;
       subject: string;
       body: string;
+      /** @description Private uploaded file IDs in display/send order. Explicit empty array removes attachments. Omission cannot erase existing attachments. */
+      attachment_ids?: string[];
       /** @description Optional versioned rich body. Omit or null for legacy plain text. Body must equal its server-defined plain rendering. */
       body_document?: components["schemas"]["MailRichDocument"] | null;
       /** @description Empty, or the UUID of a local message in this inbox. */
@@ -1743,6 +1775,7 @@ export interface components {
       outgoing: components["schemas"]["MailOutgoing"] | null;
       /** Format: date-time */
       created_at: string;
+      attachments?: components["schemas"]["MailComposeAttachment"][];
       /** Format: date-time */
       updated_at: string;
     };
@@ -6448,6 +6481,80 @@ export interface operations {
         };
         content?: never;
       };
+    };
+  };
+  downloadComposeAttachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        draft_id: string;
+        attachment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Private original bytes with attachment disposition and no-store. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  uploadComposeAttachment: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: string;
+        draft_id: string;
+        attachment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Staged privately. Save attachment_ids on the draft to retain the file. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailComposeAttachment"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      /** @description File exceeds 5 MiB (or request envelope exceeds 5 MiB plus 64 KiB). */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      503: components["responses"]["Unavailable"];
     };
   };
 }

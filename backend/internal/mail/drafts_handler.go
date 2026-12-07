@@ -6,6 +6,7 @@ import (
 )
 
 func (h *Handler) registerDrafts(mux *http.ServeMux) {
+	h.registerComposeAttachments(mux)
 	bind := func(pattern string, fn func(http.ResponseWriter, *http.Request, auth.User)) {
 		mux.HandleFunc(pattern, h.auth.Protect(false, fn))
 	}

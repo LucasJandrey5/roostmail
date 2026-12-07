@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RoostMail API
-  version: 0.16.0
+  version: 0.17.0
   description: RoostMail authentication, TOTP, inbox permissions, local mail reading/search, Resend sign-in notices
     and independent Hostinger discovery, history, receiving, authorized outgoing intents and private user/inbox drafts. Provider acceptance
     does not confirm recipient delivery.
@@ -1286,6 +1286,8 @@ paths:
     $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1hostinger
   /api/v1/webhooks/hostinger/{sid}/{owner}:
     $ref: ./providers.yaml#/paths/~1api~1v1~1webhooks~1hostinger~1{sid}~1{owner}
+  /api/v1/inboxes/{id}/drafts/{draft_id}/attachments/{attachment_id}:
+    $ref: ./mail-drafts.yaml#/paths/~1api~1v1~1inboxes~1{id}~1drafts~1{draft_id}~1attachments~1{attachment_id}
 components:
   schemas:
     MailAttachmentDownload:
@@ -1622,6 +1624,8 @@ components:
       $ref: ./mail.yaml#/components/schemas/MailOutgoingInput
     MailOutgoing:
       $ref: ./mail.yaml#/components/schemas/MailOutgoing
+    MailComposeAttachment:
+      $ref: ./mail-drafts.yaml#/components/schemas/MailComposeAttachment
     MailRichDocument:
       $ref: ./mail-drafts.yaml#/components/schemas/MailRichDocument
     MailRichNode:

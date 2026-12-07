@@ -125,7 +125,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 260px;
+  min-height: 200px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -144,7 +144,7 @@
 .editor[data-composer-editor] .content :global(.tiptap) {
   flex: 1;
   min-width: 0;
-  min-height: 180px;
+  min-height: 120px;
   max-height: none;
   padding: var(--space-3) 2px;
 }

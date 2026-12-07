@@ -288,9 +288,25 @@ func (s *Service) CleanupFiles(ctx context.Context) error {
 	if s.files == nil {
 		return nil
 	}
+	// File references are bound under a shared lock; cleanup takes it exclusively
+	// so an older staging record cannot disappear while another draft adopts it.
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('roostmail/compose-files',0))`); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM mail_compose_files f WHERE f.id IN (SELECT x.id FROM mail_compose_files x WHERE x.created_at<now()-interval '24 hours' AND NOT EXISTS(SELECT 1 FROM mail_drafts d WHERE x.id=ANY(d.attachment_ids)) AND NOT EXISTS(SELECT 1 FROM mail_outgoing o WHERE x.id=ANY(o.attachment_ids)) ORDER BY x.created_at LIMIT 100)`); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
 	referenced := func(key string) (bool, error) {
 		var exists bool
-		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1)`, key).Scan(&exists)
+		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1)`, key).Scan(&exists)
 		return exists, err
 	}
 	rows, err := s.db.Query(ctx, `SELECT file_key FROM mail_file_deletions WHERE due_at<now() ORDER BY due_at LIMIT 100`)
@@ -327,7 +343,7 @@ func (s *Service) CleanupFiles(ctx context.Context) error {
 	}
 	return s.files.Sweep(ctx, func(key string) (bool, error) {
 		var keep bool
-		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_file_deletions WHERE file_key=$1 AND due_at>now())`, key).Scan(&keep)
+		err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mail_attachments WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_compose_files WHERE file_key=$1) OR EXISTS(SELECT 1 FROM mail_file_deletions WHERE file_key=$1 AND due_at>now())`, key).Scan(&keep)
 		return keep, err
 	})
 }

@@ -722,7 +722,6 @@
     "retry": "Consultar solicitação",
     "cancel": "Cancelar",
     "close": "Fechar",
-    "attachments": "Anexos ainda não estão disponíveis.",
     "states": {
       "queued": "Na fila. A permissão de envio será verificada novamente antes do processamento.",
       "dispatching": "Enviando a solicitação à Hostinger…",
@@ -733,7 +732,8 @@
       "rejected": "A mensagem não foi aceita para envio. Confira a conexão, os destinatários e sua permissão de envio."
     },
     "checkHelp": "A resposta foi interrompida. Consulte a solicitação para recuperar o mesmo pedido; o conteúdo fica bloqueado para evitar envios duplicados.",
-    "bodyRequired": "Escreva uma mensagem antes de enviar."
+    "bodyRequired": "Escreva uma mensagem antes de enviar.",
+    "attachmentUnavailable": "Não foi possível ler um anexo salvo. Nenhuma mensagem foi enviada. Salve uma cópia e remova ou adicione novamente o arquivo."
   },
   "InboxOverview": {
     "connected": "Email conectado",
@@ -849,5 +849,20 @@
     "confirmSender": "Usar este remetente",
     "placeholder": "Escreva sua mensagem…",
     "accessLost": "O acesso ao rascunho não está mais disponível."
+  },
+  "ComposeAttachments": {
+    "title": "Anexos da mensagem",
+    "add": "Anexar arquivos",
+    "limits": "Até 20 arquivos · 5 MiB por arquivo · 10 MiB no total",
+    "limitError": "Selecione até 20 arquivos de no máximo 5 MiB cada e 10 MiB no total. Use nomes de arquivo curtos.",
+    "file": "Arquivo anexado",
+    "size": "{size} KiB",
+    "remove": "Remover {name}",
+    "retry": "Tentar enviar {name} novamente",
+    "progress": "Enviando: {percent}%",
+    "confirming": "Confirmando upload…",
+    "failed": "Falha no upload. Tente novamente ou remova o arquivo.",
+    "pending": "Conclua ou remova os anexos pendentes para fechar, trocar o remetente ou enviar a mensagem.",
+    "uploading": "Enviando…"
   }
 }

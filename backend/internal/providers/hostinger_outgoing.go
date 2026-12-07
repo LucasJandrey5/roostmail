@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Service) ProcessHostingerOutgoing(ctx context.Context) (bool, error) {
-	m := mail.NewService(s.db, s.key)
+	m := mail.NewService(s.db, s.key).WithFiles(s.files)
 	d, worked, e := m.ClaimOutgoing(ctx, id())
 	if e != nil || !worked || d.State != "dispatching" {
 		return worked, e
@@ -20,7 +20,10 @@ func (s *Service) ProcessHostingerOutgoing(ctx context.Context) (bool, error) {
 	token, g, e := s.credential(work, d.CID)
 	state, code := "rejected", "mail_send_authority_changed"
 	if e == nil && g == d.Generation {
-		if d.Payload.InReplyTo != nil {
+		if e = m.PrepareOutgoingAttachments(work, &d); e != nil {
+			code = "mail_attachment_unavailable"
+		}
+		if e == nil && d.Payload.InReplyTo != nil {
 			b, err := s.hostinger.Source(work, token, d.Remote, d.Payload.InReplyTo.Folder, d.Payload.InReplyTo.UID)
 			if err != nil || digest(b) != d.ReplyDigest {
 				e = errCode("hostinger_reply_unavailable")

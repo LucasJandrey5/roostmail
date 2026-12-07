@@ -88,3 +88,7 @@ The [shared-reading contract](shared-mail-reading.md#api-and-code) documents ver
 ## Draft contract
 
 The draft contract introduced in OpenAPI 0.14.0 adds [private drafts](mail-drafts.md), generated client types and `can_manage_drafts`. Draft access requires an active inbox, send authority and authenticated ownership even for administrators. Saving accepts incomplete raw addresses independently of provider state; send applies existing strict validation and source readiness. Draft UUID cursors are owner/inbox scoped and reflect mutable update ordering, separate from signed mail-reader snapshots. See [the contract](../../api/mail-drafts.yaml) for revision/mutation inputs and body bounds.
+
+## Private compose attachments
+
+[OpenAPI 0.17.0](../../api/openapi.yaml) adds owner/send-authorized multipart upload and native download beneath each saved draft, plus ordered `attachment_ids` and output filename/size metadata. The [attachment feature](composer-attachments.md) owns caps, immutable upload replay, membership CAS, sender copies and cleanup/dispatch. Legacy clients may omit empty membership; omission cannot erase an existing nonempty list. Every operation rechecks Go authority; object keys, hashes and server-only outgoing references are not client input.

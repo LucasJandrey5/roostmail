@@ -114,3 +114,7 @@ Below 760px, [MailWorkspace](../../frontend/src/features/mail/mail-workspace.tsx
 ## Message-list row actions
 
 At widths of 760px and above, [RowActions](../../frontend/src/features/mail/row-actions.tsx) renders independent native sibling buttons for local placement and shared reading. Scoped hover/focus/pending styles replace trailing metadata without changing row height; the workspace reuses its read handler and placement completion path, with retry and keyboard focus recovery. No body loads occur from hovering or a row action. [Row-action behavior](../features/mail-row-actions.md) owns permissions, touch fallback and verification.
+
+## Composer attachment uploads
+
+[Stage 5](../features/composer-attachments.md) adds a feature-local attachment list and sequential native XHR uploads, with fresh user/CSRF checks, abort/timeout, computable progress or indeterminate status, immutable retry IDs and explicit removal. The existing draft session atomically saves ordered file membership; tab recovery includes metadata without file bytes. Pending files guard sending/close/replacement and survive minimization; confirmed files reload from the private draft. Downloads remain native protected links. No new browser dependency is added.

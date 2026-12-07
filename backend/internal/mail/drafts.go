@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ type DraftContent struct {
 	Subject        string          `json:"subject"`
 	Body           string          `json:"body"`
 	BodyDocument   json.RawMessage `json:"body_document"`
+	AttachmentIDs  []string        `json:"attachment_ids"`
 	ReplyMessageID string          `json:"reply_message_id"`
 }
 type DraftInput struct {
@@ -32,15 +34,16 @@ type DraftVersion struct {
 }
 type Draft struct {
 	DraftContent
-	ID         string    `json:"id"`
-	InboxID    string    `json:"inbox_id"`
-	OwnerID    string    `json:"owner_id"`
-	Version    string    `json:"version"`
-	State      string    `json:"state"`
-	Outgoing   *Outgoing `json:"outgoing"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
-	mutationID string
+	ID          string              `json:"id"`
+	InboxID     string              `json:"inbox_id"`
+	OwnerID     string              `json:"owner_id"`
+	Version     string              `json:"version"`
+	State       string              `json:"state"`
+	Outgoing    *Outgoing           `json:"outgoing"`
+	Attachments []ComposeAttachment `json:"attachments"`
+	CreatedAt   time.Time           `json:"created_at"`
+	UpdatedAt   time.Time           `json:"updated_at"`
+	mutationID  string
 }
 type DraftSummary struct {
 	ID        string    `json:"id"`
@@ -64,7 +67,7 @@ func draftVersion(value string, zero bool) (int64, error) {
 	return n, nil
 }
 func validDraft(in DraftInput) bool {
-	if !validID(in.MutationID) || len(in.ToInput) > 10000 || len(in.CCInput) > 10000 || len(in.BCCInput) > 10000 || len(in.Subject) > 998 || len(in.Body) > 48<<10 || (in.ReplyMessageID != "" && !validID(in.ReplyMessageID)) {
+	if !validAttachmentIDs(in.AttachmentIDs) || !validID(in.MutationID) || len(in.ToInput) > 10000 || len(in.CCInput) > 10000 || len(in.BCCInput) > 10000 || len(in.Subject) > 998 || len(in.Body) > 48<<10 || (in.ReplyMessageID != "" && !validID(in.ReplyMessageID)) {
 		return false
 	}
 	for _, v := range []string{in.ToInput, in.CCInput, in.BCCInput, in.Subject, in.Body} {
@@ -75,11 +78,11 @@ func validDraft(in DraftInput) bool {
 	return true
 }
 
-const draftColumns = `d.id::text,d.inbox_id::text,d.owner_id::text,d.version::text,d.to_input,d.cc_input,d.bcc_input,d.subject,d.body,d.body_document,COALESCE(d.reply_message_id::text,''),d.state,d.created_at,d.updated_at,d.mutation_id::text`
+const draftColumns = `d.id::text,d.inbox_id::text,d.owner_id::text,d.version::text,d.to_input,d.cc_input,d.bcc_input,d.subject,d.body,d.body_document,d.attachment_ids::text[],COALESCE(d.reply_message_id::text,''),d.state,d.created_at,d.updated_at,d.mutation_id::text`
 
 func scanDraft(row pgx.Row) (Draft, error) {
 	var d Draft
-	e := row.Scan(&d.ID, &d.InboxID, &d.OwnerID, &d.Version, &d.ToInput, &d.CCInput, &d.BCCInput, &d.Subject, &d.Body, &d.BodyDocument, &d.ReplyMessageID, &d.State, &d.CreatedAt, &d.UpdatedAt, &d.mutationID)
+	e := row.Scan(&d.ID, &d.InboxID, &d.OwnerID, &d.Version, &d.ToInput, &d.CCInput, &d.BCCInput, &d.Subject, &d.Body, &d.BodyDocument, &d.AttachmentIDs, &d.ReplyMessageID, &d.State, &d.CreatedAt, &d.UpdatedAt, &d.mutationID)
 	if e == nil && len(d.BodyDocument) > 0 {
 		// JSONB adds presentation whitespace. Do not let it consume the wire/canonical
 		// document limit on reload, retry comparison or stored-revision rendering.
@@ -101,6 +104,11 @@ func draftInTx(ctx context.Context, tx pgx.Tx, actor, inbox, id string, lock boo
 	if e != nil {
 		return d, e
 	}
+	files, e := composeFiles(ctx, tx, actor, d.AttachmentIDs)
+	if e != nil {
+		return d, e
+	}
+	d.Attachments = composeMetadata(files)
 	if d.State == "submitted" {
 		o, e := scanOutgoing(tx.QueryRow(ctx, `SELECT `+outgoingColumns+` FROM mail_outgoing WHERE id=(SELECT outgoing_id FROM mail_drafts WHERE id=$1::uuid) AND actor_id=$2::uuid AND inbox_id=$3::uuid`, id, actor, inbox))
 		if e != nil {
@@ -178,6 +186,13 @@ func (s *Service) SaveDraft(ctx context.Context, actor, inbox, id string, in Dra
 		return Draft{}, errInvalid
 	}
 	in.BodyDocument = canonical
+	if in.AttachmentIDs != nil {
+		ids := make([]string, len(in.AttachmentIDs))
+		for i, id := range in.AttachmentIDs {
+			ids[i] = strings.ToLower(id)
+		}
+		in.AttachmentIDs = ids
+	}
 	version, e := draftVersion(in.Version, true)
 	if e != nil || !validID(id) || !validDraft(in) {
 		return Draft{}, errInvalid
@@ -188,6 +203,15 @@ func (s *Service) SaveDraft(ctx context.Context, actor, inbox, id string, in Dra
 	}
 	defer tx.Rollback(ctx)
 	if e = draftAuthority(a); e != nil {
+		return Draft{}, e
+	}
+	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended('roostmail/compose-files',0))`); e != nil {
+		return Draft{}, e
+	}
+	if _, e = composeFiles(ctx, tx, actor, in.AttachmentIDs); e != nil {
+		if errors.Is(e, errNotFound) {
+			return Draft{}, errInvalid
+		}
 		return Draft{}, e
 	}
 	if in.ReplyMessageID != "" {
@@ -218,7 +242,7 @@ func (s *Service) SaveDraft(ctx context.Context, actor, inbox, id string, in Dra
 		if !exists && count >= 100 {
 			return Draft{}, errLarge
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mail_drafts(id,inbox_id,owner_id,to_input,cc_input,bcc_input,subject,body,reply_message_id,mutation_id,body_document) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9::uuid,$10::uuid,$11::jsonb) ON CONFLICT(id) DO NOTHING`, id, inbox, actor, in.ToInput, in.CCInput, in.BCCInput, in.Subject, in.Body, nullableString(in.ReplyMessageID), in.MutationID, nullableRichBody(in.BodyDocument))
+		_, e = tx.Exec(ctx, `INSERT INTO mail_drafts(id,inbox_id,owner_id,to_input,cc_input,bcc_input,subject,body,reply_message_id,mutation_id,body_document,attachment_ids) VALUES($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8,$9::uuid,$10::uuid,$11::jsonb,$12::uuid[]) ON CONFLICT(id) DO NOTHING`, id, inbox, actor, in.ToInput, in.CCInput, in.BCCInput, in.Subject, in.Body, nullableString(in.ReplyMessageID), in.MutationID, nullableRichBody(in.BodyDocument), nonnilIDs(in.AttachmentIDs))
 		if e != nil {
 			return Draft{}, e
 		}
@@ -227,7 +251,7 @@ func (s *Service) SaveDraft(ctx context.Context, actor, inbox, id string, in Dra
 	if e != nil {
 		return d, e
 	}
-	if d.State != "active" || (d.BodyDocument != nil && in.BodyDocument == nil) {
+	if d.State != "active" || (d.BodyDocument != nil && in.BodyDocument == nil) || (len(d.AttachmentIDs) > 0 && in.AttachmentIDs == nil) {
 		return Draft{}, errConflict
 	}
 	// Recover a lost response without changing the revision or accepting new data.
@@ -240,7 +264,7 @@ func (s *Service) SaveDraft(ctx context.Context, actor, inbox, id string, in Dra
 	if d.Version != in.Version {
 		return Draft{}, errConflict
 	}
-	_, e = tx.Exec(ctx, `UPDATE mail_drafts SET to_input=$2,cc_input=$3,bcc_input=$4,subject=$5,body=$6,reply_message_id=$7::uuid,mutation_id=$8::uuid,body_document=$9::jsonb,version=version+1,updated_at=now() WHERE id=$1::uuid`, id, in.ToInput, in.CCInput, in.BCCInput, in.Subject, in.Body, nullableString(in.ReplyMessageID), in.MutationID, nullableRichBody(in.BodyDocument))
+	_, e = tx.Exec(ctx, `UPDATE mail_drafts SET to_input=$2,cc_input=$3,bcc_input=$4,subject=$5,body=$6,reply_message_id=$7::uuid,mutation_id=$8::uuid,body_document=$9::jsonb,attachment_ids=$10::uuid[],version=version+1,updated_at=now() WHERE id=$1::uuid`, id, in.ToInput, in.CCInput, in.BCCInput, in.Subject, in.Body, nullableString(in.ReplyMessageID), in.MutationID, nullableRichBody(in.BodyDocument), nonnilIDs(in.AttachmentIDs))
 	if e != nil {
 		return Draft{}, e
 	}
@@ -273,7 +297,7 @@ func (s *Service) DiscardDraft(ctx context.Context, actor, inbox, id, version st
 		return errConflict
 	}
 	// Remove private text, but retain identity so a late save cannot resurrect it.
-	_, e = tx.Exec(ctx, `UPDATE mail_drafts SET state='discarded',to_input='',cc_input='',bcc_input='',subject='',body='',body_document=NULL,reply_message_id=NULL,version=version+1,updated_at=now() WHERE id=$1::uuid`, id)
+	_, e = tx.Exec(ctx, `UPDATE mail_drafts SET state='discarded',to_input='',cc_input='',bcc_input='',subject='',body='',body_document=NULL,attachment_ids='{}',reply_message_id=NULL,version=version+1,updated_at=now() WHERE id=$1::uuid`, id)
 	if e != nil {
 		return e
 	}
@@ -315,7 +339,7 @@ func (s *Service) SendDraft(ctx context.Context, actor, inbox, id, version strin
 	if e != nil || (d.BodyDocument != nil && (text != d.Body || strings.TrimSpace(text) == "")) {
 		return Draft{}, errInvalid
 	}
-	o, e := s.queueOutgoingTx(ctx, tx, actor, inbox, OutgoingInput{html: markup, RequestID: id, To: draftRecipients(d.ToInput), CC: draftRecipients(d.CCInput), BCC: draftRecipients(d.BCCInput), Subject: d.Subject, Text: d.Body, ReplyMessageID: d.ReplyMessageID})
+	o, e := s.queueOutgoingTx(ctx, tx, actor, inbox, OutgoingInput{fileIDs: d.AttachmentIDs, html: markup, RequestID: id, To: draftRecipients(d.ToInput), CC: draftRecipients(d.CCInput), BCC: draftRecipients(d.BCCInput), Subject: d.Subject, Text: d.Body, ReplyMessageID: d.ReplyMessageID})
 	if e != nil {
 		return Draft{}, e
 	}
@@ -335,4 +359,11 @@ func nullableRichBody(raw json.RawMessage) any {
 		return nil
 	}
 	return []byte(raw)
+}
+
+func nonnilIDs(ids []string) []string {
+	if ids == nil {
+		return []string{}
+	}
+	return ids
 }

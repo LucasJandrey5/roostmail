@@ -13,6 +13,10 @@ import {
   type Ref,
 } from "react";
 import dynamic from "next/dynamic";
+import {
+  DraftAttachments,
+  type AttachmentsHandle,
+} from "./composition/draft-attachments";
 import { richBody } from "./composition/rich-body";
 import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
@@ -119,6 +123,8 @@ export function Composer({
   const canSend =
     source.data?.status.capabilities.can_send === true && !source.error;
   const [bodyRequired, setBodyRequired] = useState(false);
+  const [uploadsPending, setUploadsPending] = useState(false);
+  const attachmentsRef = useRef<AttachmentsHandle>(null);
   const [pending, setPending] = useState(false);
   const [showCC, setShowCC] = useState(false);
   const [showBCC, setShowBCC] = useState(false);
@@ -166,18 +172,18 @@ export function Composer({
   }, [showBCC]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (state.needsSave && !state.buffered) {
+      if (uploadsPending || (state.needsSave && !state.buffered)) {
         event.preventDefault();
         event.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [state.needsSave, state.buffered]);
+  }, [state.needsSave, state.buffered, uploadsPending]);
   useImperativeHandle(ref, () => ({
     reveal: () => frame.current?.reveal(),
     async prepareReplacement() {
-      if (busy.current) {
+      if (busy.current || attachmentsRef.current?.pending()) {
         frame.current?.reveal();
         return false;
       }
@@ -202,6 +208,10 @@ export function Composer({
     }
   }
   async function saveAndClose() {
+    if (attachmentsRef.current?.pending()) {
+      frame.current?.reveal();
+      return;
+    }
     await act(async () => {
       if (
         state.denied ||
@@ -215,6 +225,7 @@ export function Composer({
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (attachmentsRef.current?.pending()) return;
     if (!state.content.body.trim()) {
       form.current
         ?.querySelector<HTMLElement>('[contenteditable="true"]')
@@ -304,7 +315,7 @@ export function Composer({
       ref={frame}
       title={title}
       status={state.error && state.denied ? w("accessLost") : statusText}
-      closeDisabled={pending || state.loading}
+      closeDisabled={pending || state.loading || uploadsPending}
       onClose={() => void saveAndClose()}
     >
       <form ref={form} onSubmit={submit} className={styles.compositionForm}>
@@ -320,7 +331,10 @@ export function Composer({
                   id={`${id}-from`}
                   value={inbox}
                   disabled={
-                    locked || !!state.content.reply_message_id || state.conflict
+                    locked ||
+                    uploadsPending ||
+                    !!state.content.reply_message_id ||
+                    state.conflict
                   }
                   onChange={(event) => {
                     setTarget(event.target.value);
@@ -441,7 +455,12 @@ export function Composer({
                 />
                 {bodyRequired && <p role="alert">{t("bodyRequired")}</p>}
               </div>
-              <p className={styles.fieldHelp}>{t("attachments")}</p>
+              <DraftAttachments
+                ref={attachmentsRef}
+                session={session}
+                disabled={locked || state.conflict}
+                onPending={setUploadsPending}
+              />
             </fieldset>
           )}
           {state.needsSave && !state.buffered && (
@@ -490,7 +509,13 @@ export function Composer({
             </div>
           )}
           {state.outgoing && (
-            <p role="status">{t(`states.${state.outgoing.state}`)}</p>
+            <p role="status">
+              {t(
+                state.outgoing.error_code === "mail_attachment_unavailable"
+                  ? "attachmentUnavailable"
+                  : `states.${state.outgoing.state}`,
+              )}
+            </p>
           )}
           {state.outgoing?.state === "rejected" && (
             <button
@@ -518,7 +543,9 @@ export function Composer({
             {state.ready && !state.submitted && !state.denied && (
               <button
                 className="primary-button"
-                disabled={pending || state.conflict || !canSend}
+                disabled={
+                  pending || uploadsPending || state.conflict || !canSend
+                }
               >
                 {pending
                   ? common("saving")

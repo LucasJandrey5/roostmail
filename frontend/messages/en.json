@@ -722,7 +722,6 @@
     "retry": "Check submission",
     "cancel": "Cancel",
     "close": "Close",
-    "attachments": "Attachments are not available yet.",
     "states": {
       "queued": "Queued. Send permission will be checked again before processing.",
       "dispatching": "Submitting to Hostinger…",
@@ -733,7 +732,8 @@
       "rejected": "This message was not accepted for sending. Check the connection, recipients and your send permission."
     },
     "checkHelp": "The response was interrupted. Check submission to recover the same request; its content stays locked to prevent duplicate sends.",
-    "bodyRequired": "Write a message before sending."
+    "bodyRequired": "Write a message before sending.",
+    "attachmentUnavailable": "A saved attachment could not be read. No message was submitted. Save a copy and remove or attach the file again."
   },
   "InboxOverview": {
     "connected": "Email connected",
@@ -849,5 +849,20 @@
     "confirmSender": "Use this sender",
     "placeholder": "Write your message…",
     "accessLost": "Draft access is no longer available."
+  },
+  "ComposeAttachments": {
+    "title": "Message attachments",
+    "add": "Attach files",
+    "limits": "Up to 20 files · 5 MiB each · 10 MiB total",
+    "limitError": "Select up to 20 files, at most 5 MiB each and 10 MiB total. Use short filenames.",
+    "file": "Attached file",
+    "size": "{size} KiB",
+    "remove": "Remove {name}",
+    "retry": "Retry uploading {name}",
+    "progress": "Uploading: {percent}%",
+    "confirming": "Confirming upload…",
+    "failed": "Upload failed. Retry or remove the file.",
+    "pending": "Finish or remove pending attachments before closing, changing sender or sending.",
+    "uploading": "Uploading…"
   }
 }

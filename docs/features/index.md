@@ -11,6 +11,7 @@ tags: [features]
 - [Inbox access](inbox-access.md): local configuration, assignments and backend authority
 - [Message-list row actions](mail-row-actions.md): hover/keyboard Delete, Archive and shared read/unread actions replacing trailing metadata
 - [Message-list regional dates](mail-list-dates.md): dynamic local-calendar dates with an account-owned format independent of UI language
+- [Composer attachments](composer-attachments.md): private uploads, progress/retry, durable membership and immutable dispatch
 - [Composer formatting](composer-formatting.md): durable basic rich text and server-generated HTML/plain alternatives
 - [Composer window](composer-window.md): docked/minimized/expanded composition, full mobile editing and confirmed sender copies
 - [Private mail drafts](mail-drafts.md): individual user/inbox persistence, autosave, revision conflicts and durable send recovery

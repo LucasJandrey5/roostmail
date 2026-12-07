@@ -6,6 +6,7 @@ import (
 	"html"
 	"io"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -237,5 +238,5 @@ func renderRichBody(raw json.RawMessage) (canonical json.RawMessage, text, marku
 func sameDraftContent(a, b DraftContent) bool {
 	ar, _, _, ae := renderRichBody(a.BodyDocument)
 	br, _, _, be := renderRichBody(b.BodyDocument)
-	return ae == nil && be == nil && bytes.Equal(ar, br) && a.ToInput == b.ToInput && a.CCInput == b.CCInput && a.BCCInput == b.BCCInput && a.Subject == b.Subject && a.Body == b.Body && a.ReplyMessageID == b.ReplyMessageID
+	return slices.Equal(a.AttachmentIDs, b.AttachmentIDs) && ae == nil && be == nil && bytes.Equal(ar, br) && a.ToInput == b.ToInput && a.CCInput == b.CCInput && a.BCCInput == b.BCCInput && a.Subject == b.Subject && a.Body == b.Body && a.ReplyMessageID == b.ReplyMessageID
 }

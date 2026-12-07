@@ -90,11 +90,14 @@ func (h *Handler) csrf(ctx context.Context, w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) mutation(r *http.Request) error {
+	return h.mutationMedia(r, "application/json")
+}
+func (h *Handler) mutationMedia(r *http.Request, expectedMedia string) error {
 	if r.Header.Get("Origin") != h.options.Origin || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 		return errForbidden
 	}
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || media != "application/json" {
+	if err != nil || media != expectedMedia {
 		return errForbidden
 	}
 	token := r.Header.Get("X-CSRF-Token")

@@ -16,7 +16,8 @@
     "test:composer": "playwright test --config playwright.composer.config.ts",
     "test:drafts": "playwright test --config playwright.drafts.config.ts",
     "test:composer-window": "playwright test --config playwright.composer-window.config.ts",
-    "test:rich-composer": "playwright test --config playwright.rich-composer.config.ts"
+    "test:rich-composer": "playwright test --config playwright.rich-composer.config.ts",
+    "test:attachments": "playwright test --config playwright.attachments.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",

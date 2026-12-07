@@ -9,7 +9,7 @@ tags: [features, mail, composition, editor]
 
 ## Scope and interaction
 
-Composition stage 4 integrates the Tiptap editor selected in [stage 1](../engineering/composer-validation.md) into the [composer window](composer-window.md). The authorized increment supports bold, italic, underline, explicit links, bulleted/numbered lists, paragraphs, line breaks and undo/redo. Outgoing attachments remain stage 5; scheduling is excluded.
+Composition stage 4 integrates the Tiptap editor selected in [stage 1](../engineering/composer-validation.md) into the [composer window](composer-window.md). The authorized increment supports bold, italic, underline, explicit links, bulleted/numbered lists, paragraphs, line breaks and undo/redo. [Stage 5 attachments](composer-attachments.md) now adds uploads and durable membership; scheduling is excluded.
 
 The editor loads on opening composition, using the existing pinned Tiptap 3.35.1 packages. It shares the proof's restricted extensions and neutral visual tokens; the independent library benchmark is not a runtime dependency. Formatting sits below the body. Toolbar controls expose their names and pressed/unavailable states, with one tab stop, arrow/Home/End navigation and Alt+F10 access from the body. Escape returns from the toolbar to the body; Escape in the body minimizes the window. The native link dialog preserves selection, validates the address, supports removal with an empty address, and returns focus to its initiating control. Its Escape/Apply never minimizes or submits the composer.
 
