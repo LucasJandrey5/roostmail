@@ -15,6 +15,7 @@ tags: [features]
 - [Composer formatting](composer-formatting.md): durable basic rich text and server-generated HTML/plain alternatives
 - [Composer window](composer-window.md): docked/minimized/expanded composition, full mobile editing and confirmed sender copies
 - [Private mail drafts](mail-drafts.md): individual user/inbox persistence, autosave, revision conflicts and durable send recovery
+- [Personal inbox bar](inbox-navigation-preferences.md): per-user colors and drag-and-drop ordering across pagination
 - [Mail navigation](mail-navigation.md): local workspace and independent stage status
 - [Live mail updates](mail-live-updates.md): authorized commit hints with polling recovery and stable reader/search snapshots
 - [Shared conversation Trash](mail-trash.md): reversible local deletion and restoration in reader/selected-row toolbars

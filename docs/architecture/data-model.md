@@ -43,6 +43,10 @@ Versions 5/8/11 were rewritten for the explicitly disposable development baselin
 
 [Migration 22](../../backend/db/migrations/00022_regional_format.sql) adds `users.regional_format` with a non-null `en-US` default and a check allowing only `en-US` or `pt-BR`. It does not change message timestamps or the browser-owned interface language. The authenticated preferences resource scopes reads/writes to the session owner. See [message-list dates](../features/mail-list-dates.md).
 
+## Personal inbox navigation
+
+[Migration 25](../../backend/db/migrations/00025_inbox_navigation_preferences.sql) adds `inbox_navigation_preferences(user_id, inbox_id, position, color)`. The user/inbox pair is the primary key; both foreign keys cascade on deletion. Positions are nonnegative and color IDs are constrained. An owner/position/inbox index supports ordering. Missing rows mean neutral color and UUID order after saved boxes. [Personal inbox bar](../features/inbox-navigation-preferences.md) owns transactions, authority, pagination and regrant semantics.
+
 ## Inbox connection ownership
 
 [Migration 26](../../backend/db/migrations/00026_inbox_connections.sql) adds `inboxes.connection_id`, a foreign key to `provider_connections`, and backfills every existing mail-source owner. New inbox creation requires an available Hostinger or Resend connection; nullable values preserve only legacy unbound inboxes. A unique `(id,connection_id)` pair supports the composite source foreign key. Before inserting/updating a source, a trigger adopts a legacy null owner; the foreign key rejects a mismatched owner. This reservation creates no remote mailbox/source and changes no stored mail or assignments. See [inbox creation](../features/inbox-access.md#connection-owned-creation).

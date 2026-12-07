@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { loadStatus, navigateMail, type Inbox } from "./api";
 import { useResource } from "./use-resource";
 import styles from "./mail.module.css";
+import colors from "./inbox-colors.module.css";
 
 export function InboxAccount({
   inbox,
@@ -140,7 +141,11 @@ export function InboxAccount({
           navigateMail({ inbox: inbox.id, folder: "inbox", thread: null });
         }}
       >
-        <span className={styles.initial} aria-hidden="true">
+        <span
+          className={`${styles.initial} ${colors.circle}`}
+          data-color={inbox.color ?? "neutral"}
+          aria-hidden="true"
+        >
           {(inbox.name || inbox.address).slice(0, 2).toUpperCase()}
           {count !== undefined && count > 0 && (
             <span className={styles.accountUnread} data-unread-count={count}>
@@ -162,7 +167,10 @@ export function InboxAccount({
         <span ref={capsule} className={styles.accountCapsule}>
           <span className={styles.accountAddress}>{inbox.address}</span>
         </span>
-        <span className={`${styles.initial} ${styles.previewInitial}`}>
+        <span
+          className={`${styles.initial} ${styles.previewInitial} ${colors.circle}`}
+          data-color={inbox.color ?? "neutral"}
+        >
           {(inbox.name || inbox.address).slice(0, 2).toUpperCase()}
           {count !== undefined && count > 0 && (
             <span className={styles.accountUnread}>

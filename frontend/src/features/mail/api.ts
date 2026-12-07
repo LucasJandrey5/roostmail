@@ -122,9 +122,12 @@ function invalid(): never {
   );
 }
 
-export async function loadInboxes(cursor = "") {
+export async function loadInboxes(cursor = "", signal?: AbortSignal) {
   const data = await authRequest<components["schemas"]["InboxPage"]>(
     `/inboxes${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+    "GET",
+    undefined,
+    signal,
   );
   if (
     !data ||

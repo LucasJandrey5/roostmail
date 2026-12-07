@@ -149,11 +149,12 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--inbox-fg, var(--control-border));
   border-radius: 50%;
   font-size: 12px;
   font-weight: 600;
-  background: var(--surface);
+  background: var(--inbox-bg, var(--surface));
+  color: var(--inbox-fg, var(--text));
 }
 .accountUnread {
   position: absolute;
@@ -175,11 +176,11 @@
   white-space: nowrap;
 }
 .account:hover .initial {
-  background: var(--surface-subtle);
+  background: var(--inbox-bg, var(--surface-subtle));
 }
 .account[aria-current] .initial {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--inbox-bg, var(--accent));
+  color: var(--inbox-fg, var(--on-accent));
   border-color: transparent;
   outline: 1px solid var(--accent);
   outline-offset: 3px;
@@ -224,11 +225,11 @@
   position: absolute;
   top: 6px;
   left: calc((var(--account-width) - 36px) / 2);
-  background: var(--surface-subtle);
+  background: var(--inbox-bg, var(--surface-subtle));
 }
 .accountPreview[data-selected] .previewInitial {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--inbox-bg, var(--accent));
+  color: var(--inbox-fg, var(--on-accent));
   border-color: transparent;
   outline: 1px solid var(--accent);
   outline-offset: 3px;

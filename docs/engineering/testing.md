@@ -8,6 +8,20 @@ tags:
 
 # Testing Strategy
 
+## Personal inbox bar
+
+On 2026-12-07, [personal inbox-bar preferences](../features/inbox-navigation-preferences.md) added account-owned circle colors and drag-and-drop order before pagination. The final synthetic Chromium suite passed **40 desktop/mobile cases (1.0 minute)** across the new inbox-navigation journeys and retained preferences/regional-date suites. It covers mouse and real CDP touch dragging, 80-inbox edge scrolling, later-page reordering, click-to-move, keyboard pickup/move/drop/Escape, Cancel, reset, save/reload persistence, retained unread badges and the identical mounted reader, save retry, failed initial loading, access revocation and 320px Portuguese/dark layout. All nine text/background circle pairs passed 4.5:1 in both themes. Initial and final desktop/light and mobile/dark captures were visually inspected in two bounded passes.
+
+The complete PostgreSQL/Redis inbox integration suite passed (6.374 seconds), including per-user isolation, another authenticated session reading saved preferences, read-only-member editing, CSRF/anonymous/invalid-body rejection, atomic revocation failure, default restoration and ordered pagination. A deterministic concurrent-revocation case waits for an inbox lock and verifies the fresh authority check after lock acquisition. Whole-Go unit tests, Go vet and compilation also passed. Other opt-in integration families were not enabled by the unit invocation.
+
+The final staged snapshot passed contract regeneration, route generation/TypeScript, ESLint without warnings, production build and catalog/ICU checks (838 messages per locale). The focused UI detector returned no findings. All 753 relative file links in the affected notes and staged whitespace were checked. Browser/API fixtures use dummy principals/content; isolated network-disabled containers use read-only source/toolchains and bounded resources. No provider or real mail operation was performed by these tests.
+
+The first aggregate exposed a duplicate decorative-avatar test selector, an inherited hard-coded date-test cookie origin/mobile row-action expectation, and Escape bubbling from the dialog portal into its hidden preferences ancestor. Selectors/fixtures now follow the current surfaces and dialog events are isolated from that ancestor; a focused keyboard confirmation and the final 40-case aggregate passed. An intervening backend attempt crossed the separately changing connection-required inbox creation contract; its dummy fixtures were updated before the final integration pass. Initial unsuccessful aggregates are not counted as passing checks.
+
+The additive migration 25 was applied to the local development installation without reset. API/worker restart completed and the local readiness response reported PostgreSQL, Redis and worker all `ok`.
+
+Captures/logs remain ignored under `.cache/inbox-navigation/`. Physical touch devices, other browser engines and a full screen-reader assessment remain unverified. Preferences synchronize on the next workspace mount; cross-device push is not implemented.
+
 ## Unified inbox and connection settings
 
 On 2026-12-07 the owner requested one inbox/connection administration page. [Inbox access](../features/inbox-access.md#interface-and-implementation-locations) records the unified `/settings` behavior and compatibility redirect; backend authorization and provider operations are unchanged.

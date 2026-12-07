@@ -9,9 +9,10 @@ import { RegionalFormatSelector } from "./regional-preference";
 import { ThemeSwitcher } from "@/features/setup/theme-switcher";
 import { changeLayout, useMailLayout } from "@/features/mail/layout-preference";
 import { settingsRoutes } from "@/lib/workspace-routes";
+import { InboxNavigationSettings } from "@/features/mail/inbox-navigation-settings";
 import styles from "./workspace-preferences.module.css";
 
-export function WorkspacePreferences() {
+export function WorkspacePreferences({ userID }: { userID: string }) {
   const t = useTranslations();
   const layout = useMailLayout();
   const [open, setOpen] = useState(false);
@@ -34,6 +35,7 @@ export function WorkspacePreferences() {
       className={styles.root}
       ref={root}
       onPointerEnter={(event) => {
+        if (!root.current?.contains(event.target as Node)) return;
         cancelClose();
         if (
           event.pointerType === "mouse" &&
@@ -44,6 +46,7 @@ export function WorkspacePreferences() {
         }
       }}
       onPointerLeave={(event) => {
+        if (!root.current?.contains(event.target as Node)) return;
         if (event.pointerType === "mouse") scheduleClose();
       }}
     >
@@ -88,6 +91,7 @@ export function WorkspacePreferences() {
           if (event.newState === "closed") openedByHover.current = false;
         }}
         onKeyDown={(event) => {
+          if (!panel.current?.contains(event.target as Node)) return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
@@ -100,6 +104,11 @@ export function WorkspacePreferences() {
         <LanguageSwitcher />
         <RegionalFormatSelector />
         <ThemeSwitcher variant="slider" />
+        <InboxNavigationSettings
+          userID={userID}
+          onOpen={() => panel.current?.hidePopover()}
+          restoreFocus={() => trigger.current?.focus()}
+        />
         <section className={styles.section}>
           <h3>{t("Mail.layout.label")}</h3>
           <div

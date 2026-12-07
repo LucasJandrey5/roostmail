@@ -64,3 +64,5 @@ The [Compose button proposals](product/compose-button-proposals.md) record three
 Start with [local development](engineering/local-development.md), including the destructive `make dev-reset` required for old development schemas. [Current verification](engineering/testing.md#connection-foundation-verification) distinguishes this baseline from older historical test records. [Synchronization requirements](platform/mail-synchronization.md) documents official callbacks and latency/deployment limits. Older migration/provisioning/UX notes are marked superseded and link to the replacement.
 
 The dated [documentation review and reconciliation](engineering/documentation-status.md) records earlier stale claims and the completed cleanup without treating historical verification as current runtime evidence.
+
+[Personal inbox-bar preferences](features/inbox-navigation-preferences.md) add per-user circle colors and drag-and-drop order, persisted in PostgreSQL and applied before inbox pagination.

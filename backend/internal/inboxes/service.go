@@ -15,10 +15,11 @@ func NewService(db *pgxpool.Pool) *Service { return &Service{db: db} }
 
 const columns = `i.id::text,i.name,a.address,i.active,
  (i.active AND (u.role='admin' OR COALESCE(m.can_send,false))),i.created_at,i.updated_at,COALESCE(i.connection_id::text,'')`
-const accessible = ` FROM inboxes i JOIN inbox_addresses a ON a.inbox_id=i.id
+const inboxFrom = ` FROM inboxes i JOIN inbox_addresses a ON a.inbox_id=i.id
  JOIN users u ON u.id=$1::uuid AND u.active
- LEFT JOIN inbox_memberships m ON m.inbox_id=i.id AND m.user_id=u.id
- WHERE (u.role='admin' OR (i.active AND m.user_id IS NOT NULL))`
+ LEFT JOIN inbox_memberships m ON m.inbox_id=i.id AND m.user_id=u.id`
+const inboxWhere = ` WHERE (u.role='admin' OR (i.active AND m.user_id IS NOT NULL))`
+const accessible = inboxFrom + inboxWhere
 
 func scanInbox(row pgx.Row) (Inbox, error) {
 	var in Inbox
@@ -28,13 +29,18 @@ func scanInbox(row pgx.Row) (Inbox, error) {
 
 func (s *Service) List(ctx context.Context, actor, cursor string, limit int) (Page[Inbox], error) {
 	page := Page[Inbox]{Items: []Inbox{}}
-	rows, err := s.db.Query(ctx, `SELECT `+columns+accessible+` AND ($2::uuid IS NULL OR i.id>$2::uuid) ORDER BY i.id LIMIT $3`, actor, nullable(cursor), limit+1)
+	rows, err := s.db.Query(ctx, `SELECT `+columns+`,COALESCE(p.color,'neutral')`+inboxFrom+`
+ LEFT JOIN inbox_navigation_preferences p ON p.user_id=u.id AND p.inbox_id=i.id`+inboxWhere+`
+ AND ($2::uuid IS NULL OR (COALESCE(p.position,2147483647),i.id) >
+ (COALESCE((SELECT position FROM inbox_navigation_preferences WHERE user_id=$1::uuid AND inbox_id=$2::uuid),2147483647),$2::uuid))
+ ORDER BY COALESCE(p.position,2147483647),i.id LIMIT $3`, actor, nullable(cursor), limit+1)
 	if err != nil {
 		return page, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		in, err := scanInbox(rows)
+		var in Inbox
+		err := rows.Scan(&in.ID, &in.Name, &in.Address, &in.Active, &in.CanSend, &in.CreatedAt, &in.UpdatedAt, &in.ConnectionID, &in.Color)
 		if err != nil {
 			return page, err
 		}

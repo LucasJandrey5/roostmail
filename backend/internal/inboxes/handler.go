@@ -27,6 +27,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 		mux.HandleFunc(pattern, h.auth.Protect(admin, fn))
 	}
 	bind("GET /api/v1/inboxes", false, h.list)
+	bind("PUT /api/v1/inboxes/navigation", false, h.navigation)
 	bind("GET /api/v1/inboxes/{id}", false, h.get)
 	bind("GET /api/v1/admin/inboxes", true, h.list)
 	bind("POST /api/v1/admin/inboxes", true, h.create)
@@ -68,7 +69,10 @@ func (h *Handler) failure(w http.ResponseWriter, err error) {
 	}
 }
 func decode(w http.ResponseWriter, r *http.Request, target any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 16384)
+	return decodeBounded(w, r, target, 16384)
+}
+func decodeBounded(w http.ResponseWriter, r *http.Request, target any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	d := json.NewDecoder(r.Body)
 	d.DisallowUnknownFields()
 	if err := d.Decode(target); err == nil {

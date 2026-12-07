@@ -198,7 +198,7 @@ export function Workspace({ user }: { user: User }) {
               <LogOut size={18} aria-hidden="true" />
             </button>
             {view === "mail" ? (
-              <WorkspacePreferences />
+              <WorkspacePreferences userID={user.id} />
             ) : (
               <>
                 <LanguageSwitcher compact />

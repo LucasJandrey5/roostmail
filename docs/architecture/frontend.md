@@ -123,6 +123,10 @@ At widths of 760px and above, [RowActions](../../frontend/src/features/mail/row-
 
 Composer attachments now use scoped document cards with native upload progress. [Submission feedback](../features/composer-window.md#submission-feedback) uses [SubmissionStatus](../../frontend/src/features/mail/composition/submission-status.tsx) for sending/outgoing states, message context and focused feedback; existing draft/session polling and API authority are unchanged.
 
+## Personal inbox bar
+
+The [navigation editor](../../frontend/src/features/mail/inbox-navigation-settings.tsx) opens from Mail preferences in a native dialog. It loads all authorized inbox pages, previews scoped light/dark circle colors and supports pointer drag/drop, edge scrolling, click-to-move and keyboard ordering without up/down buttons. Saves use the typed authenticated API and expected actor. A user-scoped in-page event refreshes the rail and discards stale pagination without replacing reader/search. [Personal inbox-bar behavior](../features/inbox-navigation-preferences.md) owns persistence, authority, retry and session limits.
+
 ## Creating an inbox within a connection
 
 [ConnectionInboxCreation](../../frontend/src/features/providers/connection-inbox-creation.tsx) is mounted only in the selected administrator connection detail, before the existing Hostinger tabs or Resend credential panel. Its form submits the selected connection ID; disconnected/unavailable/restricted connections disable creation with recovery guidance. The unified inbox list offers no independent creation action. The retained inbox editor only patches existing boxes. Pending, validation, retry, cancellation/focus restoration and an explicit Open inbox link reuse existing neutral forms and both catalogs. [Inbox access](../features/inbox-access.md#connection-owned-creation) and [verification](../engineering/testing.md#connection-owned-inbox-creation) record backend ownership and tested scope.

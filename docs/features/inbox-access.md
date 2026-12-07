@@ -60,7 +60,7 @@ The [inbox OpenAPI fragment](../../api/inboxes.yaml) is referenced by the [root 
 | `PUT /api/v1/admin/inboxes/{id}/members/{user_id}` | Grant or replace an active member's `can_send` flag. |
 | `DELETE /api/v1/admin/inboxes/{id}/members/{user_id}` | Remove an assignment idempotently. |
 
-List responses contain `items` and optional `next_cursor`. UUID keyset pagination defaults to 50 rows and accepts 1–100. The cursor is a position, never an access grant.
+List responses contain `items` and optional `next_cursor`. Keyset pagination defaults to 50 rows and accepts 1–100. The owner's [personal inbox order and colors](inbox-navigation-preferences.md) precede the UUID tie-breaker; the cursor remains an inbox UUID and never grants access. `PUT /api/v1/inboxes/navigation` replaces only the session owner's ordered colors after rechecking every submitted inbox, granting no shared-mail or sending authority.
 
 The [migration](../../backend/db/migrations/00003_inboxes.sql) creates `inboxes`, `inbox_addresses`, `inbox_memberships`, and `inbox_access_events`. Foreign keys reuse the authentication user UUID; unique constraints enforce address and inbox/user uniqueness. Permanent deletion is not exposed.
 

@@ -224,6 +224,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/inboxes/navigation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Replace the authenticated user's inbox colors and order. */
+    put: operations["saveInboxNavigation"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/inboxes/{id}": {
     parameters: {
       query?: never;
@@ -1118,6 +1135,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    InboxNavigationColor:
+      | "neutral"
+      | "blue"
+      | "violet"
+      | "green"
+      | "amber"
+      | "rose"
+      | "teal"
+      | "orange"
+      | "slate";
+    InboxNavigationInput: {
+      /** @description Array order determines position. An empty array restores defaults. */
+      items: {
+        /** Format: uuid */
+        inbox_id: string;
+        color: components["schemas"]["InboxNavigationColor"];
+      }[];
+    };
     MailAttachmentDownload: {
       /** @enum {string} */
       state: "unprepared" | "pending" | "ready" | "retryable" | "unavailable";
@@ -1201,6 +1237,7 @@ export interface components {
       address: string;
       active: boolean;
       can_send: boolean;
+      color?: components["schemas"]["InboxNavigationColor"];
       /** Format: date-time */
       created_at: string;
       /** Format: date-time */
@@ -2688,6 +2725,63 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Error"];
         };
+      };
+    };
+  };
+  saveInboxNavigation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InboxNavigationInput"];
+      };
+    };
+    responses: {
+      /** @description Personal navigation saved. Omitted and newly accessible inboxes use neutral color and follow the saved order. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid, duplicated or excessive items, unsupported color or body larger than 128 KiB. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication required. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description MFA, Origin or CSRF validation failed. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description At least one inbox is unavailable. Nothing was saved. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Saving is temporarily unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

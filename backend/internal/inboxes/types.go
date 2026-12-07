@@ -35,6 +35,7 @@ type Inbox struct {
 	Address      string    `json:"address"`
 	Active       bool      `json:"active"`
 	CanSend      bool      `json:"can_send"`
+	Color        string    `json:"color,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }

@@ -111,10 +111,15 @@ test("regional choice applies immediately, persists after reload and preserves r
   await capture(page, `regional-dates-${info.project.name}`);
   const row = page.locator(`[data-thread-row="${firstThread}"]`);
   const before = await row.boundingBox();
-  if (info.project.name === "desktop") await row.hover();
-  else await row.locator("[data-thread]").focus();
-  await expect(rowTime(page)).toHaveCSS("opacity", "0");
-  await expect(row.getByRole("group")).toHaveCSS("opacity", "1");
+  if (info.project.name === "desktop") {
+    await row.hover();
+    await expect(rowTime(page)).toHaveCSS("opacity", "0");
+    await expect(row.getByRole("group")).toHaveCSS("opacity", "1");
+  } else {
+    await row.locator("[data-thread]").focus();
+    await expect(rowTime(page)).toHaveCSS("opacity", "1");
+    await expect(row.getByRole("group")).toHaveCount(0);
+  }
   expect((await row.boundingBox())?.height).toBe(before?.height);
   expect(
     state.calls.some((call) => /\/message-(headers|content)/.test(call)),
@@ -133,7 +138,7 @@ test("Portuguese interface keeps the saved US format", async ({
     {
       name: "roostmail-locale",
       value: "pt-BR",
-      url: "http://localhost:3100",
+      url: process.env.APP_URL ?? "http://localhost:3100",
     },
   ]);
   await dateFixture(page);

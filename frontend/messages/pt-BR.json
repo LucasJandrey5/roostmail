@@ -889,5 +889,40 @@
     "pending": "Conclua ou remova os anexos pendentes para fechar, trocar o remetente ou enviar a mensagem.",
     "uploading": "Enviando…",
     "uploadProgress": "Progresso do upload de {name}"
+  },
+  "InboxNavigation": {
+    "open": "Personalizar barra de caixas",
+    "title": "Sua barra de caixas",
+    "hint": "Escolha cores e organize suas caixas. As mudanças são só suas.",
+    "instructions": "Sem arrastar: selecione uma alça e depois o destino. Teclado: Espaço para selecionar/soltar, setas para mover e Esc para desfazer.",
+    "loading": "Carregando suas caixas…",
+    "loadFailed": "Não foi possível carregar suas caixas. Tente novamente.",
+    "saveFailed": "Não foi possível salvar. Suas alterações continuam aqui para você tentar novamente.",
+    "denied": "Sua conta ou o acesso às caixas mudou. Recarregue a lista antes de editar.",
+    "tooMany": "A personalização permite até 1.000 caixas.",
+    "empty": "Você ainda não tem acesso a nenhuma caixa.",
+    "retry": "Recarregar caixas",
+    "list": "Ordem e cores das caixas",
+    "drag": "Reordenar {name}",
+    "colorFor": "Cor de {name}",
+    "cancel": "Cancelar",
+    "save": "Salvar alterações",
+    "saving": "Salvando…",
+    "reset": "Restaurar padrão",
+    "resetPreview": "Ordem padrão e cores neutras restauradas na prévia. Salve para aplicar.",
+    "moved": "{name}, posição {position} de {total}.",
+    "picked": "{name} selecionada. Escolha uma nova posição ou use as setas.",
+    "moveCancelled": "Movimento cancelado.",
+    "colors": {
+      "neutral": "Neutro",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "green": "Verde",
+      "amber": "Âmbar",
+      "rose": "Rosa",
+      "teal": "Verde-azulado",
+      "orange": "Laranja",
+      "slate": "Cinza-azulado"
+    }
   }
 }

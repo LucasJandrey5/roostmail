@@ -84,6 +84,10 @@ The browser consumes the real readiness response through the Next.js rewrite. Un
 
 OpenAPI 0.9.0 adds cookie-authenticated `GET /api/v1/inboxes/{id}/mail-events` with `text/event-stream`. [Live mail updates](../features/mail-live-updates.md) owns dirty/unavailable frames, live session/TOTP/inbox checks, deadlines/heartbeat, bounds and polling recovery. This route uses the original request lifetime after bounded initial authentication; ordinary API timeouts and CSRF rules are preserved. It is a local API hint stream, independent of the provider webhook endpoint.
 
+## Personal inbox navigation
+
+[Personal inbox navigation](../features/inbox-navigation-preferences.md) adds `PUT /api/v1/inboxes/navigation` for the session owner's ordered inbox/color snapshot. Existing list responses include personal colors and apply positions before the UUID cursor tie-breaker. Unknown/inaccessible boxes abort the save. Current session, MFA, CSRF and Origin rules apply.
+
 ## Connection-owned inbox creation
 
 `POST /api/v1/admin/inboxes` requires `connection_id` alongside name/address. The administrator must select an existing connected Hostinger or Resend connection with stored credentials; malformed/missing selections return structured 400 validation errors, and unavailable/unknown selections return 400 `inbox_connection`. The service locks live administrator/connection authority through commit. Inbox responses include the owning `connection_id`, omitted for legacy unbound inboxes. `PATCH` rejects connection changes. No remote provisioning or sending-readiness claim is made. [Inbox access](../features/inbox-access.md#connection-owned-creation) owns scope and migration behavior; [OpenAPI](../../api/inboxes.yaml) and generated frontend types carry the contract.

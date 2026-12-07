@@ -889,5 +889,40 @@
     "pending": "Finish or remove pending attachments before closing, changing sender or sending.",
     "uploading": "Uploading…",
     "uploadProgress": "Upload progress for {name}"
+  },
+  "InboxNavigation": {
+    "open": "Customize inbox bar",
+    "title": "Your inbox bar",
+    "hint": "Choose colors and arrange your inboxes. These changes are only for you.",
+    "instructions": "Without dragging: select a handle, then the destination. Keyboard: Space to pick up/drop, arrows to move, Escape to undo.",
+    "loading": "Loading your inboxes…",
+    "loadFailed": "Your inboxes could not be loaded. Try again.",
+    "saveFailed": "Your changes could not be saved. They are still here so you can try again.",
+    "denied": "Your account or inbox access changed. Reload the list before editing.",
+    "tooMany": "Personalization supports up to 1,000 inboxes.",
+    "empty": "You do not have access to any inboxes yet.",
+    "retry": "Reload inboxes",
+    "list": "Inbox order and colors",
+    "drag": "Reorder {name}",
+    "colorFor": "Color for {name}",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "reset": "Restore defaults",
+    "resetPreview": "Default order and neutral colors restored in the preview. Save to apply.",
+    "moved": "{name}, position {position} of {total}.",
+    "picked": "{name} selected. Choose a new position or use the arrow keys.",
+    "moveCancelled": "Move cancelled.",
+    "colors": {
+      "neutral": "Neutral",
+      "blue": "Blue",
+      "violet": "Violet",
+      "green": "Green",
+      "amber": "Amber",
+      "rose": "Rose",
+      "teal": "Teal",
+      "orange": "Orange",
+      "slate": "Slate"
+    }
   }
 }

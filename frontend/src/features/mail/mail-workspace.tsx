@@ -39,6 +39,7 @@ import {
 import { APIError, leaveOnExpired, type User } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
 import { InboxAccount } from "./inbox-account";
+import { navigationChanged } from "./inbox-navigation-settings";
 import { MailNavigation, useMobileMail } from "./mail-navigation";
 import { useRowLongPress } from "./use-row-long-press";
 import { SearchControls } from "./search-controls";
@@ -92,7 +93,7 @@ const icons = {
   spam: ShieldAlert,
   trash: Trash2,
 };
-const firstInboxes = () => loadInboxes();
+const firstInboxes = (signal: AbortSignal) => loadInboxes("", signal);
 
 export function MailWorkspace({
   user,
@@ -186,6 +187,19 @@ export function MailWorkspace({
   const [extra, setExtra] = useState<{ items: Inbox[]; cursor?: string }>();
   const [moreError, setMoreError] = useState<APIError | null>(null);
   const [pending, setPending] = useState(false);
+  const reloadAccounts = accounts.refresh;
+  const accountGeneration = useRef(0);
+  useEffect(() => {
+    function changed(event: Event) {
+      if ((event as CustomEvent<string>).detail !== user.id) return;
+      accountGeneration.current++;
+      setExtra(undefined);
+      setMoreError(null);
+      void reloadAccounts();
+    }
+    window.addEventListener(navigationChanged, changed);
+    return () => window.removeEventListener(navigationChanged, changed);
+  }, [user.id, reloadAccounts]);
   const [unreadCounts, setUnreadCounts] = useState<
     Record<string, number | undefined>
   >({});
@@ -208,15 +222,18 @@ export function MailWorkspace({
   }, [selected, accounts.data]);
   async function more() {
     if (!cursor || pending) return;
+    const generation = accountGeneration.current;
     setPending(true);
     setMoreError(null);
     try {
       const next = await loadInboxes(cursor);
+      if (generation !== accountGeneration.current) return;
       setExtra((current) => ({
         items: [...(current?.items ?? []), ...next.items],
         cursor: next.next_cursor,
       }));
     } catch (e) {
+      if (generation !== accountGeneration.current) return;
       setMoreError(leaveOnExpired(e));
       setNavigationOpen(false);
     } finally {

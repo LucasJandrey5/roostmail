@@ -1,4 +1,30 @@
 paths:
+  /api/v1/inboxes/navigation:
+    put:
+      operationId: saveInboxNavigation
+      summary: Replace the authenticated user's inbox colors and order.
+      security:
+      - SessionCookie: []
+        CSRF: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboxNavigationInput'
+      responses:
+        '204':
+          description: Personal navigation saved. Omitted and newly accessible inboxes use neutral color and follow the saved order.
+        '400':
+          description: Invalid, duplicated or excessive items, unsupported color or body larger than 128 KiB.
+        '401':
+          description: Authentication required.
+        '403':
+          description: MFA, Origin or CSRF validation failed.
+        '404':
+          description: At least one inbox is unavailable. Nothing was saved.
+        '503':
+          description: Saving is temporarily unavailable.
   /api/v1/inboxes:
     get:
       operationId: listInboxes
@@ -528,6 +554,28 @@ paths:
         schema: *id001
 components:
   schemas:
+    InboxNavigationColor:
+      type: string
+      enum: [neutral, blue, violet, green, amber, rose, teal, orange, slate]
+    InboxNavigationInput:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 1000
+          description: Array order determines position. An empty array restores defaults.
+          items:
+            type: object
+            additionalProperties: false
+            required: [inbox_id, color]
+            properties:
+              inbox_id:
+                type: string
+                format: uuid
+              color:
+                $ref: '#/components/schemas/InboxNavigationColor'
     Inbox:
       type: object
       additionalProperties: false
@@ -553,6 +601,8 @@ components:
         active: &id005
           type: boolean
         can_send: *id005
+        color:
+          $ref: '#/components/schemas/InboxNavigationColor'
         created_at: &id006
           type: string
           format: date-time

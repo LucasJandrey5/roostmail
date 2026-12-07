@@ -33,6 +33,8 @@ paths:
     $ref: ./mail-search.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-search
   /api/v1/inboxes:
     $ref: ./inboxes.yaml#/paths/~1api~1v1~1inboxes
+  /api/v1/inboxes/navigation:
+    $ref: ./inboxes.yaml#/paths/~1api~1v1~1inboxes~1navigation
   /api/v1/inboxes/{id}:
     $ref: ./inboxes.yaml#/paths/~1api~1v1~1inboxes~1{id}
   /api/v1/admin/inboxes:
@@ -1290,6 +1292,10 @@ paths:
     $ref: ./mail-drafts.yaml#/paths/~1api~1v1~1inboxes~1{id}~1drafts~1{draft_id}~1attachments~1{attachment_id}
 components:
   schemas:
+    InboxNavigationColor:
+      $ref: ./inboxes.yaml#/components/schemas/InboxNavigationColor
+    InboxNavigationInput:
+      $ref: ./inboxes.yaml#/components/schemas/InboxNavigationInput
     MailAttachmentDownload:
       $ref: ./attachment-downloads.yaml#/components/schemas/MailAttachmentDownload
     NotificationSenderSettings:

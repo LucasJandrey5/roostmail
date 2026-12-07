@@ -15,6 +15,8 @@ The [mail surface](../../frontend/src/features/mail/mail-workspace.tsx) calls th
 
 ## Navigation and layout
 
+[Personal inbox bar](inbox-navigation-preferences.md) adds per-user circle colors and drag-and-drop ordering through Preferences. Go applies order before pagination; the first permitted inbox follows the saved order. Neutral circles and UUID order remain the default. Saving refreshes navigation while preserving the current reader/search and URL.
+
 - `/` is the authenticated Mail home; `/?view=mail` remains a compatible Mail link. With no inbox selected, the first permitted inbox is selected using history replacement. Empty account lists show an explicit empty state.
 - `inbox` selects a local inbox; `folder` selects `inbox`, `favorites`, `sent`, `archive`, `spam`, or `trash`; `thread` selects a conversation. Missing or unsupported folders resolve to Inbox. Unknown/inaccessible inboxes show the backend's safe error instead of silently selecting another account.
 - Account/folder changes clear `thread`; split layout then selects the first result when available. Browser back/forward restores the URL selection. Unrelated query parameters and the locale cookie are preserved.

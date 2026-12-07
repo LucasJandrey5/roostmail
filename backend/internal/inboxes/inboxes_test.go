@@ -88,7 +88,7 @@ func integration(t *testing.T) (*Service, *redis.Client) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	for _, name := range []string{"00002_authentication.sql", "00003_inboxes.sql", "00004_totp.sql", "00005_connections.sql", "00008_mail.sql", "00010_login_notifications.sql", "00011_notification_sender.sql", "00026_inbox_connections.sql"} {
+	for _, name := range []string{"00002_authentication.sql", "00003_inboxes.sql", "00004_totp.sql", "00005_connections.sql", "00008_mail.sql", "00010_login_notifications.sql", "00011_notification_sender.sql", "00025_inbox_navigation_preferences.sql", "00026_inbox_connections.sql"} {
 		content, err := db.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			t.Fatal(err)
