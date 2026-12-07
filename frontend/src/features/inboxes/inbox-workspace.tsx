@@ -29,6 +29,7 @@ import type { components } from "@/lib/api/schema";
 import { Feedback, Field } from "@/features/auth/auth-forms";
 import styles from "./inboxes.module.css";
 import { InboxOverview } from "./inbox-overview";
+import { ProviderWorkspace } from "@/features/providers/provider-workspace";
 
 type Inbox = components["schemas"]["Inbox"];
 type Member = components["schemas"]["InboxMember"];
@@ -36,7 +37,9 @@ type Page<T> = { items: T[]; next_cursor?: string };
 
 export function InboxWorkspace({ user }: { user: User }) {
   const t = useTranslations();
-  const requestedInbox = useSearchParams().get("inbox");
+  const searchParams = useSearchParams();
+  const requestedInbox = searchParams.get("inbox");
+  const requestedConnection = searchParams.get("connection");
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [version, setVersion] = useState(0);
@@ -78,6 +81,7 @@ export function InboxWorkspace({ user }: { user: User }) {
         back={() => open(null)}
       />
     );
+  if (admin && requestedConnection) return <ProviderWorkspace />;
   if (creating)
     return (
       <>
@@ -191,6 +195,18 @@ function InboxList({
           )}
         </div>
       </div>
+      {admin && (
+        <section aria-label={t("Connections.title")}>
+          <ProviderWorkspace
+            embedded
+            refreshVersion={version}
+            onChanged={() => setVersion((value) => value + 1)}
+          />
+        </section>
+      )}
+      {admin && (
+        <h2 className={styles.sectionHeading}>{t("Common.inboxes")}</h2>
+      )}
       <Feedback message={error} />
       {!page && !error && <p role="status">{t("Inboxes.loading")}</p>}
       {page?.items.length === 0 && (

@@ -167,7 +167,7 @@
     "createIntro": "Choose an email address and then give your team access.",
     "adminTitle": "Your inboxes.",
     "memberTitle": "My inboxes.",
-    "adminIntro": "Manage your team's email addresses and who can use them.",
+    "adminIntro": "Manage your team’s inboxes, provider connections and access.",
     "memberIntro": "The inboxes your team has shared with you.",
     "create": "Create inbox",
     "loading": "Loading inboxes…",
@@ -616,7 +616,7 @@
   "Connections": {
     "title": "Connections",
     "selectConnection": "Select a connection to view its details.",
-    "backToConnections": "Back to connections",
+    "backToInboxes": "Back to inboxes",
     "connectionMissing": "This connection is no longer available. Select another connection.",
     "intro": "Connect Hostinger mailboxes and manage saved credentials.",
     "mailTitle": "Mail integrations",

@@ -15,7 +15,6 @@ import mailStyles from "@/features/mail/mail.module.css";
 import { MailSearchTarget } from "@/features/mail/search-controls";
 
 import { InboxWorkspace } from "@/features/inboxes/inbox-workspace";
-import { ProviderWorkspace } from "@/features/providers/provider-workspace";
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -26,7 +25,6 @@ import {
   KeyRound,
   ListChecks,
   Mail,
-  Plug,
   LogOut,
   Settings,
   Users,
@@ -120,11 +118,6 @@ export function Workspace({ user }: { user: User }) {
       ? [
           { id: "team" as View, title: t("Common.team"), icon: Users },
           { id: "audit" as View, title: t("Common.audit"), icon: ListChecks },
-          {
-            id: "providers" as View,
-            title: t("Connections.title"),
-            icon: Plug,
-          },
         ]
       : []),
     { id: "account" as View, title: t("Common.account"), icon: Settings },
@@ -232,14 +225,13 @@ export function Workspace({ user }: { user: User }) {
               />
             </MailSearchTarget.Provider>
           )}
-          {view === "inboxes" && <InboxWorkspace user={user} />}
+          {(view === "inboxes" || view === "providers") && (
+            <InboxWorkspace user={user} />
+          )}
           {view === "team" && user.role === "admin" && <Team />}
           {view === "audit" && user.role === "admin" && <Audit />}
           {view === "account" && (
-            <Account user={user} onProviders={() => navigate("providers")} />
-          )}
-          {view === "providers" && user.role === "admin" && (
-            <ProviderWorkspace />
+            <Account user={user} onProviders={() => navigate("inboxes")} />
           )}
         </main>
       </div>

@@ -77,7 +77,7 @@ test("connections retain Resend notice credential management", async ({
   ).toBeVisible();
   await expect(page.getByText("No credentials saved.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Import|Create inbox|Sync history/ }),
+    page.getByRole("button", { name: /Import|Sync history/ }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Add connection" }).click();
   await page

@@ -45,7 +45,7 @@ This feature implements only authentication notices. Workspace outgoing messages
 
 ## Foundation preservation
 
-The 2026-12-04 [connection cleanup](../architecture/provider-connections.md) preserves this feature while removing provider mailbox operations and old shared queue dependencies. Only saved Resend credentials can configure a sender. Domains are isolated to the notice catalog; Hostinger mailbox integration has no dependency on them. Current credential administration uses `/settings/connections`, and credential replacement checks continued visibility/sending readiness of the selected notice domain. The development reset restores notices to disabled. [Foundation verification](../engineering/testing.md#connection-foundation-verification) records current checks.
+The 2026-12-04 [connection cleanup](../architecture/provider-connections.md) preserves this feature while removing provider mailbox operations and old shared queue dependencies. Only saved Resend credentials can configure a sender. Domains are isolated to the notice catalog; Hostinger mailbox integration has no dependency on them. Current credential administration shares `/settings` with inboxes; legacy `/settings/connections` links redirect there, and credential replacement checks continued visibility/sending readiness of the selected notice domain. The development reset restores notices to disabled. [Foundation verification](../engineering/testing.md#connection-foundation-verification) records current checks.
 
 ## Implementation and verification
 

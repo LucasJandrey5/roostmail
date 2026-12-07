@@ -1,6 +1,20 @@
 .workspace {
   max-width: 960px;
 }
+.embedded {
+  max-width: none;
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border);
+}
+.embedded .pageHeader {
+  margin-bottom: var(--space-4);
+}
+.embedded .pageHeader h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
 .workspace svg {
   width: 17px;
   height: 17px;

@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { fixture, a, cid, openMailNavigation, openPreferences, capture } from "./mail-fixture";
+import {
+  fixture,
+  a,
+  cid,
+  openMailNavigation,
+  openPreferences,
+  capture,
+} from "./mail-fixture";
 
 test("inbox settings navigation opens the list without carrying the selected inbox", async ({
   page,
@@ -89,18 +96,18 @@ test("legacy configuration links redirect and sections survive reload and Back",
   await fixture(page);
   await page.goto(`/?settings=resend&connection=${cid}&source=retained`);
   await expect(page).toHaveURL(
-    new RegExp(`/settings/connections\\?connection=${cid}&source=retained$`),
+    new RegExp(`/settings\\?connection=${cid}&source=retained$`),
   );
   const sections = page.getByRole("navigation", {
     name: "Workspace sections",
     exact: true,
   });
   await expect(
-    sections.getByRole("button", { name: "Connections", exact: true }),
+    sections.getByRole("button", { name: "Inboxes", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await page.reload();
   await expect(
-    sections.getByRole("button", { name: "Connections", exact: true }),
+    sections.getByRole("button", { name: "Inboxes", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await sections
     .getByRole("button", { name: "Your account", exact: true })
@@ -111,7 +118,7 @@ test("legacy configuration links redirect and sections survive reload and Back",
   ).toBeVisible();
   await page.goBack();
   await expect(
-    sections.getByRole("button", { name: "Connections", exact: true }),
+    sections.getByRole("button", { name: "Inboxes", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await page.goto(`/?inbox=${a}`);
   await expect(page.locator(".topbar").getByRole("search")).toBeVisible();

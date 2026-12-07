@@ -167,7 +167,7 @@
     "createIntro": "Escolha um endereço de email e depois conceda acesso à sua equipe.",
     "adminTitle": "Suas caixas de entrada.",
     "memberTitle": "Minhas caixas de entrada.",
-    "adminIntro": "Gerencie os endereços de email da equipe e quem pode usá-los.",
+    "adminIntro": "Gerencie as caixas de entrada, as conexões e os acessos da equipe.",
     "memberIntro": "As caixas de entrada que sua equipe compartilhou com você.",
     "create": "Criar caixa de entrada",
     "loading": "Carregando caixas de entrada…",
@@ -616,7 +616,7 @@
   "Connections": {
     "title": "Conexões",
     "selectConnection": "Selecione uma conexão para ver os detalhes.",
-    "backToConnections": "Voltar para conexões",
+    "backToInboxes": "Voltar para caixas de entrada",
     "connectionMissing": "Esta conexão não está mais disponível. Selecione outra conexão.",
     "intro": "Conecte caixas da Hostinger e gerencie as credenciais salvas.",
     "mailTitle": "Integrações de e-mail",

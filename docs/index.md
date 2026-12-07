@@ -55,7 +55,7 @@ The owner selected **Clássico** from the [mobile message-list proposals](produc
 
 [Compact attachment cards and image previews](features/attachment-previews.md) add authorized passive PNG derivatives for PNG/JPEG/GIF attachments, with bounded background recovery of older Hostinger originals. The preview dialog is centered in the viewport and closes on outside clicks or Escape. Original-file downloads and document/CID previews remain future work.
 
-The authenticated [Mail home](features/mail-navigation.md) opens at `/`; settings use `/settings` and section routes, including `/settings/connections`. Settings display independent connection/history/receiving/sending states; Mail navigation contains inbox identity and folders. [Local reading](features/mail-reader.md) and [PostgreSQL search](features/email-search.md) remain implemented, with per-inbox Go authorization and English/Brazilian Portuguese catalogs.
+The authenticated [Mail home](features/mail-navigation.md) opens at `/`; settings use `/settings` and section routes, with inboxes and provider connections together at `/settings` (legacy `/settings/connections` URLs redirect). Settings display independent connection/history/receiving/sending states; Mail navigation contains inbox identity and folders. [Local reading](features/mail-reader.md) and [PostgreSQL search](features/email-search.md) remain implemented, with per-inbox Go authorization and English/Brazilian Portuguese catalogs.
 
 The [Compose button proposals](product/compose-button-proposals.md) record three sidebar arrangements and the selected, implemented Destaque primary action aligned with folder rows.
 

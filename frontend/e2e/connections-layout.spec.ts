@@ -265,7 +265,7 @@ test("connection selection supports back, forward, reload and switching", async 
     page.getByRole("tab", { name: "Mailboxes", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("link", { name: "Back to connections", exact: true })
+    .getByRole("link", { name: "Back to inboxes", exact: true })
     .click();
   await expect(second).toBeFocused();
   await expect(page.getByRole("tab")).toHaveCount(0);
@@ -297,7 +297,7 @@ test("unavailable connection links offer a way back without opening another conn
   await expect(page.getByRole("tab")).toHaveCount(0);
   expect(data.reads()).toBe(0);
   await page
-    .getByRole("link", { name: "Back to connections", exact: true })
+    .getByRole("link", { name: "Back to inboxes", exact: true })
     .click();
   await expect(
     page.getByRole("link", { name: "Primary Hostinger", exact: true }),

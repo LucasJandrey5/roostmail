@@ -11,16 +11,39 @@ import { ConnectionIdentity, SavedConnection } from "./saved-connection";
 import { all, base, type Connection } from "./api";
 import styles from "./providers.module.css";
 
-export function ProviderWorkspace() {
+type WorkspaceProps = {
+  embedded?: boolean;
+  refreshVersion?: number;
+  onChanged?: () => void;
+};
+
+export function ProviderWorkspace(props: WorkspaceProps) {
   const selectedId = useSearchParams().get("connection");
   return (
-    <ConnectionWorkspace key={selectedId ?? "list"} selectedId={selectedId} />
+    <ConnectionWorkspace
+      key={selectedId ?? "list"}
+      selectedId={selectedId}
+      {...props}
+    />
   );
 }
 
-function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
+function ConnectionWorkspace({
+  selectedId,
+  embedded = false,
+  refreshVersion = 0,
+  onChanged,
+}: WorkspaceProps & { selectedId: string | null }) {
   const t = useTranslations("Connections");
   const common = useTranslations("Common");
+  const searchParams = useSearchParams();
+  function destination(connectionId?: string) {
+    const query = new URLSearchParams(searchParams.toString());
+    query.delete("inbox");
+    query.delete("connection");
+    if (connectionId) query.set("connection", connectionId);
+    return `/settings${query.size ? `?${query}` : ""}`;
+  }
   const [items, setItems] = useState<Connection[] | null>(null);
   const [error, setError] = useState<APIError | null>(null);
   const [configured, setConfigured] = useState(false);
@@ -63,7 +86,7 @@ function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
     return () => {
       active = false;
     };
-  }, [version]);
+  }, [version, refreshVersion]);
   useEffect(() => {
     if (done) feedback.current?.focus();
     else if (editing === null) trigger.current?.focus();
@@ -72,6 +95,7 @@ function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
     setEditing(null);
     setDone(message);
     setVersion((v) => v + 1);
+    onChanged?.();
   }
   async function check(connection: Connection) {
     if (busy.current) return;
@@ -90,13 +114,14 @@ function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
       setPending(false);
     }
   }
+  const Heading = embedded ? "h2" : "h1";
   return (
-    <div className={styles.workspace}>
+    <div className={`${styles.workspace} ${embedded ? styles.embedded : ""}`}>
       <header className={styles.pageHeader}>
-        <h1>{t("title")}</h1>
+        <Heading>{t("title")}</Heading>
         {configured && !selectedId && (
           <button
-            className="primary-button"
+            className={embedded ? "secondary-button" : "primary-button"}
             disabled={pending || editing !== null}
             onClick={(event) => {
               trigger.current = event.currentTarget;
@@ -112,10 +137,10 @@ function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
       {selectedId && (
         <Link
           className={styles.backLink}
-          href={`/settings/connections#connection-${encodeURIComponent(selectedId)}`}
+          href={`${destination()}#connection-${encodeURIComponent(selectedId)}`}
         >
           <ArrowLeft aria-hidden="true" />
-          {t("backToConnections")}
+          {t("backToInboxes")}
         </Link>
       )}
       <div className={styles.feedback}>
@@ -202,7 +227,7 @@ function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
                     <Link
                       id={`connection-${connection.id}`}
                       className={styles.connectionChoice}
-                      href={`/settings/connections?connection=${encodeURIComponent(connection.id)}`}
+                      href={destination(connection.id)}
                       aria-labelledby={`choice-${connection.id}`}
                     >
                       <ConnectionIdentity
