@@ -444,8 +444,8 @@
   border-radius: 0;
   background: var(--surface);
 }
-.thread[data-unread="true"] {
-  background: var(--mail-unread-surface);
+.thread[data-unread="false"] {
+  background: var(--mail-read-surface);
 }
 .thread[aria-current] {
   background: var(--surface-subtle);
@@ -973,7 +973,7 @@
   --mail-row-control-color: var(--control-border);
   --mail-favorite-hover-surface: transparent;
   --mail-favorite-control-width: 32px;
-  --mail-unread-surface: light-dark(#ededed, #303030);
+  --mail-read-surface: light-dark(#ededed, #303030);
   display: flex;
   align-items: center;
   min-width: 0;
@@ -981,8 +981,8 @@
   border-bottom: 1px solid var(--border);
   background: var(--row-actions-surface);
 }
-.threadEntry[data-unread="true"] {
-  --row-actions-surface: var(--mail-unread-surface);
+.threadEntry[data-unread="false"] {
+  --row-actions-surface: var(--mail-read-surface);
 }
 .threadEntry:has(.thread[aria-current]) {
   --row-actions-surface: var(--surface-subtle);

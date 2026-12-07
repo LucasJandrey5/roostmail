@@ -8,6 +8,12 @@ tags:
 
 # Testing Strategy
 
+## Read-message gray backgrounds
+
+On 2026-12-07, the owner reversed the [row background assignment](../product/unread-indicator-proposals.md#selected-implementation): read rows use gray (`#ededed` / `#303030`), while unread rows use the normal surface and retain stronger sender/subject text. The row and trailing controls share the same surface; selected-row and hover behavior remain unchanged.
+
+The focused Chromium run passed 20 cases with eight intentional mobile row-action skips: the existing row-action/shared-reading suites plus four temporary mixed-state checks at desktop/320px in both themes. The mixed-state checks confirmed computed read/unread colors, unread text weight and viewport containment. Desktop/light and mobile/dark captures under `/tmp/roostmail-read-background/` were visually inspected together; the temporary verification source is retained under ignored `.cache/read-background/`. Changed-stylesheet Prettier, mechanical UI detection (`[]`), documentation links and whitespace checks passed. No backend, API, catalog, dependency or provider behavior changed. Production build, physical devices, other browser engines and full assistive-technology checks were not repeated for this CSS-only change.
+
 ## Composer cards and submission feedback
 
 On 2026-12-07, the owner requested document cards and clearer sending feedback. [Composer attachments](../features/composer-attachments.md) now use wrapping document cards, file metadata, native upload progress and separate actions. [Submission feedback](../features/composer-window.md#submission-feedback) retains message context through submission and existing outgoing polling, with distinct acceptance/delivery/uncertain/rejection semantics and a footer Close action. No API, backend, dependency or provider dispatch behavior changed.
@@ -220,7 +226,7 @@ Scoped ESLint, TypeScript/route generation and a final frontend production build
 
 ## Background-only unread indicator
 
-On 2026-12-04, the owner selected Fundo + Contorno, then explicitly removed the outline. The final [unread treatment](../product/unread-indicator-proposals.md#selected-implementation) uses only a stronger neutral background and existing sender/subject emphasis. The dot and its grid column are removed from wide/mobile/split layouts; avatar dimensions remain unchanged.
+On 2026-12-04, the owner selected Fundo + Contorno, then explicitly removed the outline. The original [unread treatment](../product/unread-indicator-proposals.md#selected-implementation) used only a stronger neutral background and existing sender/subject emphasis; the owner reversed the read/unread background assignment on 2026-12-07 as recorded above. The dot and its grid column are removed from wide/mobile/split layouts; avatar dimensions remain unchanged.
 
 The existing list suite passed all 14 desktop/mobile browser cases after the dot/column removal. A final focused browser inspection covered four mixed read/unread renders at 1440px and 320px in light/dark themes: different read/unread surfaces, no avatar outline or separate dot, no row overflow, checkbox selection and background reset after a refreshed read state all passed. All four captures were visually inspected; evidence is under `.cache/unread-background/`. Synthetic PNG swatches exercise image slots rather than actual sender branding. An initial capture command used an ICO response that the existing image loader does not accept; the harness now uses the same PNG format as the authorized endpoint. This was a harness correction, not a product change.
 
