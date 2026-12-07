@@ -5,6 +5,7 @@ async function connectionLayout(page: Page) {
   await fixture(page, { empty: true });
   let scans = 398;
   let reads = 0;
+  const readConnections: string[] = [];
   const writes: string[] = [];
   await page.route("**/api/v1/admin/connections**", (route) => {
     const request = route.request();
@@ -14,6 +15,7 @@ async function connectionLayout(page: Page) {
     }
     if (new URL(request.url()).pathname.endsWith("/hostinger")) {
       reads++;
+      readConnections.push(new URL(request.url()).pathname.split("/").at(-2)!);
       return route.fulfill({
         json: {
           discovered_at: now,
@@ -70,6 +72,7 @@ async function connectionLayout(page: Page) {
   });
   return {
     writes,
+    readConnections,
     reads: () => reads,
     advance: () => {
       scans = 399;
@@ -82,6 +85,15 @@ test("connection tabs isolate credentials and diagnostics and retain polling and
 }) => {
   const data = await connectionLayout(page);
   await page.goto("/settings/connections");
+  await expect(
+    page.getByRole("link", { name: "Primary Hostinger", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  expect(data.reads()).toBe(0);
+  await capture(page, `connections-selector-${test.info().project.name}`);
+  await page
+    .getByRole("link", { name: "Primary Hostinger", exact: true })
+    .click();
   const first = page.getByRole("article", {
     name: "Primary Hostinger",
     exact: true,
@@ -128,9 +140,7 @@ test("connection tabs isolate credentials and diagnostics and retain polling and
   await expect(credentials).toHaveAttribute("aria-selected", "true");
   await expect(first.getByText("primary123", { exact: true })).toBeVisible();
   await capture(page, `connections-credentials-${test.info().project.name}`);
-  await expect(
-    second.getByRole("tab", { name: "Mailboxes", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+  await expect(second).toHaveCount(0);
   await credentials.press("End");
   await expect(diagnostics).toBeFocused();
   await expect(
@@ -176,6 +186,7 @@ test("connection tabs isolate credentials and diagnostics and retain polling and
   await expect(mailboxes).toBeDisabled();
   await first.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(manage).toBeFocused();
+  expect(data.readConnections.every((id) => id === cid)).toBe(true);
   expect(data.writes).toHaveLength(0);
 });
 
@@ -197,6 +208,13 @@ test("Portuguese dark Hostinger tabs and expanded details fit 320px", async ({
   await page.setViewportSize({ width: 320, height: 850 });
   await connectionLayout(page);
   await page.goto("/settings/connections");
+  await expect(
+    page.getByText("Selecione uma conexão para ver os detalhes."),
+  ).toBeVisible();
+  await capture(page, `connections-selector-pt-dark-${info.project.name}`);
+  await page
+    .getByRole("link", { name: "Primary Hostinger", exact: true })
+    .click();
   const card = page.getByRole("article", {
     name: "Primary Hostinger",
     exact: true,
@@ -222,4 +240,66 @@ test("Portuguese dark Hostinger tabs and expanded details fit 320px", async ({
   ).toBeVisible();
   await capture(page, `connections-tabs-details-pt-dark-${info.project.name}`);
   expect(errors).toEqual([]);
+});
+
+test("connection selection supports back, forward, reload and switching", async ({
+  page,
+}) => {
+  const data = await connectionLayout(page);
+  await page.goto("/settings/connections");
+  const second = page.getByRole("link", {
+    name: "Second Hostinger",
+    exact: true,
+  });
+  await second.focus();
+  await second.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`connection=${b}`));
+  await expect(
+    page.getByRole("heading", { name: "Second Hostinger", exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "Primary Hostinger", exact: true }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("tab", { name: "Mailboxes", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Back to connections", exact: true })
+    .click();
+  await expect(second).toBeFocused();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Primary Hostinger", exact: true })
+    .click();
+  await expect(
+    page.getByRole("article", { name: "Primary Hostinger", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(second).toBeVisible();
+  await page.goForward();
+  await expect(
+    page.getByRole("article", { name: "Primary Hostinger", exact: true }),
+  ).toBeVisible();
+  expect(data.writes).toEqual([]);
+});
+
+test("unavailable connection links offer a way back without opening another connection", async ({
+  page,
+}) => {
+  const data = await connectionLayout(page);
+  await page.goto("/settings/connections?connection=missing");
+  await expect(
+    page.getByText(
+      "This connection is no longer available. Select another connection.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  expect(data.reads()).toBe(0);
+  await page
+    .getByRole("link", { name: "Back to connections", exact: true })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Primary Hostinger", exact: true }),
+  ).toBeVisible();
 });

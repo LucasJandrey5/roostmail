@@ -9,7 +9,7 @@ tags: [product, design, connections]
 
 ## Purpose
 
-The owner requested three mockups before implementing a replacement for the text-heavy Connections page on 2026-12-04. The goal is clear sections, recognizable icons and concise copy. The owner selected **Abas** (Tabs); the [accepted decision](../decisions/connections-layout.md) records that choice. The tabbed application layout is implemented.
+The owner requested three mockups before implementing a replacement for the text-heavy Connections page on 2026-12-04. The goal is clear sections, recognizable icons and concise copy. The owner selected **Abas** (Tabs); the [accepted decision](../decisions/connections-layout.md) records that choice. The tabbed application layout is implemented. On 2026-12-07, the owner requested a connection selector before opening those existing details.
 
 ## Alternatives
 
@@ -27,11 +27,13 @@ Resend credentials for sign-in notices have a separate entry; the mock does not 
 
 ## Selected application layout
 
+`/settings/connections` first shows compact connection links containing each saved name, provider and credential status, grouped into Hostinger mail connections and Resend sign-in notices. No connection opens automatically, including when only one exists. Add connection stays on this selector, and successful creation returns to the list. Selecting a connection opens `/settings/connections?connection=<id>` with only its existing details; Resend opens credential details rather than mail tabs. The selected heading receives focus. Back to connections restores focus to the corresponding selector link through a hash target. Browser back/forward and reload follow the URL selection; a missing connection shows an explanation and a way back without substituting another connection.
+
 Each Hostinger connection opens on Mailboxes, with separate Credentials and Diagnostics tabs. Credential validity stays visible in the header. Each mailbox shows independent history, receiving and sending states with Lucide icons; pending sending reads “Not verified.” The owner selected the focused [Linha card](mailbox-card-proposals.md#selected-implementation): split address identity and Details on the left, labeled state columns on the right, with stacking on mobile. Details expands across the card through a labeled button with a 44px minimum target on coarse pointers. The Diagnostics tab presents the same observations as labeled rows. Scanned-in-this-pass and provider-reported counts stay separate and do not imply import completion or a percentage. Receiving mode, callback errors and last completed scan remain available there.
 
-Credentials contains the provider, key fingerprint and check action. Manage opens the existing credential form inside that connection's Credentials panel. Other tabs are disabled while the form is open; cancel restores focus after controls become enabled again. Arrow keys, Home and End navigate the tabs, with unique panel associations per connection. Tab changes do not remount the Hostinger poller or interrupt its existing five-second refresh.
+Credentials contains the provider, key fingerprint and check action. Manage opens the existing credential form inside that connection's Credentials panel. Other tabs are disabled while the form is open; cancel restores focus after controls become enabled again. Arrow keys, Home and End navigate the tabs, with unique panel associations per connection. Only the selected Hostinger connection mounts a poller. Tab changes do not remount it or interrupt its existing five-second refresh; leaving details unmounts it and local form state. The selector performs no Hostinger detail polling.
 
-The page header contains Add connection. Explanatory introductory paragraphs are removed. Credential setup help is available in a disclosure. Saved Resend credentials are grouped under Sign-in notices and the creation selector names that supported purpose explicitly. The existing password confirmation, secret clearing, API calls and backend permissions remain unchanged.
+The selector's page header contains Add connection. Explanatory introductory paragraphs are removed. Credential setup help is available in a disclosure. Saved Resend credentials are grouped under Sign-in notices and the creation selector names that supported purpose explicitly. The existing password confirmation, secret clearing, API calls and backend permissions remain unchanged.
 
 ## Status and locations
 
@@ -47,7 +49,7 @@ Local Chromium checks on 2026-12-04 covered all three designs at 1024px and 320p
 
 Temporary mock review captures and the check summary are under `/tmp/roostmail-connections-review/`; they are local evidence, not a committed test suite. Relative documentation links and fragment syntax were checked. That mock-only stage did not run application builds/tests or real provider actions.
 
-The application implementation has [dedicated browser checks](../../frontend/e2e/connections-layout.spec.ts), plus updated provider and Hostinger regression assertions. [Connections tabs verification](../engineering/testing.md#connections-tabs-verification) records executed static, build, browser and visual checks and remaining limits.
+The application implementation has [dedicated browser checks](../../frontend/e2e/connections-layout.spec.ts), plus updated provider and Hostinger regression assertions. [Connection selector verification](../engineering/testing.md#connection-selector-verification) records the current selector checks and remaining limits. [Connections tabs verification](../engineering/testing.md#connections-tabs-verification) preserves the earlier tab implementation evidence. The selector extends the existing responsive neutral controls and paired catalogs; the incumbent palette, typography, tokens, brand and component conventions still match [DESIGN.md](../../DESIGN.md) and its sidecar.
 
 ## Related notes
 

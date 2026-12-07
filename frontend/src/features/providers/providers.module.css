@@ -40,10 +40,66 @@
   border-top: 1px solid var(--border);
   padding-top: var(--space-6);
 }
-.connection + .connection {
-  margin-top: var(--space-8);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--border);
+.selectionPrompt {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: 14px;
+}
+.connectionList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connectionChoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.connectionChoice:hover {
+  background: var(--surface-subtle);
+  border-color: var(--control-border);
+}
+.choiceProvider {
+  color: var(--muted);
+  font-size: 12px;
+}
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin: calc(-1 * var(--space-4)) 0 var(--space-4);
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.backLink:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .connectionChoice {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  .choiceProvider {
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: calc(44px + var(--space-3));
+  }
+  .connectionChoice > svg {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
 }
 .identity {
   display: flex;
@@ -54,7 +110,7 @@
 .identity > div {
   min-width: 0;
 }
-.connectionHeader h2 {
+.identity h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;

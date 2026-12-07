@@ -615,6 +615,9 @@
   },
   "Connections": {
     "title": "Connections",
+    "selectConnection": "Select a connection to view its details.",
+    "backToConnections": "Back to connections",
+    "connectionMissing": "This connection is no longer available. Select another connection.",
     "intro": "Connect Hostinger mailboxes and manage saved credentials.",
     "mailTitle": "Mail integrations",
     "mailPlanned": "Hostinger discovers accessible mailboxes, receives new messages, imports history and sends email independently.",

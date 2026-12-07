@@ -615,6 +615,9 @@
   },
   "Connections": {
     "title": "Conexões",
+    "selectConnection": "Selecione uma conexão para ver os detalhes.",
+    "backToConnections": "Voltar para conexões",
+    "connectionMissing": "Esta conexão não está mais disponível. Selecione outra conexão.",
     "intro": "Conecte caixas da Hostinger e gerencie as credenciais salvas.",
     "mailTitle": "Integrações de e-mail",
     "mailPlanned": "A Hostinger descobre as caixas acessíveis, recebe mensagens novas, importa o histórico e envia e-mails de forma independente.",

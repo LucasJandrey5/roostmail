@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -34,6 +35,45 @@ const tabIcons = {
   diagnostics: Activity,
 };
 
+export function ConnectionIdentity({
+  connection,
+  titleId,
+  focusTitle = false,
+}: {
+  connection: Connection;
+  titleId: string;
+  focusTitle?: boolean;
+}) {
+  const t = useTranslations("Connections");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const ProviderIcon = connection.provider === "hostinger" ? Plug : Bell;
+  const StatusIcon = {
+    connected: CircleCheck,
+    unavailable: CircleX,
+    restricted: ShieldAlert,
+    disconnected: Unplug,
+  }[connection.status];
+  useEffect(() => {
+    if (focusTitle) heading.current?.focus();
+  }, [focusTitle]);
+  return (
+    <div className={styles.identity}>
+      <span className={styles.providerIcon}>
+        <ProviderIcon aria-hidden="true" />
+      </span>
+      <div>
+        <h2 id={titleId} ref={heading} tabIndex={focusTitle ? -1 : undefined}>
+          {connection.name}
+        </h2>
+        <p className={styles.connectionStatus}>
+          <StatusIcon aria-hidden="true" />
+          {t(`states.${connection.status}`)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function SavedConnection({
   connection,
   disabled,
@@ -58,29 +98,15 @@ export function SavedConnection({
     Partial<Record<ConnectionTab, HTMLButtonElement | null>>
   >({});
   const mail = connection.provider === "hostinger";
-  const ProviderIcon = mail ? Plug : Bell;
-  const StatusIcon = {
-    connected: CircleCheck,
-    unavailable: CircleX,
-    restricted: ShieldAlert,
-    disconnected: Unplug,
-  }[connection.status];
 
   return (
-    <article className={styles.connection} aria-labelledby={`${id}-title`}>
+    <article aria-labelledby={`${id}-title`}>
       <header className={styles.connectionHeader}>
-        <div className={styles.identity}>
-          <span className={styles.providerIcon}>
-            <ProviderIcon aria-hidden="true" />
-          </span>
-          <div>
-            <h2 id={`${id}-title`}>{connection.name}</h2>
-            <p className={styles.connectionStatus}>
-              <StatusIcon aria-hidden="true" />
-              {t(`states.${connection.status}`)}
-            </p>
-          </div>
-        </div>
+        <ConnectionIdentity
+          connection={connection}
+          titleId={`${id}-title`}
+          focusTitle
+        />
         <button
           className="secondary-button"
           disabled={disabled}

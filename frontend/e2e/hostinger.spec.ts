@@ -146,6 +146,7 @@ test("Hostinger setup needs only a Mail API token and shows discovery conflicts"
   await expect(
     page.getByText("Hostinger connected.", { exact: false }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Hostinger", exact: true }).click();
   await expect(
     page.getByText("conflict@example.test:", { exact: false }),
   ).toBeVisible();

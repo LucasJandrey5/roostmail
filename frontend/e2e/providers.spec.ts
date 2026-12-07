@@ -131,6 +131,7 @@ test("replacement and disconnect keep current-password confirmation", async ({
 }) => {
   const writes = await connections(page);
   await page.goto("/settings/connections");
+  await page.getByRole("link", { name: "Notice sender", exact: true }).click();
   await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page
     .getByLabel("Replacement API key (optional)")

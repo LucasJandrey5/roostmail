@@ -2,14 +2,23 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Bell, Plus } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Bell, ChevronRight, Plus } from "lucide-react";
 import { APIError, authRequest, leaveOnExpired } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
-import { SavedConnection } from "./saved-connection";
+import { ConnectionIdentity, SavedConnection } from "./saved-connection";
 import { all, base, type Connection } from "./api";
 import styles from "./providers.module.css";
 
 export function ProviderWorkspace() {
+  const selectedId = useSearchParams().get("connection");
+  return (
+    <ConnectionWorkspace key={selectedId ?? "list"} selectedId={selectedId} />
+  );
+}
+
+function ConnectionWorkspace({ selectedId }: { selectedId: string | null }) {
   const t = useTranslations("Connections");
   const common = useTranslations("Common");
   const [items, setItems] = useState<Connection[] | null>(null);
@@ -22,6 +31,19 @@ export function ProviderWorkspace() {
   const busy = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const feedback = useRef<HTMLParagraphElement | null>(null);
+  const restoredFocus = useRef(false);
+  const selected = items?.find((item) => item.id === selectedId);
+  useEffect(() => {
+    if (
+      items &&
+      !selectedId &&
+      !restoredFocus.current &&
+      window.location.hash
+    ) {
+      document.getElementById(window.location.hash.slice(1))?.focus();
+      restoredFocus.current = true;
+    }
+  }, [items, selectedId]);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -72,7 +94,7 @@ export function ProviderWorkspace() {
     <div className={styles.workspace}>
       <header className={styles.pageHeader}>
         <h1>{t("title")}</h1>
-        {configured && (
+        {configured && !selectedId && (
           <button
             className="primary-button"
             disabled={pending || editing !== null}
@@ -87,6 +109,15 @@ export function ProviderWorkspace() {
           </button>
         )}
       </header>
+      {selectedId && (
+        <Link
+          className={styles.backLink}
+          href={`/settings/connections#connection-${encodeURIComponent(selectedId)}`}
+        >
+          <ArrowLeft aria-hidden="true" />
+          {t("backToConnections")}
+        </Link>
+      )}
       <div className={styles.feedback}>
         <Feedback message={error} />
         {done && (
@@ -104,7 +135,10 @@ export function ProviderWorkspace() {
           </button>
         )}
         {items !== null && !configured && <p>{t("keyMissing")}</p>}
-        {items?.length === 0 && <p>{t("empty")}</p>}
+        {!selectedId && items?.length === 0 && <p>{t("empty")}</p>}
+        {selectedId && items !== null && !selected && (
+          <p role="status">{t("connectionMissing")}</p>
+        )}
       </div>
       {editing === "new" && (
         <section className={styles.newConnection} aria-label={t("add")}>
@@ -116,53 +150,76 @@ export function ProviderWorkspace() {
           />
         </section>
       )}
-      {(["hostinger", "resend"] as const).map((provider) => {
-        const connections = items?.filter((item) => item.provider === provider);
-        if (!connections?.length) return null;
-        return (
-          <section
-            className={styles.connectionGroup}
-            key={provider}
-            aria-label={t(provider === "resend" ? "notices" : "mailTitle")}
-          >
-            {provider === "resend" && (
-              <h2 className={styles.sectionHeading}>
-                <Bell aria-hidden="true" />
-                {t("notices")}
-              </h2>
-            )}
-            {connections.map((connection) => (
-              <SavedConnection
-                key={connection.id}
-                connection={connection}
-                disabled={pending || editing !== null}
-                pending={pending}
-                onCheck={(event) => {
-                  trigger.current = event.currentTarget;
-                  void check(connection);
-                }}
-                onManage={(event) => {
-                  trigger.current = event.currentTarget;
-                  setDone("");
-                  setEditing(connection);
-                }}
-              >
-                {typeof editing === "object" &&
-                  editing?.id === connection.id && (
-                    <ConnectionForm
-                      key={connection.id}
-                      connection={connection}
-                      saved={finish}
-                      cancel={() => {
-                        setEditing(null);
-                      }}
-                    />
-                  )}
-              </SavedConnection>
-            ))}
-          </section>
-        );
-      })}
+      {selected && (
+        <SavedConnection
+          connection={selected}
+          disabled={pending || editing !== null}
+          pending={pending}
+          onCheck={(event) => {
+            trigger.current = event.currentTarget;
+            void check(selected);
+          }}
+          onManage={(event) => {
+            trigger.current = event.currentTarget;
+            setDone("");
+            setEditing(selected);
+          }}
+        >
+          {typeof editing === "object" && editing?.id === selected.id && (
+            <ConnectionForm
+              key={selected.id}
+              connection={selected}
+              saved={finish}
+              cancel={() => setEditing(null)}
+            />
+          )}
+        </SavedConnection>
+      )}
+      {!selectedId && items && items.length > 0 && (
+        <p className={styles.selectionPrompt}>{t("selectConnection")}</p>
+      )}
+      {!selectedId &&
+        (["hostinger", "resend"] as const).map((provider) => {
+          const connections = items?.filter(
+            (item) => item.provider === provider,
+          );
+          if (!connections?.length) return null;
+          return (
+            <section
+              className={styles.connectionGroup}
+              key={provider}
+              aria-label={t(provider === "resend" ? "notices" : "mailTitle")}
+            >
+              {provider === "resend" && (
+                <h2 className={styles.sectionHeading}>
+                  <Bell aria-hidden="true" />
+                  {t("notices")}
+                </h2>
+              )}
+              <ul className={styles.connectionList}>
+                {connections.map((connection) => (
+                  <li key={connection.id}>
+                    <Link
+                      id={`connection-${connection.id}`}
+                      className={styles.connectionChoice}
+                      href={`/settings/connections?connection=${encodeURIComponent(connection.id)}`}
+                      aria-labelledby={`choice-${connection.id}`}
+                    >
+                      <ConnectionIdentity
+                        connection={connection}
+                        titleId={`choice-${connection.id}`}
+                      />
+                      <span className={styles.choiceProvider}>
+                        {provider === "hostinger" ? "Hostinger" : "Resend"}
+                      </span>
+                      <ChevronRight aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
     </div>
   );
 }
