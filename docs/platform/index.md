@@ -14,6 +14,7 @@ tags: [platform]
 - [Hostinger mail integration](hostinger-integration.md): implemented automatic lifecycle, official API evidence, synthetic verification and remaining live validation
 - [Hostinger history progress and recovery](hostinger-history.md): independent activity/coverage, stable partial scans, item retries and verified-content reuse
 - [Mail visibility and loss review](mail-visibility-review.md): observed oversized omissions, search gaps, recent-scan limits and verified recovery boundaries
+- [Mail reliability proposal](mail-reliability-plan.md): proposed durable discovery, raw retention, paginated receiving and search recovery with acceptance gates
 - [Hostinger latency and history performance](hostinger-performance.md): historical bottlenecks, synthetic/live comparisons, implemented optimizations and remaining delivery checks
 - [Resend integration](resend.md): retained notice sender; full mail integration pending
 - [Background jobs](background-jobs.md): running local indexing and sign-in outbox

@@ -59,6 +59,8 @@ Tests use disposable database schemas and isolated Redis fixtures. Temporary sou
 
 These are recommendations, not accepted implementation decisions. A guarantee that no received email can be missed is not supported by the current implementation or this verification.
 
+The owner subsequently requested a solution proposal. [The reliability proposal](mail-reliability-plan.md) expands these recommendations into durable discovery, private raw retention, paginated receiving and partial search recovery, with delivery slices and acceptance gates. It remains proposed and does not change the findings above.
+
 ## Related notes
 
 - [Mail synchronization](mail-synchronization.md)
