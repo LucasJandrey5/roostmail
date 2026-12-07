@@ -59,7 +59,9 @@ Tests use disposable database schemas and isolated Redis fixtures. Temporary sou
 
 These are recommendations, not accepted implementation decisions. A guarantee that no received email can be missed is not supported by the current implementation or this verification.
 
-The owner subsequently requested a solution proposal. [The reliability proposal](mail-reliability-plan.md) expands these recommendations into durable discovery, private raw retention, paginated receiving and partial search recovery, with delivery slices and acceptance gates. It remains proposed and does not change the findings above.
+The owner subsequently requested a solution proposal. [The reliability plan](mail-reliability-plan.md) expands these recommendations into durable discovery, private raw retention, paginated receiving and partial search recovery, with delivery slices and acceptance gates. At that stage it remained proposed, without changing the findings above.
+
+The owner later authorized implementation. [Durable capture](mail-capture.md) addresses the first visibility gap by retaining observations and safe failure reasons before downloads. The measurements above remain historical evidence; later deliveries record their own recovery results.
 
 ## Related notes
 

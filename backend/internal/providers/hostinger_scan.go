@@ -174,7 +174,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			c.LastPage = p.Pagination.TotalPages <= c.Page || len(p.Data) == 0
 			// Save the page itself before fetching bodies, so restarts and concurrent
 			// offset changes cannot silently replace unprocessed entries of this page.
-			if e = s.saveHostingerCursor(ctx, j, c); e != nil {
+			if e = s.saveHostingerPage(ctx, j, c, folder); e != nil {
 				return time.Minute, e
 			}
 		}
@@ -320,11 +320,17 @@ func (s *Service) hostingerFetchBatch(ctx context.Context, token, remote, folder
 func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token string, m *mail.Service, c *hostingerScan, folder host.Folder, item host.Message, fetched hostingerFetched) error {
 	raw, e := fetched.raw, fetched.err
 	if host.Status(e) == 404 {
+		if err := s.captureFailure(ctx, j, folder.Path, item.UID, "source_disappeared"); err != nil {
+			return err
+		}
 		c.Item++
 		return s.hostingerClearFailures(ctx, j, folder.Path, item.UID)
 	}
 	if e != nil {
 		if safeCode(e) != "provider_response_too_large" {
+			if err := s.captureFailure(ctx, j, folder.Path, item.UID, "source_unavailable"); err != nil {
+				return err
+			}
 			return e
 		}
 		c.Failures++
@@ -344,6 +350,9 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 		return s.hostingerContentFailure(ctx, j, folder, item, sum, "message_too_large")
 	}
 	sum := digest(raw)
+	if err := s.captureIdentity(ctx, j, folder.Path, item.UID, sum, false); err != nil {
+		return err
+	}
 	identity := fmt.Sprintf("%s\x00%d\x00%s", folder.Path, item.UID, sum)
 	advance := func() { c.Digest = digest([]byte(c.Digest + identity)); c.Processed++; c.Item++ }
 	if !c.RetryContent {
@@ -362,6 +371,9 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 		return err
 	}
 	if current {
+		if err := s.captureIdentity(ctx, j, folder.Path, item.UID, sum, true); err != nil {
+			return err
+		}
 		advance()
 		return s.hostingerClearFailures(ctx, j, folder.Path, item.UID)
 	}
@@ -379,6 +391,7 @@ func (s *Service) hostingerScanItem(ctx context.Context, j hostingerJob, token s
 		}
 	} else {
 		message.ID = key
+		message.CaptureFolder, message.CaptureUID = folder.Path, item.UID
 		if message.Direction == "inbound" {
 			message.BCC = nil
 		}

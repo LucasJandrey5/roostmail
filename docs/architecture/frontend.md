@@ -18,6 +18,10 @@ Thin App Router pages render feature-owned Client Components. The authentication
 
 [next.config.ts](../../frontend/next.config.ts) proxies `/api/v1/*` to `API_INTERNAL_URL`, which is server-side build configuration for a production image. Versioned builds enable standalone output; [production deployment](../engineering/production-deployment.md) describes the image and its fixed internal API service name. [OpenAPI](../../api/openapi.yaml) defines the contract, and `openapi-typescript` generates the TypeScript types used by the client. The client validates expected response states at runtime and uses an explicit request timeout.
 
+## Pending mail content
+
+[CaptureList](../../frontend/src/features/mail/capture-list.tsx) shows independently paginated pending/unavailable observations above ordinary Mail conversations. Native disclosures explain content failures; localized missing-field fallbacks and wrapping reuse current theme tokens. Canonical reader/search snapshots, selection and shared organization retain their scope. [Durable capture](../platform/mail-capture.md) owns the API, refresh/denial rules and verification.
+
 ## Settings sidebar height
 
 Above 760px, the signed-in Settings sidebar stays sticky at the top and occupies exactly the dynamic viewport height, independently of the main content length. It scrolls internally when its navigation and account controls exceed the available height; children retain their natural height so keyboard users can reach Sign out. The main document keeps its existing scrolling. At 760px and below, Settings retains its stacked, content-height navigation.

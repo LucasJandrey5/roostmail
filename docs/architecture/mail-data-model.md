@@ -44,6 +44,8 @@ Queries use a repeatable-read authorized snapshot. Signed cursors bind resource/
 
 ## Verification and future work
 
+[Durable capture](../platform/mail-capture.md) adds migration 29: `mail_capture_items` stores a generation-fenced provider observation separately from canonical identity; an atomic message link removes it from the unresolved view. `capture_revision` signs its own pagination without changing canonical reader snapshots or counts. Source 404 and conversion failures retain visible safe reasons.
+
 [Foundation verification](../engineering/testing.md#connection-foundation-verification) covers migrations down/up/up in disposable schemas, identity constraints, concurrent ingestion/read state, snapshots, search and HTTP inbox/session/MFA/CSRF controls. No retained fixture depends on a Resend domain or native Inbox. Separate durable provider history/event/outgoing queues and provider-specific checkpoints are future work, described in [the connection foundation](provider-connections.md).
 
 Hostinger adds occurrence/checkpoint/intent storage through [migration 14](../../backend/db/migrations/00014_hostinger.sql), without changing these local message/read invariants. [Its identity rules](../platform/hostinger-integration.md#durable-work-identity-and-progress) explain folder/UID/raw digests, unambiguous moves, inaccessible-source generation fences and retained local content.

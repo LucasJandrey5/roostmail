@@ -103,6 +103,21 @@ func pageLimit(r *http.Request, defaultLimit int) int {
 }
 func (h *Handler) Register(mux *http.ServeMux) {
 	h.registerDrafts(mux)
+	mux.HandleFunc("GET /api/v1/inboxes/{id}/mail-capture", h.auth.Protect(false, func(w http.ResponseWriter, r *http.Request, u auth.User) {
+		q := r.URL.Query()
+		for key, values := range q {
+			if (key != "folder" && key != "cursor" && key != "limit") || len(values) != 1 {
+				h.failure(w, errInvalid)
+				return
+			}
+		}
+		v, e := h.service.Capture(r.Context(), u.ID, r.PathValue("id"), q.Get("folder"), q.Get("cursor"), pageLimit(r, 25))
+		if e != nil {
+			h.failure(w, e)
+			return
+		}
+		respond(w, 200, v)
+	}))
 	mux.HandleFunc("GET /api/v1/inboxes/{id}/mail-events", h.auth.ProtectStream(h.events))
 	bind := func(pattern string, admin bool, fn func(http.ResponseWriter, *http.Request, auth.User)) {
 		mux.HandleFunc(pattern, h.auth.Protect(admin, fn))

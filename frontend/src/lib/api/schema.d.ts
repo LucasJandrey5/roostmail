@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/api/v1/inboxes/{id}/mail-capture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List observed mail that has no verified local message yet.
+     * @description Current inbox read authority is required. Independent signed pagination expires after fifteen minutes and rejects changed capture state. Counts exclude canonical messages and never change shared reading. Raw objects, provider identifiers and inbound BCC are not returned.
+     */
+    get: operations["listPendingMailCapture"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/preferences": {
     parameters: {
       query?: never;
@@ -1541,6 +1561,27 @@ export interface components {
       has_outbound: boolean;
       has_attachments: boolean;
     };
+    MailCapturePage: {
+      items: components["schemas"]["MailCaptureItem"][];
+      total: number;
+      revision: string;
+      next_cursor?: string;
+    };
+    MailCaptureItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      inbox_id: string;
+      subject: string | null;
+      from: string | null;
+      /** Format: date-time */
+      occurred_at: string;
+      size_bytes: number;
+      /** @enum {string} */
+      state: "pending" | "unavailable";
+      /** @description Fixed safe category; never provider response text. */
+      reason: string;
+    };
     /** @description Newest activity first, then local ID descending. next_cursor is omitted on the last page. A changed list revision invalidates continuation. */
     MailThreadPage: {
       /** @description Exact local conversation count for this view, before pagination, in the same authorized snapshot. */
@@ -2020,6 +2061,40 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  listPendingMailCapture: {
+    parameters: {
+      query: {
+        /** @description Local opaque continuation token; not a provider cursor. Keep the same filter and limit. */
+        cursor?: components["parameters"]["Cursor"];
+        folder: "inbox" | "sent" | "archive" | "spam" | "trash";
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized observations with explicit pending or unavailable content. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailCapturePage"];
+        };
+      };
+      /** @description Capture state changed; reload the first page. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getUserPreferences: {
     parameters: {
       query?: never;

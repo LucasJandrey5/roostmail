@@ -70,6 +70,8 @@ The old history-import/review/original-download, administrator mail-sync, Resend
 
 ## Implementation and verification
 
+[OpenAPI 0.18.0 capture](../../api/mail-capture.yaml) adds read-only `GET /api/v1/inboxes/{id}/mail-capture`, with current inbox authority, physical-folder filtering, an independent count/revision and signed 15-minute pagination. It returns observed emails without verified content, including explicit pending/unavailable reasons. [The capture note](../platform/mail-capture.md) records implementation and test evidence; observations do not accept canonical reading/organization mutations.
+
 [Local authorization/status](../../backend/internal/mail/service.go), [queries and shared state](../../backend/internal/mail/queries.go), [handlers](../../backend/internal/mail/handler.go), [neutral ingestion](../../backend/internal/mail/incoming.go) and [generated client](../../frontend/src/lib/api/schema.d.ts) implement this boundary. [Foundation verification](../engineering/testing.md#connection-foundation-verification) records PostgreSQL/Redis, browser, contract/static and reset checks. [Hostinger verification](../engineering/testing.md#hostinger-integration-verification) covers new intents, dispatch authority and uncertainty. Live provider mail and recipient delivery remain unverified; acceptance is not delivery confirmation.
 
 ## Live change hints

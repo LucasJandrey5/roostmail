@@ -592,6 +592,27 @@
       "confirm": "Marcar todas como lidas",
       "saving": "Salvando leitura para todos…",
       "failed": "Não foi possível salvar a leitura. Tente novamente."
+    },
+    "capture": {
+      "title": "Emails aguardando conteúdo",
+      "titleCount": "Emails aguardando conteúdo ({count, number})",
+      "help": "Estes emails foram encontrados na sua caixa. O conteúdo ainda está sendo obtido ou precisa de atenção.",
+      "noSubject": "Assunto indisponível",
+      "noSender": "Remetente indisponível",
+      "pending": "Preparando",
+      "unavailable": "Conteúdo indisponível",
+      "pendingHelp": "O email está registrado. O conteúdo aparecerá após o processamento.",
+      "disappeared": "Este email foi encontrado, mas o original foi removido do provedor antes de ser salvo. Este registro foi preservado.",
+      "tooLarge": "O original ultrapassa o tamanho suportado. Este email está registrado, mas o conteúdo está indisponível.",
+      "storage": "O original não pôde ser salvo porque o armazenamento privado está indisponível ou cheio. O processamento tentará novamente.",
+      "invalid": "Este email está registrado, mas o conteúdo não pôde ser interpretado. O sistema tentará novamente quando puder processar este formato.",
+      "unavailableHelp": "Este email está registrado. O conteúdo não pôde ser obtido; o sistema tentará novamente.",
+      "loadFailed": "Não foi possível consultar os emails que aguardam conteúdo.",
+      "changed": "Os emails pendentes mudaram. Atualize para consultar o estado atual.",
+      "refresh": "Atualizar emails pendentes",
+      "pages": "Páginas de emails pendentes",
+      "previous": "Anterior",
+      "next": "Próxima"
     }
   },
   "Notifications": {

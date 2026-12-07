@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RoostMail API
-  version: 0.17.0
+  version: 0.18.0
   description: RoostMail authentication, TOTP, inbox permissions, local mail reading/search, provider-connected sign-in notices
     and independent Hostinger discovery, history, receiving, authorized outgoing intents and private user/inbox drafts. Provider acceptance
     does not confirm recipient delivery.
@@ -9,6 +9,8 @@ servers:
 - url: /
   description: Same-origin Go API, including the frontend development proxy.
 paths:
+  /api/v1/inboxes/{id}/mail-capture:
+    $ref: ./mail-capture.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-capture
   /api/v1/auth/preferences:
     $ref: ./user-preferences.yaml#/paths/~1api~1v1~1auth~1preferences
   /api/v1/inboxes/{id}/drafts:
@@ -1598,6 +1600,10 @@ components:
       $ref: ./mail.yaml#/components/schemas/MailStatus
     MailThread:
       $ref: ./mail.yaml#/components/schemas/MailThread
+    MailCapturePage:
+      $ref: ./mail-capture.yaml#/components/schemas/MailCapturePage
+    MailCaptureItem:
+      $ref: ./mail-capture.yaml#/components/schemas/MailCaptureItem
     MailThreadPage:
       $ref: ./mail.yaml#/components/schemas/MailThreadPage
     MailAttachment:

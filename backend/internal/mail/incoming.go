@@ -23,19 +23,21 @@ type IncomingAttachment struct {
 	ContentID   *string             `json:"content_id"`
 }
 type IncomingMessage struct {
-	ID          string               `json:"id"`
-	Direction   string               `json:"direction"`
-	From        *string              `json:"from"`
-	To          []string             `json:"to"`
-	CC          []string             `json:"cc"`
-	BCC         []string             `json:"bcc"`
-	ReplyTo     []string             `json:"reply_to"`
-	Subject     *string              `json:"subject"`
-	MessageID   *string              `json:"message_id"`
-	Text        *string              `json:"text"`
-	HTML        *string              `json:"html"`
-	Attachments []IncomingAttachment `json:"attachments"`
-	ReceivedAt  time.Time            `json:"received_at"`
+	CaptureFolder string               `json:"-"`
+	CaptureUID    int64                `json:"-"`
+	ID            string               `json:"id"`
+	Direction     string               `json:"direction"`
+	From          *string              `json:"from"`
+	To            []string             `json:"to"`
+	CC            []string             `json:"cc"`
+	BCC           []string             `json:"bcc"`
+	ReplyTo       []string             `json:"reply_to"`
+	Subject       *string              `json:"subject"`
+	MessageID     *string              `json:"message_id"`
+	Text          *string              `json:"text"`
+	HTML          *string              `json:"html"`
+	Attachments   []IncomingAttachment `json:"attachments"`
+	ReceivedAt    time.Time            `json:"received_at"`
 }
 
 type source struct{ ID, InboxID string }

@@ -114,6 +114,8 @@ export async function fixture(
           ? {}
           : { next_cursor: "next-accounts" }),
       });
+    if (path.endsWith("/mail-capture"))
+      return json({ items: [], total: 0, revision: "0" });
     if (path.endsWith("/mail-status")) {
       const id = path.split("/")[4];
       if (revoked)

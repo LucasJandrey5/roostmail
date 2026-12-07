@@ -592,6 +592,27 @@
       "confirm": "Mark all as read",
       "saving": "Saving read state for everyone…",
       "failed": "Could not save the read state. Try again."
+    },
+    "capture": {
+      "title": "Mail awaiting content",
+      "titleCount": "Mail awaiting content ({count, number})",
+      "help": "These emails were found in your mailbox. Their content is still being retrieved or needs attention.",
+      "noSubject": "Subject unavailable",
+      "noSender": "Sender unavailable",
+      "pending": "Preparing",
+      "unavailable": "Content unavailable",
+      "pendingHelp": "The email is recorded. Its content will appear here after processing.",
+      "disappeared": "This email was found, but its original was removed from the provider before it could be saved. This record is retained.",
+      "tooLarge": "The original exceeds the supported size. This email is recorded, but its content is unavailable.",
+      "storage": "The original could not be saved because private storage is unavailable or full. Processing will retry.",
+      "invalid": "This email is recorded, but its content could not be interpreted. The system will retry when it can process this format.",
+      "unavailableHelp": "This email is recorded. Its content could not be retrieved; the system will retry.",
+      "loadFailed": "Emails awaiting content could not be checked.",
+      "changed": "The pending emails changed. Refresh to see their current state.",
+      "refresh": "Refresh pending emails",
+      "pages": "Pending email pages",
+      "previous": "Previous",
+      "next": "Next"
     }
   },
   "Notifications": {

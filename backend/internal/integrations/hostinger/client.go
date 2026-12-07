@@ -77,10 +77,19 @@ type Folder struct {
 	MessageCount int64   `json:"messageCount"`
 }
 type Message struct {
-	UID  int64     `json:"uid"`
-	Path string    `json:"path"`
-	Date time.Time `json:"date"`
-	Size int64     `json:"size"`
+	Subject   string           `json:"subject"`
+	From      *MessageAddress  `json:"from"`
+	To        []MessageAddress `json:"to"`
+	CC        []MessageAddress `json:"cc"`
+	MessageID string           `json:"messageId"`
+	UID       int64            `json:"uid"`
+	Path      string           `json:"path"`
+	Date      time.Time        `json:"date"`
+	Size      int64            `json:"size"`
+}
+type MessageAddress struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
 }
 type Webhook struct {
 	ID        string   `json:"id"`

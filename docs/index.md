@@ -41,7 +41,7 @@ The [history progress and recovery](platform/hostinger-history.md) follow-up sep
 
 The [mail visibility and loss review](platform/mail-visibility-review.md) records observed messages excluded by size limits, a failed search projection and verified receiving/recovery boundaries; current synchronization does not guarantee that every received message appears locally.
 
-The requested [mail reliability proposal](platform/mail-reliability-plan.md) defines proposed durable discovery, raw-message retention, paginated receiving and search recovery. Its delivery slices and acceptance criteria await selection; no capture behavior changes are implemented by that proposal.
+The accepted [mail reliability plan](platform/mail-reliability-plan.md) defines durable discovery, raw-message retention, paginated receiving and search recovery. [Durable capture](platform/mail-capture.md) implements visible unresolved observations with independent authorized pagination; subsequent deliveries remain in progress until verified.
 
 The [Hostinger integration](platform/hostinger-integration.md) implements automatic token-only setup, durable history/receiving/sending, owned callbacks/polling and composition/replies. It separates official contract evidence, local tests and live validation still required. The [performance investigation](platform/hostinger-performance.md) measures local receiving/history bottlenecks and records historical experiments, the implemented scheduler/page/download optimizations and remaining live checks. [Authorized live updates](features/mail-live-updates.md) bring locally committed mail to visible lists while retaining periodic recovery and reader/search snapshots.
 

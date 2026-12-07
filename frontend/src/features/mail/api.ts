@@ -19,6 +19,42 @@ export type SearchInput = {
   sort?: "relevance" | "newest";
 };
 export type ThreadPage = components["schemas"]["MailThreadPage"];
+export async function loadCapture(
+  id: string,
+  folder: Folder,
+  cursor: string,
+  signal: AbortSignal,
+) {
+  const q = new URLSearchParams({ folder, limit: "25" });
+  if (cursor) q.set("cursor", cursor);
+  const data = await authRequest<components["schemas"]["MailCapturePage"]>(
+    `${inboxPath(id)}/mail-capture?${q}`,
+    "GET",
+    undefined,
+    signal,
+  );
+  if (
+    !data ||
+    !Array.isArray(data.items) ||
+    !count(data.total) ||
+    !version(data.revision) ||
+    (data.next_cursor !== undefined && typeof data.next_cursor !== "string") ||
+    data.items.some(
+      (i) =>
+        !i ||
+        i.inbox_id !== id ||
+        typeof i.id !== "string" ||
+        !nullableText(i.subject) ||
+        !nullableText(i.from) ||
+        !count(i.size_bytes) ||
+        !["pending", "unavailable"].includes(i.state) ||
+        typeof i.reason !== "string" ||
+        !Number.isFinite(Date.parse(i.occurred_at)),
+    )
+  )
+    invalid();
+  return data;
+}
 export type Message = components["schemas"]["MailMessage"];
 export type MessagePage = components["schemas"]["MailMessagePage"];
 export type FavoriteResult = components["schemas"]["MailFavoriteResult"];

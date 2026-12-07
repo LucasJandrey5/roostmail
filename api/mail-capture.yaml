@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info: {title: Mail capture, version: 1.0.0}
+paths:
+  /api/v1/inboxes/{id}/mail-capture:
+    get:
+      operationId: listPendingMailCapture
+      summary: List observed mail that has no verified local message yet.
+      description: Current inbox read authority is required. Independent signed pagination expires after fifteen minutes and rejects changed capture state. Counts exclude canonical messages and never change shared reading. Raw objects, provider identifiers and inbound BCC are not returned.
+      security: [{SessionCookie: []}]
+      parameters:
+      - $ref: './mail.yaml#/components/parameters/id'
+      - $ref: './mail.yaml#/components/parameters/Cursor'
+      - {name: folder, in: query, required: true, schema: {type: string, enum: [inbox, sent, archive, spam, trash]}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 25}}
+      responses:
+        '200':
+          description: Authorized observations with explicit pending or unavailable content.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MailCapturePage'}
+        '409': {description: Capture state changed; reload the first page.}
+components:
+  schemas:
+    MailCaptureItem:
+      type: object
+      additionalProperties: false
+      required: [id, inbox_id, subject, from, occurred_at, size_bytes, state, reason]
+      properties:
+        id: {type: string, format: uuid}
+        inbox_id: {type: string, format: uuid}
+        subject: {type: [string, 'null']}
+        from: {type: [string, 'null']}
+        occurred_at: {type: string, format: date-time}
+        size_bytes: {type: integer, minimum: 0}
+        state: {type: string, enum: [pending, unavailable]}
+        reason: {type: string, description: Fixed safe category; never provider response text.}
+    MailCapturePage:
+      type: object
+      additionalProperties: false
+      required: [items, total, revision]
+      properties:
+        items: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/MailCaptureItem'}}
+        total: {type: integer, minimum: 0}
+        revision: {type: string, pattern: '^(0|[1-9][0-9]*)$'}
+        next_cursor: {type: string, maxLength: 2048}

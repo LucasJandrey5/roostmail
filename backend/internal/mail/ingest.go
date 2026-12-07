@@ -166,6 +166,20 @@ func (s *Service) ingest(ctx context.Context, tx pgx.Tx, src source, rt Incoming
 	if e = PersistFiles(ctx, tx, mid, m); e != nil {
 		return e
 	}
+	if m.CaptureUID > 0 {
+		tag, err := tx.Exec(ctx, `UPDATE mail_capture_items SET message_id=$4::uuid,state='pending',error_code='',updated_at=now() WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND message_id IS DISTINCT FROM $4::uuid`, src.ID, m.CaptureFolder, m.CaptureUID, mid)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() > 0 {
+			if _, err = tx.Exec(ctx, `UPDATE mail_inbox_state SET capture_revision=capture_revision+1 WHERE inbox_id=$1::uuid`, src.InboxID); err != nil {
+				return err
+			}
+			if _, err = tx.Exec(ctx, `SELECT pg_notify('roostmail_mail_changed',$1)`, src.InboxID); err != nil {
+				return err
+			}
+		}
+	}
 	reopened := fresh && m.Direction == "inbound" && folder == "archive" && cutoff != nil && m.ReceivedAt.After(*cutoff)
 	if reopened {
 		var version int64

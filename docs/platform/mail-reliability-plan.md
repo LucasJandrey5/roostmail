@@ -1,7 +1,7 @@
 ---
 title: Mail Reliability Proposal
 type: subject
-status: proposed
+status: accepted
 tags: [platform, email, hostinger, reliability]
 ---
 
@@ -9,7 +9,7 @@ tags: [platform, email, hostinger, reliability]
 
 ## Purpose and status
 
-Propose a concrete response to the [2026-12-07 visibility investigation](mail-visibility-review.md): three oversized occurrences without local messages, one failed search projection, recent scans limited to ten entries and disappearance before source retrieval. The owner requested a proposal; the design, limits and implementation sequence below are recommendations awaiting selection. No application change or live recovery was performed for this proposal.
+The owner accepted implementation on 2026-12-07 in response to the [visibility investigation](mail-visibility-review.md). The original proposal below defines the selected direction. [Durable capture](mail-capture.md) records the first implemented slice and its verified boundary; subsequent raw-storage, receiving and search work remains in progress until its results are recorded.
 
 The target is that every **enumerated** provider occurrence has a durable, authorized local outcome, and a downloaded original survives later processing failures. Mail removed before the provider exposes it to this installation remains outside that guarantee. Successful polling, matching counts or webhook delivery alone cannot prove complete capture.
 
@@ -75,7 +75,7 @@ On 2026-12-07, source review reconfirmed the integration points above and the cu
 
 Documentation was checked against the visibility review, history lifecycle, storage/backup conventions and current schema/query invariants. This proposal changes documentation only; prior investigation tests remain historical evidence, and no application tests were rerun. All 114 relative file links across the four changed notes resolve, and scoped whitespace checks pass. Unrelated frontend work is excluded from the proposal commit.
 
-Before implementation, select the proposal, finalize raw-storage capacity/retention policy and the tested maximum configuration, and define provisional-list identity/pagination semantics. The recommended 64 MiB cap, retained raw storage and new visible pending records are proposed changes to current behavior, not existing guarantees.
+Provisional entries use separate signed pagination and counts, with reading/organization reserved for verified messages; [capture](mail-capture.md) records that implemented choice. Raw-storage capacity/retention, tested maximum configuration and subsequent deliveries must be finalized and verified before claiming their implementation.
 
 ## Related notes and sources
 

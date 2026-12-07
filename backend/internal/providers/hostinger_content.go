@@ -48,6 +48,9 @@ func (s *Service) hostingerRetryContent(ctx context.Context, j hostingerJob, tok
 }
 
 func (s *Service) hostingerContentFailure(ctx context.Context, j hostingerJob, folder host.Folder, item host.Message, sum, reason string) error {
+	if err := s.captureFailure(ctx, j, folder.Path, item.UID, reason); err != nil {
+		return err
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err

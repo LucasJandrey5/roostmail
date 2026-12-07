@@ -44,6 +44,7 @@ import { navigationChanged } from "./inbox-navigation";
 import { MailNavigation, useMobileMail } from "./mail-navigation";
 import { useRowLongPress } from "./use-row-long-press";
 import { SearchControls } from "./search-controls";
+import { CaptureList } from "./capture-list";
 import { Composer, type ComposerHandle } from "./composer";
 import { DraftList } from "./composition/draft-list";
 import {
@@ -1749,6 +1750,15 @@ function ConversationResults({
                   {t("search.partialHistory")}
                 </p>
               )}
+            {!search && folder !== "favorites" && (
+              <CaptureList
+                key={`${id}:${folder}`}
+                inbox={id}
+                folder={folder}
+                revision={revision}
+                deny={deny}
+              />
+            )}
             {page.loading && (
               <p className={styles.message} role="status">
                 {t("loadingConversations")}
