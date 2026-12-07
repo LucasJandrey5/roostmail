@@ -35,7 +35,7 @@ For outside contributions, start with [CONTRIBUTING.md](../CONTRIBUTING.md) and 
 
 ## Documentation state
 
-[Provider-independent connections](decisions/provider-independent-connections.md) is the accepted direction. The [connection/mail foundation](architecture/provider-connections.md) preserves authentication/TOTP, inbox permissions, credential security/rotation, Resend sign-in notices and local reader/search. It removes incompatible provisioning/import/synchronization flows and resets development storage reproducibly. Hostinger now supplies the first complete independent adapter, with synthetic verification and bounded live read-only measurements; end-to-end real delivery validation remains pending. Resend full mail integration remains pending.
+[Provider-independent connections](decisions/provider-independent-connections.md) is the accepted direction. The [connection/mail foundation](architecture/provider-connections.md) preserves authentication/TOTP, inbox permissions, credential security/rotation, provider-selected sign-in notices and local reader/search. It removes incompatible provisioning/import/synchronization flows and resets development storage reproducibly. Hostinger now supplies the first complete independent adapter, with synthetic verification and bounded live read-only measurements; end-to-end real delivery validation remains pending. Resend full mail integration remains pending.
 
 The [history progress and recovery](platform/hostinger-history.md) follow-up separates current activity from retained coverage, converges with content exceptions and reuses verified local content.
 

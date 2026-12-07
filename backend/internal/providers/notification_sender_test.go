@@ -15,8 +15,8 @@ import (
 
 type noticeSender func(context.Context, string, string, remote.Email) (string, error)
 
-func (f noticeSender) SendEmail(ctx context.Context, key, id string, m remote.Email) (string, error) {
-	return f(ctx, key, id, m)
+func (f noticeSender) SendNotification(ctx context.Context, d notifications.Delivery, id string, m remote.Email) (string, error) {
+	return f(ctx, d.Key, id, m)
 }
 
 func notificationFixture(t *testing.T) (*Service, *fakeTransport, string, Connection, Domain) {

@@ -41,7 +41,7 @@ Implement the common base for [the accepted independent-provider lifecycle](../d
 
 ## Preserved notice sender
 
-[Sign-in notices](../platform/sign-in-notifications.md) remain an installation feature. Their connection/domain catalog is `resend_sender_domains`, refreshed explicitly through `GET /api/v1/admin/connections/{cid}/sender-domains`. It never binds or provisions mailboxes. Enabling still proves the selected domain's live sending readiness with its exact saved key and requires current-password confirmation. The notice worker retains idempotency, frozen sender version/generation, retry/expiry and a short dispatch lease. Mail integration work must not reuse that lease to serialize an entire history run.
+[Sign-in notices](../platform/sign-in-notifications.md) remain an installation feature. Their connection/domain catalog is `resend_sender_domains`, refreshed explicitly through `GET /api/v1/admin/connections/{cid}/sender-domains`. It never binds or provisions mailboxes. Migration 28 also permits an existing Hostinger sending mailbox, with source/connection ownership, mailbox generation and address snapshots. Enabling verifies that mailbox or the Resend domain through the exact saved key and requires current-password confirmation. The notice worker retains frozen sender version/generation, expiry and a short dispatch lease. Resend retries with idempotency; Hostinger commits a single-attempt marker and never replays an uncertain send. Mail integration work must not reuse that lease to serialize an entire history run.
 
 ## Reproducible development baseline
 

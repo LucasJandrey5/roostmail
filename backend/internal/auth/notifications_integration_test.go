@@ -40,12 +40,12 @@ func (f *fixture) enableNotificationFixture() {
 	f.exec(`UPDATE notification_sender_settings SET enabled=true,connection_id=$1::uuid,domain_id=$2::uuid,local_part='security'`, cid, did)
 }
 
-func (f notificationSender) SendEmail(ctx context.Context, key, id string, email remote.Email) (string, error) {
-	return f(ctx, key, id, email)
+func (f notificationSender) SendNotification(ctx context.Context, d notifications.Delivery, id string, email remote.Email) (string, error) {
+	return f(ctx, d.Key, id, email)
 }
 
 func TestIntegrationLoginNotifications(t *testing.T) {
-	f := newFixture(t)
+	f := newFixtureAt(t, 28)
 	b := f.browser()
 	user := b.setup("notices@example.test")
 	f.enableNotificationFixture()
@@ -151,7 +151,7 @@ func TestIntegrationLoginNotifications(t *testing.T) {
 }
 
 func TestIntegrationNotificationDeliveryRecovery(t *testing.T) {
-	f := newFixture(t)
+	f := newFixtureAt(t, 28)
 	b := f.browser()
 	user := b.setup("delivery@example.test")
 	f.enableNotificationFixture()

@@ -15,6 +15,7 @@ import {
 
 import { Feedback, Field } from "./auth-forms";
 
+type Mailbox = components["schemas"]["NotificationMailbox"];
 type Settings = components["schemas"]["NotificationSenderSettings"];
 const path = "/admin/notification-sender";
 
@@ -29,6 +30,8 @@ export function NotificationSettings({
   const [connections, setConnections] = useState<Connection[] | null>(null);
   const [domains, setDomains] = useState<Domain[] | null>(null);
   const [connection, setConnection] = useState("");
+  const [mailboxes, setMailboxes] = useState<Mailbox[] | null>(null);
+  const [source, setSource] = useState("");
   const [domain, setDomain] = useState("");
   const [name, setName] = useState("");
   const [mode, setMode] = useState<"edit" | "disable" | null>(null);
@@ -51,11 +54,7 @@ export function NotificationSettings({
       .then(([settings, items]) => {
         if (active) {
           setSaved(settings);
-          setConnections(
-            items.filter(
-              (c) => c.provider === "resend" && c.status === "connected",
-            ),
-          );
+          setConnections(items.filter((c) => c.status === "connected"));
           setError(null);
         }
       })
@@ -67,8 +66,26 @@ export function NotificationSettings({
     };
   }, [version]);
 
+  const mailboxMode =
+    connections?.find((c) => c.id === connection)?.provider !== "resend";
   useEffect(() => {
     if (!connection || mode !== "edit") return;
+    if (mailboxMode) {
+      let active = true;
+      all<Mailbox>(`${base}/${connection}/notification-mailboxes`)
+        .then((items) => {
+          if (active) {
+            setMailboxes(items);
+            setDomainError(null);
+          }
+        })
+        .catch((e) => {
+          if (active) setDomainError(leaveOnExpired(e));
+        });
+      return () => {
+        active = false;
+      };
+    }
     let active = true;
     all<Domain>(`${base}/${connection}/sender-domains`)
       .then((items) => {
@@ -88,7 +105,7 @@ export function NotificationSettings({
     return () => {
       active = false;
     };
-  }, [connection, mode, domainVersion]);
+  }, [connection, mode, domainVersion, mailboxMode]);
 
   useEffect(() => {
     if (mode === "disable" || review)
@@ -102,8 +119,9 @@ export function NotificationSettings({
     if (done) success.current?.focus();
   }, [done]);
 
-  const address =
-    name.trim().toLowerCase() && domains?.find((d) => d.id === domain)
+  const address = mailboxMode
+    ? (mailboxes?.find((b) => b.source_id === source)?.address ?? "")
+    : name.trim().toLowerCase() && domains?.find((d) => d.id === domain)
       ? `${name.trim().toLowerCase()}@${domains.find((d) => d.id === domain)!.name}`
       : "";
 
@@ -111,6 +129,8 @@ export function NotificationSettings({
     trigger.current = button;
     const available = connections?.some((c) => c.id === saved?.connection_id);
     setConnection(available ? (saved?.connection_id ?? "") : "");
+    setSource(available ? (saved?.source_id ?? "") : "");
+    setMailboxes(null);
     setDomain(available ? (saved?.domain_id ?? "") : "");
     setName(saved?.local_part ?? "");
     setDomains(null);
@@ -136,12 +156,13 @@ export function NotificationSettings({
     if (mode === "edit" && !review) {
       if (
         !connection ||
-        !domain ||
         !address ||
-        !/^[a-z0-9_%\-]+(?:\.[a-z0-9_%\-]+)*$/.test(
-          name.trim().toLowerCase(),
-        ) ||
-        name.trim().length > 64
+        (!mailboxMode &&
+          (!domain ||
+            !/^[a-z0-9_%\-]+(?:\.[a-z0-9_%\-]+)*$/.test(
+              name.trim().toLowerCase(),
+            ) ||
+            name.trim().length > 64))
       ) {
         setError(
           new APIError(
@@ -174,8 +195,9 @@ export function NotificationSettings({
       const settings = await authRequest<Settings>(path, "PUT", {
         enabled: mode !== "disable",
         connection_id: connection,
-        domain_id: domain,
-        local_part: name,
+        ...(mailboxMode
+          ? { source_id: source }
+          : { domain_id: domain, local_part: name }),
         version: saved.version,
         password,
       });
@@ -315,6 +337,8 @@ export function NotificationSettings({
                         onChange={(e) => {
                           setConnection(e.target.value);
                           setDomain("");
+                          setSource("");
+                          setMailboxes(null);
                           setDomains(null);
                           setDomainError(null);
                         }}
@@ -327,7 +351,34 @@ export function NotificationSettings({
                         ))}
                       </select>
                     </div>
-                    {connection && (
+                    {connection && mailboxMode && (
+                      <div className="form-field">
+                        <label htmlFor="notification-mailbox">
+                          {t("mailbox")}
+                        </label>
+                        <select
+                          id="notification-mailbox"
+                          value={source}
+                          disabled={!mailboxes}
+                          onChange={(e) => setSource(e.target.value)}
+                        >
+                          <option value="">
+                            {!mailboxes
+                              ? common("loading")
+                              : t("chooseMailbox")}
+                          </option>
+                          {mailboxes?.map((b) => (
+                            <option key={b.source_id} value={b.source_id}>
+                              {b.address}
+                            </option>
+                          ))}
+                        </select>
+                        {mailboxes?.length === 0 && (
+                          <p className="muted">{t("noMailboxes")}</p>
+                        )}
+                      </div>
+                    )}
+                    {connection && !mailboxMode && (
                       <>
                         <div className="form-field">
                           <label htmlFor="notification-domain">
@@ -349,61 +400,67 @@ export function NotificationSettings({
                             ))}
                           </select>
                         </div>
-                        <Feedback message={domainError} />
-                        {domainError && (
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={() => {
-                              setDomainError(null);
-                              setDomainVersion((v) => v + 1);
-                            }}
-                          >
-                            {common("retry")}
-                          </button>
-                        )}
                         {domains?.length === 0 && (
                           <p className="muted">{t("noDomains")}</p>
                         )}
                       </>
                     )}
-                    <div className="form-field">
-                      <label htmlFor="notification-name">{t("name")}</label>
-                      <input
-                        id="notification-name"
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          if (error?.code === "notification_sender_invalid")
-                            setError(null);
+                    <Feedback message={domainError} />
+                    {domainError && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                          setDomainError(null);
+                          setDomainVersion((v) => v + 1);
                         }}
-                        aria-invalid={
-                          error?.code === "notification_sender_invalid"
-                        }
-                        aria-describedby={
-                          error?.code === "notification_sender_invalid"
-                            ? "notification-name-error"
-                            : undefined
-                        }
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        maxLength={64}
-                        placeholder="security"
-                      />
-                      <Feedback
-                        id="notification-name-error"
-                        message={
-                          error?.code === "notification_sender_invalid"
-                            ? error
-                            : null
-                        }
-                      />
-                    </div>
+                      >
+                        {common("retry")}
+                      </button>
+                    )}
+                    {!mailboxMode && (
+                      <div className="form-field">
+                        <label htmlFor="notification-name">{t("name")}</label>
+                        <input
+                          id="notification-name"
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            if (error?.code === "notification_sender_invalid")
+                              setError(null);
+                          }}
+                          aria-invalid={
+                            error?.code === "notification_sender_invalid"
+                          }
+                          aria-describedby={
+                            error?.code === "notification_sender_invalid"
+                              ? "notification-name-error"
+                              : undefined
+                          }
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          maxLength={64}
+                          placeholder="security"
+                        />
+                        <Feedback
+                          id="notification-name-error"
+                          message={
+                            error?.code === "notification_sender_invalid"
+                              ? error
+                              : null
+                          }
+                        />
+                      </div>
+                    )}
                     {address && (
                       <output
                         className="notification-address"
-                        htmlFor="notification-name notification-domain"
+                        htmlFor={
+                          mailboxMode
+                            ? "notification-mailbox"
+                            : "notification-name notification-domain"
+                        }
                       >
                         {address}
                       </output>

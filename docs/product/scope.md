@@ -28,7 +28,7 @@ Shared documents and Google Calendar integration are outside the first version. 
 
 ## Implementation status and locations
 
-The runtime, authentication/invitations/audit/TOTP, local inbox permissions, Resend sign-in notices, local reader/shared inbox reading and PostgreSQL search are implemented. [The clean connection foundation](../architecture/provider-connections.md) removes earlier migrations/provisioning and leaves provider mail activation explicitly pending. The owner authorized resetting development data and rebuilding one provider completely before starting the next. [The roadmap](roadmap.md) distinguishes implemented foundation from future discovery/history/receiving/sending.
+The runtime, authentication/invitations/audit/TOTP, local inbox permissions, provider-selected sign-in notices, local reader/shared inbox reading and PostgreSQL search are implemented. [The clean connection foundation](../architecture/provider-connections.md) removes earlier migrations/provisioning and leaves provider mail activation explicitly pending. The owner authorized resetting development data and rebuilding one provider completely before starting the next. [The roadmap](roadmap.md) distinguishes implemented foundation from future discovery/history/receiving/sending.
 
 ## Related notes
 

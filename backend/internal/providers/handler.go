@@ -55,6 +55,7 @@ func (h *Handler) Register(m *http.ServeMux) {
 			Enabled      *bool  `json:"enabled"`
 			ConnectionID string `json:"connection_id"`
 			DomainID     string `json:"domain_id"`
+			SourceID     string `json:"source_id"`
 			LocalPart    string `json:"local_part"`
 			Version      int64  `json:"version"`
 			Password     string `json:"password"`
@@ -69,7 +70,11 @@ func (h *Handler) Register(m *http.ServeMux) {
 		if !h.auth.ConfirmPassword(w, r, u, in.Password) {
 			return
 		}
-		v, e := h.service.SaveNotificationSettings(r.Context(), u.ID, NotificationSettingsInput{Enabled: *in.Enabled, ConnectionID: in.ConnectionID, DomainID: in.DomainID, LocalPart: in.LocalPart, Version: in.Version})
+		v, e := h.service.SaveNotificationSettings(r.Context(), u.ID, NotificationSettingsInput{Enabled: *in.Enabled, ConnectionID: in.ConnectionID, DomainID: in.DomainID, SourceID: in.SourceID, LocalPart: in.LocalPart, Version: in.Version})
+		h.result(w, v, e)
+	})
+	bind("GET "+base+"/{cid}/notification-mailboxes", func(w http.ResponseWriter, r *http.Request, u auth.User) {
+		v, e := h.service.NotificationMailboxes(r.Context(), u.ID, r.PathValue("cid"), r.URL.Query().Get("cursor"))
 		h.result(w, v, e)
 	})
 	bind("POST "+base, h.save)
@@ -98,7 +103,7 @@ func (h *Handler) fail(w http.ResponseWriter, err error) {
 		status = 403
 	case "provider_not_found":
 		status = 404
-	case "provider_not_implemented", "notification_settings_changed", "provider_conflict", "provider_connection_changed", "provider_busy", "provider_rotation_mismatch":
+	case "notification_sender_unavailable", "provider_not_implemented", "notification_settings_changed", "provider_conflict", "provider_connection_changed", "provider_busy", "provider_rotation_mismatch":
 		status = 409
 	case "provider_throttled":
 		status = 429

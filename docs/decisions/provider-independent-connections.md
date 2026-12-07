@@ -34,3 +34,8 @@ On 2026-12-07 the owner required inbox creation inside connection details and a 
 ## Hostinger mailbox creation stays in Hostinger
 
 On 2026-12-07 the owner chose external mailbox creation for Hostinger. Remove its local creation form from connection details and provide a short guide on a dedicated page, reached through Add mailbox. The page explains the Hostinger panel and token access and offers an explicit Verify and discover mailboxes action through the existing independent discovery worker. The administrative API capability investigated in [Hostinger integration](../platform/hostinger-integration.md#mailbox-creation-in-hostinger) is not selected for implementation. Resend’s existing local configuration flow remains unchanged; this decision adds no administrative provider credential or remote provisioning operation.
+
+
+## Installation email sender
+
+On 2026-12-07 the owner clarified that the sender for automatic system emails can belong to any supported sending connector, including Hostinger. The earlier Resend-only notice sender is superseded. Keep the sender explicitly selected by an administrator from a saved connection's validated identities, without an extra key or automatic provider fallback. [Sign-in notices](../platform/sign-in-notifications.md#administrator-configuration) now implement Hostinger mailbox selection alongside the retained Resend verified-domain flow. Additional connectors must implement identity validation and safe dispatch semantics before becoming eligible. This decision does not itself add another automatic email category or another provider integration.

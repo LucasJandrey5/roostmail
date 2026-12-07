@@ -166,6 +166,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/connections/{cid}/notification-mailboxes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List existing sending mailboxes for the installation sender.
+     * @description Administrator and full MFA required. Local read-only catalog; no remote resources are created. Returns active accessible Hostinger mailboxes with pending or ready sending, paged by source identity.
+     */
+    get: operations["listNotificationMailboxes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/notification-sender": {
     parameters: {
       query?: never;
@@ -176,8 +196,8 @@ export interface paths {
     /** Read the installation's sign-in email sender (administrator only). */
     get: operations["getNotificationSender"];
     /**
-     * Configure or disable sign-in notices using a saved Resend connection.
-     * @description Requires an administrator, full MFA assurance, CSRF, and current password. Enabling checks the exact domain with its owning connection; no mailbox or remote resource is created. Version prevents overwriting another administrator's changes.
+     * Configure or disable sign-in notices using a saved provider connection.
+     * @description Requires an administrator, full MFA assurance, CSRF, and current password. Enabling checks the exact mailbox or verified domain with its owning connection; no mailbox or remote resource is created. Version prevents overwriting another administrator's changes.
      */
     put: operations["setNotificationSender"];
     post?: never;
@@ -1166,10 +1186,18 @@ export interface components {
         | "retrieval_failed"
         | "queue_full";
     };
+    NotificationMailbox: {
+      /** Format: uuid */
+      source_id: string;
+      /** Format: email */
+      address: string;
+    };
     NotificationSenderSettings: {
       enabled: boolean;
       /** Format: uuid */
       connection_id?: string;
+      /** Format: uuid */
+      source_id?: string;
       /** Format: uuid */
       domain_id?: string;
       local_part: string;
@@ -2494,6 +2522,69 @@ export interface operations {
       503: components["responses"]["Unavailable"];
     };
   };
+  listNotificationMailboxes: {
+    parameters: {
+      query?: {
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        cid: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description At most 100 eligible sender identities and an optional next cursor. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: components["schemas"]["NotificationMailbox"][];
+            next_cursor?: string;
+          };
+        };
+      };
+      /** @description Request rejected with a safe stable code. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request rejected with a safe stable code. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request rejected with a safe stable code. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Request rejected with a safe stable code. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   getNotificationSender: {
     parameters: {
       query?: never;
@@ -2559,9 +2650,14 @@ export interface operations {
           version: number;
           /** @description UUID of the saved connection; required when enabled. */
           connection_id?: string;
-          /** @description UUID of an active domain owned by the selected connection; required when enabled. */
+          /**
+           * Format: uuid
+           * @description Existing sending mailbox owned by the connection. Mutually exclusive with domain_id and local_part. Hostinger is implemented; additional adapters must supply validated sender identities.
+           */
+          source_id?: string;
+          /** @description UUID of an active Resend domain owned by the selected connection. Required with local_part when source_id is absent. */
           domain_id?: string;
-          /** @description ASCII address name; required when enabled. Normalized to lowercase; leading, trailing, and consecutive dots are rejected. */
+          /** @description ASCII address name for a Resend domain; mutually exclusive with source_id. Normalized to lowercase; leading, trailing, and consecutive dots are rejected. */
           local_part?: string;
           /** Format: password */
           password: string;

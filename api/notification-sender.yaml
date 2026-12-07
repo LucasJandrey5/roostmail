@@ -23,8 +23,8 @@ paths:
         '503': *error
     put:
       operationId: setNotificationSender
-      summary: Configure or disable sign-in notices using a saved Resend connection.
-      description: Requires an administrator, full MFA assurance, CSRF, and current password. Enabling checks the exact domain with its owning connection; no mailbox or remote resource is created. Version prevents overwriting another administrator's changes.
+      summary: Configure or disable sign-in notices using a saved provider connection.
+      description: Requires an administrator, full MFA assurance, CSRF, and current password. Enabling checks the exact mailbox or verified domain with its owning connection; no mailbox or remote resource is created. Version prevents overwriting another administrator's changes.
       tags: [Authentication]
       security:
         - SessionCookie: []
@@ -58,13 +58,17 @@ paths:
                 connection_id:
                   type: string
                   description: UUID of the saved connection; required when enabled.
+                source_id:
+                  type: string
+                  format: uuid
+                  description: Existing sending mailbox owned by the connection. Mutually exclusive with domain_id and local_part. Hostinger is implemented; additional adapters must supply validated sender identities.
                 domain_id:
                   type: string
-                  description: UUID of an active domain owned by the selected connection; required when enabled.
+                  description: UUID of an active Resend domain owned by the selected connection. Required with local_part when source_id is absent.
                 local_part:
                   type: string
                   maxLength: 64
-                  description: ASCII address name; required when enabled. Normalized to lowercase; leading, trailing, and consecutive dots are rejected.
+                  description: ASCII address name for a Resend domain; mutually exclusive with source_id. Normalized to lowercase; leading, trailing, and consecutive dots are rejected.
                 password:
                   type: string
                   format: password
@@ -82,8 +86,50 @@ paths:
         '409': *error
         '429': *error
         '503': *error
+  /api/v1/admin/connections/{cid}/notification-mailboxes:
+    get:
+      operationId: listNotificationMailboxes
+      summary: List existing sending mailboxes for the installation sender.
+      description: Administrator and full MFA required. Local read-only catalog; no remote resources are created. Returns active accessible Hostinger mailboxes with pending or ready sending, paged by source identity.
+      tags: [Authentication]
+      security:
+        - SessionCookie: []
+      parameters:
+        - in: path
+          name: cid
+          required: true
+          schema: {type: string, format: uuid}
+        - in: query
+          name: cursor
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: At most 100 eligible sender identities and an optional next cursor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationMailbox'
+                  next_cursor:
+                    type: string
+        '400': *error
+        '401': *error
+        '403': *error
+        '503': *error
 components:
   schemas:
+    NotificationMailbox:
+      type: object
+      additionalProperties: false
+      required: [source_id, address]
+      properties:
+        source_id: {type: string, format: uuid}
+        address: {type: string, format: email}
     NotificationSenderSettings:
       type: object
       additionalProperties: false
@@ -92,6 +138,9 @@ components:
         enabled:
           type: boolean
         connection_id:
+          type: string
+          format: uuid
+        source_id:
           type: string
           format: uuid
         domain_id:

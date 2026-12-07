@@ -24,7 +24,7 @@ One team per self-hosted installation. The first runnable screen focuses on work
 
 ## Capabilities and Constraints
 
-Email will use independent provider connections, initially Resend and Hostinger, implemented one provider at a time. The clean common foundation preserves accounts, TOTP, inbox access, credential encryption/rotation, Resend sign-in notices, local mail reading and search. It supplies provider-neutral source mapping/ingestion and separate connection/history/receiving/sending status. Legacy provisioning and import/synchronization flows were removed; neither provider currently has a complete mail adapter. Saved Resend credentials currently serve notices only. Documents and Google Calendar remain future ideas. The [connection foundation](docs/architecture/provider-connections.md) distinguishes current and future behavior. Interface text remains English-default and Brazilian Portuguese.
+Email will use independent provider connections, initially Resend and Hostinger, implemented one provider at a time. The clean common foundation preserves accounts, TOTP, inbox access, credential encryption/rotation, provider-selected sign-in notices, local mail reading and search. It supplies provider-neutral source mapping/ingestion and separate connection/history/receiving/sending status. Legacy provisioning and import/synchronization flows were removed; neither provider currently has a complete mail adapter. Saved Resend credentials currently serve notices only. Documents and Google Calendar remain future ideas. The [connection foundation](docs/architecture/provider-connections.md) distinguishes current and future behavior. Interface text remains English-default and Brazilian Portuguese.
 
 ## Evidence on Hand
 

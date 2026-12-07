@@ -13,13 +13,13 @@ tags: [architecture, database]
 | --- | --- |
 | `users`, `sessions`, `installation_state` | Individual identity, account-owned regional format, revocable sessions, closed first-administrator setup and team TOTP policy. |
 | `user_invitations`, `password_reset_tokens`, TOTP/recovery tables | Expiring single-use account/factor lifecycle; encrypted TOTP seeds remain independently keyed. |
-| `login_attempts`, `login_notifications` | Login audit and audit-linked notice outbox with sender version/generation and bounded retry/expiry. |
+| `login_attempts`, `login_notifications` | Login audit and audit-linked notice outbox with sender version/generation, non-idempotent dispatch marker and bounded retry/expiry. |
 | `inboxes`, `inbox_addresses` | Local mailbox and one normalized unique address; a provider-bound address is guarded against ordinary edits. |
 | `inbox_memberships`, `inbox_access_events` | Unique member grants, read/send distinction and transactional access audit; administrators have implicit access. |
 | `provider_connections`, `provider_audit_events` | Provider identity, encrypted credential/fingerprint, generation/lifecycle and safe actor/action metadata. |
 | `mail_sources` | One local inbox mapped to a remote identity within its own connection; independent history/receiving/sending state. No provider-domain dependency. |
 | Local conversations/content/reads/search | Source/inbox-scoped messages, personal state, committed snapshots, attachment metadata and durable local search indexing. See [mail data model](mail-data-model.md). |
-| `resend_sender_domains`, `notification_sender_settings` | On-demand catalog and versioned sender selection for installation-owned Resend sign-in notices only. |
+| `resend_sender_domains`, `notification_sender_settings` | Resend notice-domain catalog and versioned installation sender selection, including an existing Hostinger source. |
 
 The obsolete domain/provisioning operations, native synchronization/webhook tables and one-time import/batch/original tables have been removed. Hostinger now adds workspace intents and durable provider queues through migration 14 below. [Migration 18](../../backend/db/migrations/00018_attachment_originals.sql) adds private original-object references, actual size/hash, file errors and durable deletion keys; [original bytes/downloads](../platform/attachment-storage.md) use a separate persistent private volume.
 
@@ -54,3 +54,8 @@ Versions 5/8/11 were rewritten for the explicitly disposable development baselin
 ## Hostinger history recovery
 
 [Migration 27](../../backend/db/migrations/00027_hostinger_history_progress.sql) adds occurrence parser versions, mailbox progress/previous-error diagnostics and generation/parser-scoped active exception/retry metadata. It adds durable content jobs and the shared `hostinger_source_progress` projection used only behind existing administrator/inbox authorization. [History recovery](../platform/hostinger-history.md) owns state semantics, stable partial manifests, failure retirement, retry bounds and verified-content cache rules.
+
+
+## Provider-independent notice sender
+
+[Migration 28](../../backend/db/migrations/00028_notification_mailbox_sender.sql) preserves existing Resend settings and adds `source_id`, `mailbox_generation` and `mailbox_address` to `notification_sender_settings`. The composite source/connection foreign key guards ownership; enabled settings require exactly a domain/local-part identity or a mailbox identity. `login_notifications.dispatch_started` durably prevents replay through providers without established idempotency. Downgrade disables source-based settings and cancels their unsent notices before removing these fields. [Sign-in notices](../platform/sign-in-notifications.md) own runtime checks and delivery semantics.

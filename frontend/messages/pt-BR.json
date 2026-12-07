@@ -316,6 +316,7 @@
     "mail_not_found": "Esta caixa ou conversa está indisponível, ou você não tem mais acesso.",
     "mail_cursor_stale": "A lista de conversas mudou. Recarregue para continuar.",
     "mail_invalid_cursor": "Esta página expirou ou é inválida. Recarregue as conversas.",
+    "notification_sender_unavailable": "O remetente selecionado está indisponível. Verifique a conexão ou escolha outro email.",
     "notification_sender_invalid": "Use a–z, 0–9, _, %, - ou pontos isolados entre caracteres (até 64).",
     "notification_settings_changed": "Outro administrador alterou o remetente. Recarregue a configuração salva antes de tentar novamente.",
     "notification_domain_not_ready": "Verifique o domínio para envio no Resend antes de usá-lo como remetente.",
@@ -594,6 +595,9 @@
     }
   },
   "Notifications": {
+    "mailbox": "Email do remetente",
+    "chooseMailbox": "Escolha o email do remetente",
+    "noMailboxes": "Nenhuma caixa está disponível para envio. Verifique a descoberta das caixas e a permissão de envio na conexão.",
     "title": "Avisos de acesso",
     "enabled": "Ativados",
     "disabled": "Desativados",
@@ -601,13 +605,13 @@
     "configure": "Configurar remetente",
     "change": "Alterar remetente",
     "disable": "Desativar avisos",
-    "connection": "Conexão Resend",
+    "connection": "Conexão",
     "chooseConnection": "Selecione uma conexão",
     "domain": "Domínio de envio",
     "chooseDomain": "Selecione um domínio",
     "name": "Nome do endereço",
-    "noConnections": "Adicione uma conexão Resend para configurar o remetente.",
-    "manageConnections": "Gerenciar conexões Resend",
+    "noConnections": "Adicione uma conexão com suporte a envio para configurar o remetente.",
+    "manageConnections": "Gerenciar conexões",
     "noDomains": "Nenhum domínio de envio verificado. Confira o domínio no Resend.",
     "review": "Revisar remetente",
     "confirm": "Confirmar remetente",
@@ -616,7 +620,7 @@
     "disabledSaved": "Avisos de acesso desativados.",
     "disableConsequence": "Os emails de novos acessos deixarão de ser enviados.",
     "password": "Senha atual",
-    "checkConnection": "Confira a conexão e o domínio salvos para retomar o envio.",
+    "checkConnection": "Verifique a conexão e o remetente salvos para retomar o envio.",
     "reload": "Recarregar configuração salva"
   },
   "Connections": {

@@ -15,7 +15,7 @@ import (
 )
 
 type Sender interface {
-	SendEmail(context.Context, string, string, remote.Email) (string, error)
+	SendNotification(context.Context, Delivery, string, remote.Email) (string, error)
 }
 
 type Service struct {
@@ -37,6 +37,7 @@ type job struct {
 	version, generation          int64
 	recipient, locale, ip, agent string
 	at                           time.Time
+	dispatched                   bool
 }
 
 func (s *Service) claim(ctx context.Context) (*job, error) {
@@ -59,11 +60,11 @@ func (s *Service) claim(ctx context.Context) (*job, error) {
 	var j job
 	var payload []byte
 	var active bool
-	err = tx.QueryRow(ctx, `SELECT n.id::text,n.attempts,n.recipient,n.locale,n.payload,u.active,a.occurred_at,COALESCE(host(a.ip_address),''),a.user_agent,n.sender_version,COALESCE(n.source_generation,0)
+	err = tx.QueryRow(ctx, `SELECT n.id::text,n.attempts,n.recipient,n.locale,n.payload,u.active,a.occurred_at,COALESCE(host(a.ip_address),''),a.user_agent,n.sender_version,COALESCE(n.source_generation,0),n.dispatch_started
         FROM login_notifications n JOIN users u ON u.id=n.user_id JOIN login_attempts a ON a.id=n.audit_id
         WHERE n.available_at<=CURRENT_TIMESTAMP AND n.attempts<6 AND
         (n.state='queued' OR (n.state='running' AND n.lease_until<=CURRENT_TIMESTAMP))
-		ORDER BY n.available_at,n.created_at,n.id FOR UPDATE OF n SKIP LOCKED LIMIT 1`).Scan(&j.id, &j.attempts, &j.recipient, &j.locale, &payload, &active, &j.at, &j.ip, &j.agent, &j.version, &j.generation)
+		ORDER BY n.available_at,n.created_at,n.id FOR UPDATE OF n SKIP LOCKED LIMIT 1`).Scan(&j.id, &j.attempts, &j.recipient, &j.locale, &payload, &active, &j.at, &j.ip, &j.agent, &j.version, &j.generation, &j.dispatched)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, tx.Commit(ctx)
 	}
@@ -134,7 +135,16 @@ func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 			return true, err
 		}
 	}
-	providerID, sendErr := s.sender.SendEmail(ctx, delivery.Key, "login-notice/"+j.id, j.email)
+	if delivery.NonIdempotent {
+		if j.dispatched {
+			return true, s.finish(ctx, j, "failed", "notification_send_uncertain", "", 0, false)
+		}
+		tag, err := s.db.Exec(ctx, `UPDATE login_notifications SET dispatch_started=true WHERE id=$1::uuid AND lease_token=$2::uuid AND state='running' AND lease_until>now() AND NOT dispatch_started`, j.id, j.lease)
+		if err != nil || tag.RowsAffected() != 1 {
+			return true, err
+		}
+	}
+	providerID, sendErr := s.sender.SendNotification(ctx, delivery, "login-notice/"+j.id, j.email)
 	state, code := "sent", ""
 	delay := time.Duration(0)
 	if sendErr != nil {
@@ -145,6 +155,10 @@ func (s *Service) ProcessOne(ctx context.Context) (bool, error) {
 			code = providerErr.Code
 			retry = providerErr.Transient()
 			delay = providerErr.RetryAfter
+		}
+		if delivery.NonIdempotent {
+			code = "notification_send_uncertain"
+			retry = false
 		}
 		if retry && j.attempts < 6 {
 			state = "queued"

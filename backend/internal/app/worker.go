@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	remote "roostmail/backend/internal/integrations/resend"
 	"roostmail/backend/internal/mail"
 	"roostmail/backend/internal/mailavatars"
 	"roostmail/backend/internal/mailfiles"
@@ -35,7 +34,7 @@ func RunWorker(ctx context.Context, cfg config.Config, logger *slog.Logger) erro
 
 	service := providers.NewService(clients.Database, clients.Redis, cfg.ProviderKey).WithFiles(files)
 	mailService := mail.NewService(clients.Database, cfg.ProviderKey).WithFiles(files)
-	notices := notifications.New(clients.Database, remote.New(providers.MailGate(clients.Redis)), service, cfg.AppOrigin, logger)
+	notices := notifications.New(clients.Database, service, service, cfg.AppOrigin, logger)
 	workCtx, stopWork := context.WithCancel(ctx)
 	defer stopWork()
 	done := make(chan struct{})

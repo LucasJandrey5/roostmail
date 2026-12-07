@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 import en from "../messages/en.json";
 import pt from "../messages/pt-BR.json";
 
@@ -7,6 +6,8 @@ const cid = "10000000-0000-4000-8000-000000000001",
   did = "20000000-0000-4000-8000-000000000001";
 const cid2 = "10000000-0000-4000-8000-000000000002",
   did2 = "20000000-0000-4000-8000-000000000002";
+const hostCID = "10000000-0000-4000-8000-000000000003",
+  sourceID = "30000000-0000-4000-8000-000000000001";
 const created = "2026-12-03T12:00:00Z";
 const empty = {
   enabled: false,
@@ -28,11 +29,15 @@ async function fixture(
     failLoad = false,
     conflict = false,
     unavailable = false,
+    hostinger = false,
+    noMailboxes = false,
+    failMailboxes = false,
   } = {},
 ) {
   let saved = { ...empty } as typeof empty & {
     connection_id?: string;
     domain_id?: string;
+    source_id?: string;
   };
   if (unavailable)
     saved = {
@@ -94,14 +99,18 @@ async function fixture(
       writes++;
       expect(r.headers()["x-csrf-token"]).toBe("fixture-csrf");
       const data = r.postDataJSON();
-      expect(Object.keys(data).sort()).toEqual([
-        "connection_id",
-        "domain_id",
-        "enabled",
-        "local_part",
-        "password",
-        "version",
-      ]);
+      expect(Object.keys(data).sort()).toEqual(
+        "source_id" in data
+          ? ["connection_id", "enabled", "password", "source_id", "version"]
+          : [
+              "connection_id",
+              "domain_id",
+              "enabled",
+              "local_part",
+              "password",
+              "version",
+            ],
+      );
       if (data.password !== "Fixture current passphrase")
         return json({ code: "invalid_password", message: "Incorrect" }, 400);
       if (conflict) {
@@ -123,10 +132,13 @@ async function fixture(
           ? {
               connection_id: data.connection_id,
               domain_id: data.domain_id,
+              source_id: data.source_id,
               local_part: data.local_part,
               domain_name: "example.test",
               connection_name: "Primary account",
-              from_address: `${data.local_part}@example.test`,
+              from_address: data.source_id
+                ? "support@example.test"
+                : `${data.local_part}@example.test`,
             }
           : {}),
       };
@@ -137,10 +149,15 @@ async function fixture(
         configured: true,
         items: emptyConnections
           ? []
-          : [cid, cid2].map((id, index) => ({
+          : [cid, cid2, ...(hostinger ? [hostCID] : [])].map((id, index) => ({
               id,
-              name: index ? "Other account" : "Primary account",
-              provider: "resend",
+              name:
+                id === hostCID
+                  ? "Hostinger account"
+                  : index
+                    ? "Other account"
+                    : "Primary account",
+              provider: id === hostCID ? "hostinger" : "resend",
               generation: 1,
               status: unavailable && index === 0 ? "disconnected" : "connected",
               inbox_status: "available",
@@ -149,7 +166,23 @@ async function fixture(
               created_at: created,
             })),
       });
+    if (path.endsWith("/notification-mailboxes")) {
+      expect(path).toContain(hostCID);
+      if (failMailboxes) {
+        failMailboxes = false;
+        return json(
+          { code: "provider_unavailable", message: "Unavailable" },
+          503,
+        );
+      }
+      return json({
+        items: noMailboxes
+          ? []
+          : [{ source_id: sourceID, address: "support@example.test" }],
+      });
+    }
     if (path.endsWith("/sender-domains")) {
+      expect(path).not.toContain(hostCID);
       const other = path.includes(cid2),
         id = other ? did2 : did;
       return json({
@@ -207,8 +240,6 @@ async function start(page: Page, mobile: boolean) {
   return mobile ? pt : en;
 }
 async function capture(page: Page, name: string, mobile: boolean) {
-  const dir = "../.impeccable/review/notification-sender";
-  await mkdir(dir, { recursive: true });
   await page.evaluate(async () => {
     window.scrollTo({ top: 0, behavior: "instant" });
     await new Promise<void>((r) =>
@@ -221,7 +252,9 @@ async function capture(page: Page, name: string, mobile: boolean) {
     ),
   ).toBe(true);
   await page.screenshot({
-    path: `${dir}/${name}-${mobile ? "mobile" : "desktop"}.png`,
+    path: test
+      .info()
+      .outputPath(`${name}-${mobile ? "mobile" : "desktop"}.png`),
     fullPage: true,
   });
 }
@@ -329,7 +362,7 @@ test("sender loading retries and an empty connection list has a recovery action"
   await panel
     .getByRole("button", { name: t.manageConnections, exact: true })
     .click();
-  await expect(page).toHaveURL(/\/settings\/connections(?:\?|$)/);
+  await expect(page).toHaveURL(/\/settings(?:\?|$)/);
 });
 
 test("domains remain scoped to their connection and stale settings require reload", async ({
@@ -413,4 +446,73 @@ test("an unavailable sender requires selecting a connected account", async ({
   await expect(
     panel.getByRole("button", { name: t.review, exact: true }),
   ).toBeDisabled();
+});
+
+test("system notices use an existing Hostinger mailbox without a Resend domain", async ({
+  page,
+  isMobile,
+}) => {
+  const f = await fixture(page, { hostinger: true, failMailboxes: true });
+  const m = await start(page, isMobile),
+    t = m.Notifications;
+  const panel = page.getByRole("region", { name: t.title, exact: true });
+  await panel.getByRole("button", { name: t.configure, exact: true }).click();
+  await panel.getByLabel(t.connection, { exact: true }).selectOption(hostCID);
+  await expect(panel.getByRole("alert")).toHaveText(
+    m.Errors.provider_unavailable,
+  );
+  await panel
+    .getByRole("button", { name: m.Common.retry, exact: true })
+    .click();
+  const mailbox = panel.getByLabel(t.mailbox, { exact: true });
+  await expect(mailbox).toBeEnabled();
+  await mailbox.selectOption(sourceID);
+  await expect(panel.getByLabel(t.domain, { exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel(t.name, { exact: true })).toHaveCount(0);
+  await expect(panel.locator("output")).toHaveText("support@example.test");
+  // Switching connections cannot retain another connector's sender identity.
+  await panel.getByLabel(t.connection, { exact: true }).selectOption(cid);
+  await expect(panel.locator("output")).toHaveCount(0);
+  await panel.getByLabel(t.connection, { exact: true }).selectOption(hostCID);
+  await expect(mailbox).toBeEnabled();
+  await expect(mailbox).toHaveValue("");
+  await mailbox.selectOption(sourceID);
+  await capture(page, "hostinger-sender", isMobile);
+  await panel.getByRole("button", { name: t.review, exact: true }).click();
+  await expect(panel.getByLabel(t.password, { exact: true })).toBeFocused();
+  expect(f.writes()).toBe(0);
+  await panel
+    .getByLabel(t.password, { exact: true })
+    .fill("Fixture current passphrase");
+  await panel.getByRole("button", { name: t.save, exact: true }).click();
+  await expect(panel.getByText(t.saved, { exact: true })).toBeFocused();
+  await expect(
+    panel.getByText("support@example.test", { exact: true }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: t.change, exact: true }).click();
+  await expect(mailbox).toHaveValue(sourceID);
+  await panel
+    .getByRole("button", { name: m.Common.cancel, exact: true })
+    .click();
+  expect(f.writes()).toBe(1);
+});
+
+test("a connection without eligible sender mailboxes cannot be saved", async ({
+  page,
+  isMobile,
+}) => {
+  const f = await fixture(page, { hostinger: true, noMailboxes: true });
+  const m = await start(page, isMobile),
+    t = m.Notifications;
+  const panel = page.getByRole("region", { name: t.title, exact: true });
+  await panel.getByRole("button", { name: t.configure, exact: true }).click();
+  await panel.getByLabel(t.connection, { exact: true }).selectOption(hostCID);
+  await expect(panel.getByText(t.noMailboxes, { exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: t.review, exact: true }),
+  ).toBeDisabled();
+  await panel
+    .getByRole("button", { name: m.Common.cancel, exact: true })
+    .click();
+  expect(f.writes()).toBe(0);
 });

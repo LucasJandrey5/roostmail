@@ -316,6 +316,7 @@
     "mail_not_found": "This inbox or conversation is unavailable, or you no longer have access.",
     "mail_cursor_stale": "The conversation list changed. Reload it to continue.",
     "mail_invalid_cursor": "This page expired or is invalid. Reload the conversations.",
+    "notification_sender_unavailable": "The selected sender is unavailable. Check the connection or choose another email.",
     "notification_sender_invalid": "Use a–z, 0–9, _, %, - or single dots between characters (up to 64).",
     "notification_settings_changed": "Another administrator changed the sender. Reload the saved settings before trying again.",
     "notification_domain_not_ready": "Verify the domain for sending in Resend before using it as the sender.",
@@ -594,6 +595,9 @@
     }
   },
   "Notifications": {
+    "mailbox": "Sender email",
+    "chooseMailbox": "Choose a sender email",
+    "noMailboxes": "No sending mailboxes are available. Check mailbox discovery and sending access in the connection.",
     "title": "Sign-in notices",
     "enabled": "Enabled",
     "disabled": "Disabled",
@@ -601,13 +605,13 @@
     "configure": "Set up sender",
     "change": "Change sender",
     "disable": "Disable notices",
-    "connection": "Resend connection",
+    "connection": "Connection",
     "chooseConnection": "Choose a connection",
     "domain": "Sending domain",
     "chooseDomain": "Choose a domain",
     "name": "Address name",
-    "noConnections": "Add a Resend connection to set up the sender.",
-    "manageConnections": "Manage Resend connections",
+    "noConnections": "Add a connection with sending support to set up the sender.",
+    "manageConnections": "Manage connections",
     "noDomains": "No verified sending domains. Check the domain in Resend.",
     "review": "Review sender",
     "confirm": "Confirm sender",
@@ -616,7 +620,7 @@
     "disabledSaved": "Sign-in notices disabled.",
     "disableConsequence": "New sign-in emails will stop.",
     "password": "Current password",
-    "checkConnection": "Check the saved connection and domain to resume sending.",
+    "checkConnection": "Check the saved connection and sender to resume sending.",
     "reload": "Reload saved settings"
   },
   "Connections": {

@@ -28,7 +28,7 @@ Define the Go/Next.js contract independently of the email provider. The current 
 | `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}` | Administrator-only listing and member activation/deactivation. |
 | `GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/{id}` | Administrator-only invitation listing, creation/reissue, and revocation. |
 | `GET /api/v1/admin/login-attempts` | Administrator-only audit paging, 50 records per id cursor. |
-| `GET/PUT /api/v1/admin/notification-sender` | Read or configure the sign-in notice sender using a saved Resend connection; updates require current-password proof. |
+| `GET/PUT /api/v1/admin/notification-sender` | Read or configure the sign-in notice sender using a saved sending connection; updates require current-password proof. |
 
 JSON responses and private image/original streams use `Cache-Control: no-store`. Dependency errors and credentials are not returned. Unknown paths return a JSON 404. Account endpoints are supplied by authentication. [Inbox endpoints](../features/inbox-access.md) support configuration/access; [connection endpoints](provider-connections.md) manage neutral saved credentials and the preserved notice catalog. The [mail contract](../features/mail-api.md) exposes local status, reading and search. [Hostinger discovery/history/receiving/sending](../platform/hostinger-integration.md) and [authorized original attachment downloads](../platform/attachment-storage.md) are implemented. Shared folder mutation remains planned.
 
@@ -72,7 +72,7 @@ The browser consumes the real readiness response through the Next.js rewrite. Un
 
 `sender-domains` performs a bounded read-only refresh of Resend sending-domain metadata for notices; it never discovers or creates mailboxes. [The connection foundation](provider-connections.md) owns provider-neutral mapping/storage and the current/planned boundary.
 
-[api/notification-sender.yaml](../../api/notification-sender.yaml) retains GET/PUT notice settings. PUT requires administrator authority, MFA, CSRF/Origin, an explicit enabled flag, current-password proof and the current settings version. Enabling checks the exact Resend domain through the chosen saved key; responses expose no key. [Sign-in notices](../platform/sign-in-notifications.md) retain their durable outbox.
+[api/notification-sender.yaml](../../api/notification-sender.yaml) retains GET/PUT notice settings. PUT requires administrator authority, MFA, CSRF/Origin, an explicit enabled flag, current-password proof and the current settings version. Enabling checks the exact Hostinger mailbox (`source_id`) or Resend domain (`domain_id` plus `local_part`) through the chosen saved key; responses expose no key. GET `/api/v1/admin/connections/{cid}/notification-mailboxes` lists eligible active local Hostinger sender identities in 100-item source-UUID pages, protected by the same administrator/MFA boundary. [Sign-in notices](../platform/sign-in-notifications.md) retain their durable outbox.
 
 ## Hostinger outgoing and callback contracts
 

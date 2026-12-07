@@ -30,7 +30,7 @@ flowchart LR
     Migrate[One-shot migrations] --> DB
 ```
 
-Next.js proxies `/api/v1/*` requests to Go. Go owns live authentication/MFA, inbox authorization, local mail queries/read state, common connections and the preserved Resend sign-in sender. PostgreSQL owns durable application state, search indexing and notice delivery; Redis supplies CSRF/throttling and the notice provider budget. The worker also runs independent Hostinger discovery, callback management, history, receiving and outgoing lanes, indexes local mail, delivers explicitly configured sign-in notices and persists its independent heartbeat.
+Next.js proxies `/api/v1/*` requests to Go. Go owns live authentication/MFA, inbox authorization, local mail queries/read state, common connections and the installation-owned provider-selected sign-in sender. PostgreSQL owns durable application state, search indexing and notice delivery; Redis supplies CSRF/throttling and the notice provider budget. The worker also runs independent Hostinger discovery, callback management, history, receiving and outgoing lanes, indexes local mail, delivers explicitly configured sign-in notices and persists its independent heartbeat.
 
 ## Current and planned feature boundaries
 
