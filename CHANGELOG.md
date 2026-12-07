@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 — Unreleased
+
+- Unified inbox and provider settings, clearer connection actions and Hostinger mailbox setup/discovery.
+- Personal inbox colors and ordering, direct sidebar drag-and-drop, semantic status colors, corrected Inbox unread totals and browser-theme favicon contrast.
+- Resumable Hostinger history progress, clearer recovery states and provider-selected system sign-in senders.
+- Durable observations for messages whose content is pending or unavailable, with authorized independent pagination.
+- Bounded streaming original retention (64 MiB by default), independent local conversion and attachment repair from verified saved originals.
+- Legacy pending listing pages are captured durably before source retrieval.
+
+Upgrade from 0.1.0 with a coordinated database/file/key backup and stopped application writers; preserve existing volumes. This remains an early release: message enumeration, large/slow proxy traffic and full live provider delivery require the documented checks.
+
 ## 0.1.0 — 2026-12-07
 
 First early self-hosted release.

@@ -8,6 +8,14 @@ tags:
 
 # Testing Strategy
 
+## 0.1.1 release preparation
+
+The committed baseline `4ebfdc8` contains 24 completed commits after 0.1.0. An isolated release worktree updates application/package/image metadata to 0.1.1 while concurrent receiving/search changes remain outside that snapshot. This preparation does not publish a version or change the production installation.
+
+On 2026-12-07, the frontend production Docker build (including TypeScript) passed. Full ESLint, paired catalog/ICU parity and all eight formatting/date tests passed. The complete Go suite passed with authentication, inbox, mail and provider PostgreSQL/Redis integration URLs enabled; `go vet ./...` passed. Representative package durations were auth 34.204s, inboxes 5.927s, mail 93.256s and providers 143.801s. Disposable PostgreSQL/Redis shared an isolated network-none loopback namespace; Go source/modules were read-only with executable bounded scratch, 3 CPUs, 4 GiB memory, 256 processes and an 840-second overall timeout. Frontend static tests used a separate bounded, network-disabled container. An initial shell invocation rejected unquoted URL query characters, and the initial direct ESLint launcher needed its normal dependency search path; corrected harness invocations passed.
+
+Both application images built with version 0.1.1 metadata. A disposable database first received the 0.1.0 migration set, then migrations 25–30 through the candidate image; reapplication reported no outstanding migration. A read-only production preflight found no inbox assigned to multiple provider connections before the new ownership constraint. These checks do not cover subsequently modified, uncommitted receiving/search code, its migration 31, or a production 0.1.1 rollout. Final source selection, release assets, upgrade/restore checks and publication remain pending. Evidence is retained under ignored `.cache/release-0.1.1/`.
+
 ## Selected Hostinger add action
 
 On 2026-12-07 the owner selected [1 · Ação à direita](../product/add-mailbox-button-proposals.md#selected-application-layout). The mailbox title/count are now grouped at the left, with a compact filled Plus/Add mailbox link at the right. Narrow layouts wrap; coarse pointers retain a 44px minimum target.

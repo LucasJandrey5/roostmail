@@ -92,3 +92,13 @@ Hostinger complete live callback/send/receive validation, off-server backup tran
 ## Original mail retention
 
 [Streamed original capture](../platform/mail-original-capture.md) adds retained RFC822 objects to the existing private file volume and PostgreSQL references. The coordinated backup/restore commands already include both. `MAIL_RAW_MAX_BYTES` defaults to 64 MiB and accepts 25–128 MiB; file quota/free-space reserve and request deadlines remain independent. Reserve capacity for each active bounded download; no existing object is evicted on exhaustion. Apply additive migrations with writers stopped through the ordinary upgrade workflow. Development reset commands remain prohibited for upgrades.
+
+## Upgrade from 0.1.0 to 0.1.1
+
+Use the explicit source/image/checksum assets from the 0.1.1 release. Extract source into a new `/srv/roostmail/releases/0.1.1` directory, verify checksums and load the new images before changing the active version. Keep the existing environment and all four named volumes.
+
+Pause the scheduled backup timer while selecting the release, and take a fresh coordinated backup through the current operator command. That backup must describe the old source version, schema and files together. After backup completes, set only `ROOSTMAIL_VERSION=0.1.1` in the private environment file, point `/srv/roostmail/current` at the new directory and run the installed `/srv/roostmail/manage up` wrapper. This retains the installation's existing Traefik configuration. Resume the backup timer after verifying the update.
+
+The new migration set adds personal inbox navigation, connection ownership, history/error progress, provider-selected notice senders and durable capture/raw-original references. It does not require a reset, provider credential replacement or a new file volume. Existing connection/source assignments are backfilled; verify that one legacy inbox is not shared by different connections before applying the ownership constraint. Raw retention uses the existing storage quota and the documented bounded download setting.
+
+Verify health, login, settings, inbox permissions and retained mail after rollout. Record a safe count/identity comparison without logging message content or provider credentials. If schema compatibility with the old application is unknown, recovery uses the complete pre-upgrade backup in a fresh project; changing only the image tag is not a database rollback. Keep the 0.1.0 source/images and the pre-upgrade backup available.
