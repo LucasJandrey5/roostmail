@@ -11,9 +11,10 @@ type Snapshot = {
   data?: HostingerSummary;
   error: APIError | null;
   refreshedAt?: Date;
+  refreshVersion?: number;
 };
 
-export function useHostingerSummary(id: string) {
+export function useHostingerSummary(id: string, refreshVersion = 0) {
   const [snapshot, setSnapshot] = useState<Snapshot>({ id, error: null });
   useEffect(() => {
     let active = true;
@@ -42,8 +43,15 @@ export function useHostingerSummary(id: string) {
         );
         if (!active || controller.signal.aborted) return;
         failures = 0;
-        setSnapshot({ id, data, error: null, refreshedAt: new Date() });
-        if (
+        setSnapshot({
+          id,
+          data,
+          error: null,
+          refreshedAt: new Date(),
+          refreshVersion,
+        });
+        if (["pending", "running"].includes(data.discovery_state)) delay = 1000;
+        else if (
           data.mailboxes.some((box) =>
             [
               "running",
@@ -65,6 +73,7 @@ export function useHostingerSummary(id: string) {
         setSnapshot((previous) => ({
           id,
           error,
+          refreshVersion,
           ...(previous.id === id && !denied
             ? { data: previous.data, refreshedAt: previous.refreshedAt }
             : {}),
@@ -90,6 +99,6 @@ export function useHostingerSummary(id: string) {
       controller?.abort();
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [id]);
+  }, [id, refreshVersion]);
   return snapshot.id === id ? snapshot : { id, error: null };
 }

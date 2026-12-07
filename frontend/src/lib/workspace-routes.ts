@@ -9,6 +9,7 @@ export const settingsRoutes = {
 export type SettingsView = keyof typeof settingsRoutes;
 
 export function settingsView(pathname: string): SettingsView | undefined {
+  if (pathname === "/settings/hostinger/add-mailbox") return "inboxes";
   return (Object.keys(settingsRoutes) as SettingsView[]).find(
     (view) => settingsRoutes[view] === pathname,
   );

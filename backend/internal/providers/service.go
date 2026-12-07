@@ -321,6 +321,16 @@ func (s *Service) Check(ctx context.Context, actor, cid string) error {
 	if tag.RowsAffected() != 1 {
 		return errCode("provider_connection_changed")
 	}
+	if err == nil && c.Provider == Hostinger {
+		_, e = tx.Exec(ctx, `INSERT INTO hostinger_jobs(connection_id,kind,generation) VALUES($1::uuid,'discovery',$2)
+ ON CONFLICT(connection_id) WHERE source_id IS NULL DO UPDATE SET generation=EXCLUDED.generation,due_at=now(),requested=hostinger_jobs.requested+1,error_code=''`, cid, generation)
+		if e != nil {
+			return e
+		}
+		if _, e = tx.Exec(ctx, `SELECT pg_notify('roostmail_hostinger_wake','')`); e != nil {
+			return e
+		}
+	}
 	if e = tx.Commit(ctx); e != nil {
 		return e
 	}

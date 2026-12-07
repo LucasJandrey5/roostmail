@@ -27,16 +27,23 @@ type HostingerMailboxStatus struct {
 	Total          int64                  `json:"total"`
 }
 type HostingerSummary struct {
-	DiscoveredAt *time.Time               `json:"discovered_at"`
-	Issues       []DiscoveryIssue         `json:"issues"`
-	Mailboxes    []HostingerMailboxStatus `json:"mailboxes"`
-	PollSeconds  int                      `json:"poll_interval_seconds"`
+	DiscoveryState string                   `json:"discovery_state"`
+	DiscoveryError string                   `json:"discovery_error"`
+	DiscoveredAt   *time.Time               `json:"discovered_at"`
+	Issues         []DiscoveryIssue         `json:"issues"`
+	Mailboxes      []HostingerMailboxStatus `json:"mailboxes"`
+	PollSeconds    int                      `json:"poll_interval_seconds"`
 }
 
 func (s *Service) HostingerSummary(ctx context.Context, cid string) (HostingerSummary, error) {
 	out := HostingerSummary{Issues: []DiscoveryIssue{}, Mailboxes: []HostingerMailboxStatus{}, PollSeconds: int(HostingerPollInterval.Seconds())}
 	var b []byte
-	if e := s.db.QueryRow(ctx, `SELECT discovered_at,discovery_errors FROM hostinger_connections WHERE connection_id=$1::uuid`, cid).Scan(&out.DiscoveredAt, &b); e != nil {
+	if e := s.db.QueryRow(ctx, `SELECT h.discovered_at,h.discovery_errors,
+ CASE WHEN c.status='disconnected' THEN 'paused' WHEN j.lease_until>now() THEN 'running' WHEN j.due_at<=now() THEN 'pending' WHEN j.error_code<>'' THEN 'failed' ELSE 'complete' END,
+ COALESCE(j.error_code,'')
+ FROM hostinger_connections h JOIN provider_connections c ON c.id=h.connection_id
+ LEFT JOIN hostinger_jobs j ON j.connection_id=h.connection_id AND j.source_id IS NULL
+ WHERE h.connection_id=$1::uuid`, cid).Scan(&out.DiscoveredAt, &b, &out.DiscoveryState, &out.DiscoveryError); e != nil {
 		return out, dbError(e)
 	}
 	if e := json.Unmarshal(b, &out.Issues); e != nil {

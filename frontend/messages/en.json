@@ -719,8 +719,19 @@
       "openPanel": "In the Hostinger panel, open Emails and select Mailboxes for this connection’s domain.",
       "create": "Select Add mailboxes, enter the email name and password, then select Create. Your email plan needs an available mailbox slot.",
       "access": "In Agentic Mail → API access, give this connection’s token access to the new mailbox. Tokens scoped to All mailboxes already include new addresses.",
-      "discovery": "Return here and wait for automatic discovery. Active connections check for new mailboxes every five minutes.",
-      "openHostinger": "Open Hostinger panel (new tab)"
+      "openHostinger": "Open Hostinger panel (new tab)",
+      "add": "Add mailbox",
+      "back": "Back to connection",
+      "steps": "Create a mailbox in Hostinger",
+      "verifyTitle": "Find the mailbox here",
+      "verifyHint": "After creating the mailbox in Hostinger, verify this connection to discover accessible mailboxes now.",
+      "check": "Verify and discover mailboxes",
+      "checking": "Finding mailboxes…",
+      "waiting": "Checking access and discovering mailboxes. You can return to the connection while this runs.",
+      "result": "{count, plural, =0 {No accessible mailboxes found. Check the domain and token access in Hostinger, then try again.} one {# accessible mailbox found.} other {# accessible mailboxes found.}}",
+      "failed": "Mailbox discovery could not finish. Review the connection and try again.",
+      "reconnect": "Reconnect this connection before searching for mailboxes.",
+      "conflict": "{address} could not be linked because it belongs to another connection."
     },
     "phases": {
       "pending": "Waiting to start",

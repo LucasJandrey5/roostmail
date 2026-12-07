@@ -782,7 +782,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Check saved credentials. */
+    /** Check saved credentials; successful Hostinger checks also request immediate mailbox discovery. */
     post: operations["checkProviderConnection"];
     delete?: never;
     options?: never;
@@ -6521,6 +6521,10 @@ export interface operations {
         };
         content: {
           "application/json": {
+            /** @enum {string} */
+            discovery_state:
+              "pending" | "running" | "complete" | "failed" | "paused";
+            discovery_error: string;
             /** Format: date-time */
             discovered_at: string | null;
             issues: {

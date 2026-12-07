@@ -8,6 +8,16 @@ tags:
 
 # Testing Strategy
 
+## Hostinger setup page and manual discovery
+
+On 2026-12-07 the follow-up moves the external creation guide to `/settings/hostinger/add-mailbox?connection=<id>` and adds Verify and discover mailboxes. [Inbox access](../features/inbox-access.md#connection-owned-creation), [the HTTP contract](../architecture/http-api.md#hostinger-manual-mailbox-discovery) and [Hostinger integration](../platform/hostinger-integration.md#mailbox-creation-in-hostinger) describe the implemented boundary.
+
+Executed checks used disposable source snapshots, dummy principals, read-only toolchains/dependencies and network-disabled containers with bounded memory/CPU/process/file limits. The dedicated PostgreSQL fixture uses a private Unix socket and ephemeral data; no development accounts or provider credentials are used. [The integration test](../../backend/internal/providers/hostinger_discovery_test.go) passed (3.496s), proving member denial, commit-bound worker wake-up, pending versus completed results, new mailbox adoption, coalesced requests preserving active claims, rejection of revoked credentials without new scheduling, and disconnected status. Provider Go vet and the Hostinger client suite passed. Initial isolated-database attempts failed because its startup script expected the default socket path; the successful run uses that path.
+
+All **46 Chromium desktop/mobile cases passed (3.4 minutes)** under [the focused configuration](../../frontend/playwright.connection-inboxes.config.ts), including dedicated-page navigation/reload, saved query context, member/missing/wrong-provider restrictions, disconnected guidance, pending submission, actual completion versus old snapshots, errors/retry, empty results, mailbox links and retained connection/credential flows. Route generation/TypeScript, provider-focused ESLint, catalog parity/ICU (901 messages per locale), contract generation, whitespace and relative documentation file links passed. An initial snapshot mounted dependencies outside its project root and failed type inference; mounting them at the normal node_modules location resolved it. Desktop/mobile Portuguese dark captures were visually reviewed; the UI detector returned `[]`. Ignored evidence is under `.cache/hostinger-discovery/`.
+
+This verifies synthetic provider reads and local mapping, not live Hostinger account discovery or mailbox creation. Production builds, physical devices and a full screen-reader assessment were not run. No administrative Hostinger token, remote mailbox provisioning or database migration is added. The owner subsequently requested three alternatives for the Add mailbox control; its final appearance is awaiting selection.
+
 ## Hostinger external mailbox creation
 
 On 2026-12-07 the owner removed the local creation flow from Hostinger connection details. [Inbox access](../features/inbox-access.md#connection-owned-creation) and [Hostinger integration](../platform/hostinger-integration.md#mailbox-creation-in-hostinger) record the external-panel guide and unchanged automatic discovery/local API boundary.

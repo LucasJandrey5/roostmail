@@ -606,9 +606,9 @@
   font-size: 14px;
   line-height: 1.6;
 }
-.mailboxGuide h4 {
+.mailboxGuide h2 {
   margin: 0 0 var(--space-2);
-  font-size: inherit;
+  font-size: 18px;
   font-weight: 600;
 }
 .mailboxGuide ol {
@@ -625,6 +625,19 @@
 }
 .mailboxGuide a {
   min-height: 44px;
+  margin-top: var(--space-3);
+}
+.discoveredMailboxes {
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.discoveredMailboxes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 .mailboxActivity {

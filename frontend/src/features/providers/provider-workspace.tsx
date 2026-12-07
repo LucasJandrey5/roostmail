@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft, Bell, ChevronRight, Plus } from "lucide-react";
 import { APIError, authRequest, leaveOnExpired } from "@/lib/api/auth";
 import { Feedback } from "@/features/auth/auth-forms";
@@ -12,6 +12,7 @@ import {
   SavedConnection,
   type ConnectionTab,
 } from "./saved-connection";
+import { HostingerMailboxSetup } from "./hostinger-mailbox-setup";
 import { all, base, type Connection } from "./api";
 import styles from "./providers.module.css";
 
@@ -38,6 +39,7 @@ function ConnectionWorkspace({
   refreshVersion = 0,
   onChanged,
 }: WorkspaceProps & { selectedId: string | null }) {
+  const guidePage = usePathname() === "/settings/hostinger/add-mailbox";
   const t = useTranslations("Connections");
   const common = useTranslations("Common");
   const searchParams = useSearchParams();
@@ -123,6 +125,15 @@ function ConnectionWorkspace({
       setPending(false);
     }
   }
+  if (guidePage)
+    return (
+      <HostingerMailboxSetup
+        connection={selected?.provider === "hostinger" ? selected : undefined}
+        loading={items === null && !error}
+        error={error}
+        retry={() => setVersion((value) => value + 1)}
+      />
+    );
   const Heading = embedded ? "h2" : "h1";
   return (
     <div className={`${styles.workspace} ${embedded ? styles.embedded : ""}`}>

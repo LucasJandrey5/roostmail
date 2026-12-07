@@ -242,7 +242,7 @@ paths:
   /api/v1/admin/connections/{cid}/check:
     post:
       operationId: checkProviderConnection
-      summary: Check saved credentials.
+      summary: Check saved credentials; successful Hostinger checks also request immediate mailbox discovery.
       tags:
       - Providers
       security:
@@ -518,6 +518,11 @@ paths:
                 type: object
                 additionalProperties: false
                 properties:
+                  discovery_state:
+                    type: string
+                    enum: [pending, running, complete, failed, paused]
+                  discovery_error:
+                    type: string
                   discovered_at:
                     type:
                     - string
@@ -592,6 +597,8 @@ paths:
                     type: integer
                     minimum: 0
                 required:
+                - discovery_state
+                - discovery_error
                 - discovered_at
                 - issues
                 - mailboxes

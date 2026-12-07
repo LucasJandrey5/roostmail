@@ -719,8 +719,19 @@
       "openPanel": "No painel da Hostinger, abra E-mails e selecione Caixas de e-mail no domínio desta conexão.",
       "create": "Clique em Adicionar caixas de e-mail, informe o nome do e-mail e a senha e clique em Criar. Seu plano precisa ter uma vaga disponível.",
       "access": "Em Agentic Mail → Acesso à API, dê ao token desta conexão acesso à nova caixa. Tokens com acesso a Todas as caixas já incluem novos endereços.",
-      "discovery": "Volte aqui e aguarde a descoberta automática. Conexões ativas verificam novas caixas a cada cinco minutos.",
-      "openHostinger": "Abrir painel da Hostinger (nova aba)"
+      "openHostinger": "Abrir painel da Hostinger (nova aba)",
+      "add": "Adicionar caixa",
+      "back": "Voltar para conexão",
+      "steps": "Criar uma caixa na Hostinger",
+      "verifyTitle": "Encontre a caixa aqui",
+      "verifyHint": "Depois de criar a caixa na Hostinger, verifique esta conexão para descobrir agora as caixas acessíveis.",
+      "check": "Verificar e descobrir caixas",
+      "checking": "Buscando caixas…",
+      "waiting": "Verificando acesso e descobrindo caixas. Você pode voltar para a conexão enquanto a busca continua.",
+      "result": "{count, plural, =0 {Nenhuma caixa acessível encontrada. Confira o domínio e o acesso do token na Hostinger e tente novamente.} one {# caixa acessível encontrada.} other {# caixas acessíveis encontradas.}}",
+      "failed": "Não foi possível concluir a descoberta de caixas. Confira a conexão e tente novamente.",
+      "reconnect": "Reconecte esta conexão antes de buscar caixas.",
+      "conflict": "Não foi possível vincular {address} porque ela pertence a outra conexão."
     },
     "phases": {
       "pending": "Aguardando início",
