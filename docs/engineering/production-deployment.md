@@ -21,12 +21,12 @@ Named volumes retain `postgres_data`, `redis_data`, `auth_keys` and `mail_files`
 
 ## Install a release
 
-Requirements: Linux amd64 for the prebuilt 0.1.0 asset, Docker Engine with Compose, a POSIX shell, `flock`, standard Unix archive/checksum utilities, an HTTPS domain and a controlled reverse proxy. Other architectures require rebuilding compatible base images; they are not verified by the 0.1.0 package. Use a private directory accessible only to trusted operators.
+Requirements: Linux amd64 for the prebuilt 0.2.0 asset, Docker Engine with Compose, a POSIX shell, `flock`, standard Unix archive/checksum utilities, an HTTPS domain and a controlled reverse proxy. Other architectures require rebuilding compatible base images; they are not verified by the 0.2.0 package. Use a private directory accessible only to trusted operators.
 
-Extract the versioned source archive under `/srv/roostmail/releases/0.1.0`. Verify release checksums and load the accompanying image archive with `gzip -dc IMAGE_ARCHIVE | docker load`, or build from that same release using the command below. The image archive is distributed with the private GitHub Release; there is no required Docker Hub or GHCR account.
+Extract the versioned source archive under `/srv/roostmail/releases/0.2.0`. Verify release checksums and load the accompanying image archive with `gzip -dc IMAGE_ARCHIVE | docker load`, or build from that same release using the command below. The image archive is distributed with the GitHub Release; there is no required Docker Hub or GHCR account.
 
 ```sh
-cd /srv/roostmail/releases/0.1.0
+cd /srv/roostmail/releases/0.2.0
 export ROOSTMAIL_ENV_FILE=/srv/roostmail/production.env
 APP_ORIGIN=https://mail.example.com scripts/production.sh init
 scripts/production.sh build  # Omit when the matching image archive is loaded.
@@ -94,6 +94,8 @@ Hostinger complete live callback/send/receive validation, off-server backup tran
 [Streamed original capture](../platform/mail-original-capture.md) adds retained RFC822 objects to the existing private file volume and PostgreSQL references. The coordinated backup/restore commands already include both. `MAIL_RAW_MAX_BYTES` defaults to 64 MiB and accepts 25–128 MiB; file quota/free-space reserve and request deadlines remain independent. Reserve capacity for each active bounded download; no existing object is evicted on exhaustion. Apply additive migrations with writers stopped through the ordinary upgrade workflow. Development reset commands remain prohibited for upgrades.
 
 ## Priority receiving upgrade
+
+For the upgrade from 0.1.1, stage the verified 0.2.0 assets and retain the previous release. Pause any active scheduled backup timer and take a fresh 0.1.1 backup with the existing operator command. Verify its checksums and completeness. Stop application writers. Set only `ROOSTMAIL_VERSION=0.2.0` in the private environment, select the 0.2.0 source via the active release symlink and run the existing production wrapper with `up`. Preserve Traefik routing and all data volumes. Confirm schema 33, worker health, retained identities, unchanged keys, public HTTPS and mailbox progress. Resume the timer even if the upgrade fails.
 
 Back up the installation and deploy matching compiled images with migrations through [33](../../backend/db/migrations/00033_hostinger_inbox_checks.sql) using the normal upgrade procedure. A deployment on migration 30 also needs 31 and 32. The first UID interval may be large. Collect queue and throttle counts before the upgrade and compare similar traffic windows after it.
 

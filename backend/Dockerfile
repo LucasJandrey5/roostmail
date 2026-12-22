@@ -7,7 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
 
 FROM scratch
-ARG VERSION=0.1.1
+ARG VERSION=0.2.0
 LABEL org.opencontainers.image.source="https://github.com/LucasJandrey5/roostmail" \
       org.opencontainers.image.version=$VERSION \
       org.opencontainers.image.licenses="Apache-2.0"

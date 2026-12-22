@@ -8,6 +8,12 @@ tags:
 
 # Testing Strategy
 
+## 0.2.0 release verification
+
+On 2026-12-22 both Linux amd64 production images built from exported, tracked application files with version 0.2.0. Three isolated Compose projects used synthetic data and independent volumes. The first started from the 0.1.1 images at schema 30, created a test administrator and upgraded through migrations 31–33. The second started fresh at 33. Migration reapplication found no outstanding changes on either project. The fresh project also passed an application restart and a coordinated backup. All four backup checksums passed, and the third project restored that backup with the same test login.
+
+Checks covered worker readiness, HTML and static assets, first setup, login, Secure session and CSRF cookies, authenticated session lookup and rejection of a foreign Origin. No live mailbox or deployment credentials entered these test projects. The [receiving measurements](#hostinger-receiving-latency) use synthetic provider transport. [Release management](releases.md#020-scope) and [production deployment](production-deployment.md#priority-receiving-upgrade) cover version selection, backup and upgrade.
+
 ## Hostinger receiving latency
 
 The [receiving implementation](../platform/mail-receiving.md#priority-inbox-checks) adds [coalescing and isolation tests](../../backend/internal/providers/hostinger_check_test.go), [cooldown and cursor recovery](../../backend/internal/providers/hostinger_receiving_test.go) and opt-in [load scenarios](../../backend/internal/providers/hostinger_performance_test.go). Run the scenarios from the backend with isolated `PROVIDER_TEST_DATABASE_URL` and `PROVIDER_TEST_REDIS_URL`, both `HOSTINGER_PERFORMANCE_TESTS=1` and `HOSTINGER_LATENCY_TESTS=1`, and `go test -count=1 -timeout 12m -v -run '^TestHostinger(LatencyUnderLoad|LatencyWhileThrottled|PollingUnderLoad)$' ./internal/providers`. The first test creates a disposable schema and synthetic tokens, injects 500 ms per HTTP request, runs two receiving loops, conversion and history, and checks 100 sequential arrivals on one of eleven mailboxes across two connections. It advances the same durable request counter as two coalesced hints. Idle fixture loops check every 50 ms. Timing includes local detection of the committed message and excludes webhook transport and rendering.

@@ -15,17 +15,17 @@ Publish identifiable installation versions independently from ongoing developmen
 
 [VERSION](../../VERSION) is the application release version; the frontend package version tracks it. OpenAPI has its own contract version and does not need the same number. Development continues on `main`. Annotated version tags identify immutable release commits. Use an isolated release branch when ongoing development must be excluded from the selected snapshot.
 
-Use `0.1.1` for compatible corrections and `0.2.0` for the next feature increment. During `0.x`, explain any incompatible configuration/data/API change explicitly. A release candidate can use `0.1.0-rc.1` when server validation is not complete. Never move a published version tag or replace its image archive with different content; publish a new version for corrections.
+Version `0.2.0` is the feature increment after `0.1.1`. Use a new patch version for compatible corrections. During `0.x`, explain any incompatible configuration/data/API change explicitly. A release candidate can use `0.1.0-rc.1` when server validation is not complete. Never move a published version tag or replace its image archive with different content; publish a new version for corrections.
 
 ## Release contents
 
-The first release uses the repository's existing private visibility and manual packaging. It does not require a registry or add unattended server updates. [The changelog](../../CHANGELOG.md) records features, known limits and upgrade implications.
+The repository is public. Release packaging remains manual and requires no registry or unattended server updates. [The changelog](../../CHANGELOG.md) records features, known limits and upgrade implications.
 
-A GitHub Release contains:
+Each GitHub Release includes the following files.
 
-- `roostmail-0.1.1-source.tar.gz`: clean versioned source with Dockerfiles, Compose and operator instructions.
-- `roostmail-0.1.1-linux-amd64-images.tar.gz`: the tagged `roostmail/backend:0.1.1` and `roostmail/frontend:0.1.1` images from that source.
-- `SHA256SUMS`: hashes of both archives. Dependency containers retain their pinned Compose digests and are pulled separately.
+- `roostmail-0.2.0-source.tar.gz` contains clean versioned source, Dockerfiles, Compose and operator instructions.
+- `roostmail-0.2.0-linux-amd64-images.tar.gz` contains the tagged `roostmail/backend:0.2.0` and `roostmail/frontend:0.2.0` images from that source.
+- `SHA256SUMS` lists the hashes of both archives. Dependency containers retain their pinned Compose digests and are pulled separately.
 
 Image archives support the initial Linux amd64 server. Runtime images declare source, application version and Apache 2.0 metadata. Other architectures and automated registry publication are not part of this release.
 
@@ -39,6 +39,10 @@ Image archives support the initial Linux amd64 server. Runtime images declare so
 6. Install that explicit version and retain its environment, keys and data volumes. Check readiness and real login before making it available to users. A GitHub Release does not deploy another installation automatically.
 
 For subsequent releases, back up the existing installation first. Load/build the new explicit images, select the matching versioned source/configuration and run the documented upgrade command. Review migrations before relying on an image rollback. Never update a live installation by following an unpinned `main` checkout or a mutable `latest` image.
+
+## 0.2.0 scope
+
+Version 0.2.0 brings the [resumable receiving and search changes](../platform/mail-reliability-plan.md) and [priority Inbox checks](../platform/mail-receiving.md#priority-inbox-checks) to the 0.1.1 installation. It includes migrations 31–33 and the original operator backup correction. See [upgrade instructions](production-deployment.md#priority-receiving-upgrade) and [release verification](testing.md#020-release-verification).
 
 ## 0.1.1 scope
 

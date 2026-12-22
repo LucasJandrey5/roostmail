@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — 2026-12-22
+
+- Explicit Refresh checks recent Hostinger Inbox mail on desktop and mobile. Readers see progress, provider delays and the last completed check. Refresh in search stays local.
+- Hostinger checks share pending work, prioritize new mail, preserve regular polling and let healthy connections continue during rate limits. History and conversion use a consistent database lock order.
+- Resumable UID ranges catch up on older arrivals while keeping recent probes independent. Search recovers supported fields from partially indexable messages.
+- OpenAPI 0.21.0 adds an authorized mail refresh endpoint and status. The operator backup command retains the ownership correction from 0.1.1.
+
+Back up 0.1.1 before upgrading. Preserve the private environment and all four volumes. Deploy matching images and source with writers stopped during migrations 31–33. Initial catch-up can increase work on large mailboxes. No new settings are required. Provider availability, callback delivery and rate limits still affect delivery time. Synthetic timings are documented in the testing guide.
+
 ## 0.1.1 — 2026-12-07
 
 - Unified inbox and provider settings, clearer connection actions and Hostinger mailbox setup/discovery.
