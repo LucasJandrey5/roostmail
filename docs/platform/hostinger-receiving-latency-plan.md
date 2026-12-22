@@ -9,7 +9,7 @@ tags: [platform, email, hostinger, performance]
 
 ## Goal and evidence
 
-Make a new Inbox message readable promptly, even while other mailboxes import history. Give a reader waiting for time-sensitive mail a way to request a check and see whether it ran. The [worker](mail-receiving.md#priority-inbox-checks) and [explicit Refresh](../architecture/http-api.md#manual-inbox-check) implement this behavior starting with migration 33. Production rollout and live measurement remain pending.
+Make a new Inbox message readable promptly, even while other mailboxes import history. Give a reader waiting for time-sensitive mail a way to request a check and see whether it ran. The [worker](mail-receiving.md#priority-inbox-checks) and [explicit Refresh](../architecture/http-api.md#manual-inbox-check) implement this behavior starting with migration 33. Version 0.2.0 is [deployed](../engineering/releases.md#020-scope). The initial live measurements verify checks, with longer traffic comparisons and end-to-end delivery timing still pending.
 
 The 2026-12-22 read-only production investigation found one reported message in Inbox with available content and a current search document. The deployment ran v0.1.1 through migration 30. Elapsed times below use the message timestamp as a reference. It cannot establish when Hostinger first made the message available through its API.
 
@@ -71,6 +71,6 @@ Use at least 100 controlled arrivals per timing scenario with a fixed 500 ms pro
 
 The [verification record](../engineering/testing.md#hostinger-receiving-latency) distinguishes synthetic measurements from production evidence. An unchanged v0.1.1 replay and a pre-change development replay both stopped on database deadlocks. The new worker serializes source writes before locking jobs. There is no completed baseline for a speedup claim.
 
-Step timings and persisted timestamps support aggregate investigation. The opaque check scope and revisions correlate a browser request with work. There is no per-message trace across Hostinger callbacks, browser rendering and provider availability. The exact upstream delay remains unknown. Live callback delivery, post-upgrade traffic, host-wide throttling and deployment remain unverified. No live message was sent.
+Step timings and persisted timestamps support aggregate investigation. The opaque check scope and revisions correlate a browser request with work. There is no per-message trace across Hostinger callbacks, browser rendering and provider availability. The exact upstream delay remains unknown. The [production verification](../engineering/testing.md#020-production-rollout) covers a manual check, an incoming callback and recovery from provider throttling. No test message was sent. A longer traffic comparison and the scope of upstream limits remain unverified.
 
 Related notes include [Hostinger performance](hostinger-performance.md), [synchronization](mail-synchronization.md), [mail reliability](mail-reliability-plan.md) and the [platform index](index.md).

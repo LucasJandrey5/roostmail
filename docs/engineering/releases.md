@@ -44,6 +44,8 @@ For subsequent releases, back up the existing installation first. Load/build the
 
 Version 0.2.0 brings the [resumable receiving and search changes](../platform/mail-reliability-plan.md) and [priority Inbox checks](../platform/mail-receiving.md#priority-inbox-checks) to the 0.1.1 installation. It includes migrations 31–33 and the original operator backup correction. See [upgrade instructions](production-deployment.md#priority-receiving-upgrade) and [release verification](testing.md#020-release-verification).
 
+The [0.2.0 GitHub Release](https://github.com/LucasJandrey5/roostmail/releases/tag/v0.2.0) was published on 2026-12-22 at `8b3d05b`. The source, image archive and checksum file matched the uploaded digests. The authorized installation now runs 0.2.0 at schema 33 with both check options enabled on both connections. [Production verification](testing.md#020-production-rollout) records backup, rollout and live observations.
+
 ## 0.1.1 scope
 
 The owner selected the 24 completed commits through `4ebfdc8` for 0.1.1. Branch `release/0.1.1` isolates that baseline from subsequent receiving/search work on `main`. The release adds version metadata and the verified backup archive ownership correction, and contains migrations through 30. Migrations 31–32 and resumable receiving/partial-search recovery remain outside this tag for a later version. Do not tag the newer development branch as 0.1.1 or merge its work into this release.
