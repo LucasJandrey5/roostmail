@@ -1,7 +1,7 @@
 ---
 title: Hostinger Receiving Latency Plan
 type: subject
-status: proposed
+status: implemented
 tags: [platform, email, hostinger, performance]
 ---
 
@@ -9,7 +9,7 @@ tags: [platform, email, hostinger, performance]
 
 ## Goal and evidence
 
-Make a new Inbox message readable promptly, even while other mailboxes import history. Give a reader waiting for time-sensitive mail a way to request a check and see whether it ran. This proposal does not change runtime behavior.
+Make a new Inbox message readable promptly, even while other mailboxes import history. Give a reader waiting for time-sensitive mail a way to request a check and see whether it ran. The [worker](mail-receiving.md#priority-inbox-checks) and [explicit Refresh](../architecture/http-api.md#manual-inbox-check) implement this behavior starting with migration 33. Production rollout and live measurement remain pending.
 
 The 2026-12-22 read-only production investigation found one reported message in Inbox with available content and a current search document. The deployment ran v0.1.1 through migration 30. Elapsed times below use the message timestamp as a reference. It cannot establish when Hostinger first made the message available through its API.
 
@@ -21,7 +21,7 @@ The 2026-12-22 read-only production investigation found one reported message in 
 
 Two of four recent Inbox observations for that mailbox took over two minutes. Worker logs showed repeated receiving errors during the delay. The mailbox used webhooks and its last recorded history error was HTTP 429. A later snapshot showed two active receiving jobs, eight waiting and one throttled across eleven mailboxes. The logs identify the type of work but cannot tie a specific failure or callback to this message. Check callback timing, queue contention, provider visibility and throttling separately. Start before capture, where nearly all the observed delay occurred.
 
-## Delivery order
+## Implementation requirements
 
 ### 1. Measure the wait and reproduce it
 
@@ -45,12 +45,12 @@ The [worker](../../backend/internal/app/worker.go) runs two receiving loops. [Cl
 
 ### 4. Make explicit Refresh request a check
 
-- For active, connected Hostinger inboxes, propose `POST /api/v1/inboxes/{id}/mail-refresh` alongside the [mail handlers](../../backend/internal/mail/handler.go). Require the existing session, CSRF checks and current Go [inbox read access](../features/inbox-access.md), including read-only members. Validate source and connection generations on enqueue and execution. Rate-limit per user and mailbox. Coalesce across tabs and users. Record work transactionally and wake the worker after commit.
+- For active, connected Hostinger inboxes, use `POST /api/v1/inboxes/{id}/mail-refresh` alongside the [mail handlers](../../backend/internal/mail/handler.go). Require the existing session, CSRF checks and current Go [inbox read access](../features/inbox-access.md), including read-only members. Validate source and connection generations on enqueue and execution. Rate-limit per user and mailbox. Coalesce across tabs and users. Record work transactionally and wake the worker after commit.
 - Return 202 with a check revision and safe status. Expose completion, delay, retry time when known and failure through authorized mail status. Correlate with the requested revision so an earlier check cannot finish a newer one. Update [OpenAPI](../../api/mail.yaml) and generated clients together.
 - Keep the desktop and mobile [Refresh controls](../../frontend/src/features/mail/mail-workspace.tsx). Reload local results immediately and request a recent Inbox check on explicit folder refresh only. Keep search, automatic refresh, navigation and mutation reloads local. Preserve the open reader and existing [live update rules](../features/mail-live-updates.md). Handle completion even when no mail changed via a status hint and bounded polling fallback.
 - Give immediate accessible feedback for queued, checking, waiting for provider, checked and failed states in English and Brazilian Portuguese. Keep existing mail usable and suppress duplicate clicks. Report the last successful check and show pending conversion separately. Never report success on enqueue. Discard stale responses on mailbox change or access loss.
 
-## Proposed acceptance tests
+## Acceptance targets
 
 Use at least 100 controlled arrivals per timing scenario with a fixed 500 ms provider response time, small valid messages visible at trigger time and concurrent history. Report median, p95, worst case, failures and request counts alongside the baseline. These are engineering targets for the fixture. Live delivery includes provider and network delays.
 
@@ -69,6 +69,8 @@ Use at least 100 controlled arrivals per timing scenario with a fixed 500 ms pro
 2. After separate deployment approval, follow the [production upgrade procedure](../engineering/production-deployment.md) with a coordinated backup. Apply additive migrations in order. Collect a baseline first, then enable scheduling changes for one connection before enabling manual checks. Measure natural traffic over comparable 24-hour windows and report sample sizes. Use an authorized controlled mailbox for end-to-end timings if available.
 3. Expand only if delays improve without increased throttling, growing backlog or stalled history. If results regress, disable manual checks and the priority path independently, retain durable work and cooldowns, and resume the compatible scheduler. Never reset production data.
 
-Planning verification on 2026-12-22 covered read-only production timestamps, job counts and logs, the v0.1.1 and current code paths, and Hostinger's rate-limit guidance. The exact upstream delay remains unknown. No proposed endpoint, scheduler changes, benchmark, production rollout or test send has been executed.
+The [verification record](../engineering/testing.md#hostinger-receiving-latency) distinguishes synthetic measurements from production evidence. An unchanged v0.1.1 replay and a pre-change development replay both stopped on database deadlocks. The new worker serializes source writes before locking jobs. There is no completed baseline for a speedup claim.
+
+Step timings and persisted timestamps support aggregate investigation. The opaque check scope and revisions correlate a browser request with work. There is no per-message trace across Hostinger callbacks, browser rendering and provider availability. The exact upstream delay remains unknown. Live callback delivery, post-upgrade traffic, host-wide throttling and deployment remain unverified. No live message was sent.
 
 Related notes include [Hostinger performance](hostinger-performance.md), [synchronization](mail-synchronization.md), [mail reliability](mail-reliability-plan.md) and the [platform index](index.md).

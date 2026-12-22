@@ -98,6 +98,47 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /api/v1/inboxes/{id}/mail-refresh:
+    post:
+      operationId: requestInboxCheck
+      summary: Ask the worker to check the recent Inbox for new messages.
+      description: Active, connected Hostinger mailboxes only. Requires inbox read access. Repeated requests share pending work. Poll mail-status for completion in the same scope.
+      x-implementation-status: implemented
+      tags:
+      - Mail
+      security:
+      - SessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Queued or coalesced. Completion is asynchronous.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          description: Wait before starting another check.
+          headers:
+            Retry-After:
+              schema: {type: integer}
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /api/v1/inboxes/{id}/mail-status:
     get:
       operationId: getMailStatus
@@ -1647,10 +1688,25 @@ components:
         storage_failures: {type: integer, minimum: 0}
         oldest_pending_at: {type: [string, 'null'], format: date-time}
         catching_up: {type: boolean}
+    InboxCheck:
+      type: object
+      additionalProperties: false
+      required: [scope, revision, completed, state, checked_at, retry_at]
+      properties:
+        scope: {type: string, format: uuid}
+        revision: {type: string, pattern: '^[0-9]+$'}
+        completed: {type: string, pattern: '^[0-9]+$'}
+        state:
+          type: string
+          enum: [idle, queued, checking, delayed, failed]
+        checked_at: {type: [string, 'null'], format: date-time}
+        retry_at: {type: [string, 'null'], format: date-time}
     HostingerMailStatus:
       type: object
       additionalProperties: false
       properties:
+        inbox_check:
+          $ref: '#/components/schemas/InboxCheck'
         capture:
           $ref: '#/components/schemas/MailCaptureHealth'
         progress:

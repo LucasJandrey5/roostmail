@@ -194,6 +194,12 @@ func (s *Service) Status(ctx context.Context, actor, inbox string) (Status, erro
 		if e != nil {
 			return out, e
 		}
+		if authority.active {
+			h.Check, e = inboxCheck(ctx, tx, inbox)
+			if e != nil {
+				return out, e
+			}
+		}
 		out.Hostinger = h
 		if out.Receiving.State == "ready" && h.LastReconciled != nil && time.Since(*h.LastReconciled) > 3*time.Minute {
 			out.Receiving.State = "delayed"

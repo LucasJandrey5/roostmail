@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RoostMail API
-  version: 0.20.0
+  version: 0.21.0
   description: RoostMail authentication, TOTP, inbox permissions, local mail reading/search, provider-connected sign-in notices
     and independent Hostinger discovery, history, receiving, authorized outgoing intents and private user/inbox drafts. Provider acceptance
     does not confirm recipient delivery.
@@ -1264,6 +1264,8 @@ paths:
     $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1connections~1{cid}~1sender-domains
   /api/v1/admin/providers:
     $ref: ./providers.yaml#/paths/~1api~1v1~1admin~1providers
+  /api/v1/inboxes/{id}/mail-refresh:
+    $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-refresh
   /api/v1/inboxes/{id}/mail-status:
     $ref: ./mail.yaml#/paths/~1api~1v1~1inboxes~1{id}~1mail-status
   /api/v1/inboxes/{id}/mail-events:
@@ -1636,6 +1638,8 @@ components:
       $ref: ./mail.yaml#/components/schemas/MailStageStatus
     HostingerHistoryProgress:
       $ref: ./mail.yaml#/components/schemas/HostingerHistoryProgress
+    InboxCheck:
+      $ref: ./mail.yaml#/components/schemas/InboxCheck
     HostingerMailStatus:
       $ref: ./mail.yaml#/components/schemas/HostingerMailStatus
     MailOutgoingInput:

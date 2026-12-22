@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useInboxCheck } from "./use-inbox-check";
 import { useMessageDate } from "./use-message-date";
 import { useSearchParams } from "next/navigation";
 import {
@@ -578,6 +579,7 @@ function AccountMail({
         selected={selectedThread}
         layout={layout}
         onReadChanged={refreshStatus}
+        status={status}
         history={status.history_state}
         canRead={
           status.capabilities.can_change_read_state ??
@@ -791,6 +793,7 @@ function Conversations(props: {
   selected: string | null;
   layout: MailLayout;
   history: string;
+  status: MailStatus;
   canRead: boolean;
   canFavorite: boolean;
   owner: string;
@@ -850,6 +853,7 @@ function ConversationResults({
   selected,
   layout,
   history,
+  status,
   canRead,
   canFavorite,
   onReply,
@@ -864,6 +868,7 @@ function ConversationResults({
   selected: string | null;
   layout: MailLayout;
   history: string;
+  status: MailStatus;
   canRead: boolean;
   canFavorite: boolean;
   onReply?: (message: Message) => void;
@@ -1139,6 +1144,18 @@ function ConversationResults({
         `[data-thread="${CSS.escape(activeThread ?? "")}"]`,
       )
       ?.focus({ preventScroll: true });
+  }
+  const check = useInboxCheck(
+    id,
+    search ? undefined : status,
+    onReadChanged,
+    refreshPage,
+    deny,
+  );
+  function refreshExplicitly() {
+    reload();
+    onReadChanged();
+    void check.start();
   }
   function reload() {
     setRowPlacementFailure(null);
@@ -1416,11 +1433,13 @@ function ConversationResults({
                 {mobile && !selecting && (
                   <>
                     <button
-                      disabled={pending || page.loading || readPending}
+                      disabled={
+                        pending || page.loading || readPending || check.busy
+                      }
                       onClick={() => {
                         selectionMenu.current?.hidePopover();
-                        reload();
-                        onReadChanged();
+                        selectionTrigger.current?.focus();
+                        refreshExplicitly();
                       }}
                     >
                       {t("pagination.refresh")}
@@ -1451,11 +1470,9 @@ function ConversationResults({
                 data-list-refresh
                 aria-label={t("pagination.refresh")}
                 title={t("pagination.refresh")}
-                disabled={pending || page.loading || readPending}
-                onClick={() => {
-                  reload();
-                  onReadChanged();
-                }}
+                disabled={pending || page.loading || readPending || check.busy}
+                aria-busy={check.busy}
+                onClick={refreshExplicitly}
               >
                 <RefreshCw size={16} aria-hidden="true" />
               </button>
@@ -1668,6 +1685,11 @@ function ConversationResults({
               </div>
             )}
           </div>
+          {check.message && (
+            <p className={styles.readFeedback} role="status" data-inbox-check>
+              {check.message}
+            </p>
+          )}
           {mobile && selecting && (
             <p className={styles.mobileSelectionSummary} role="status">
               {t("selection.count", { count: selectedRows.length })}

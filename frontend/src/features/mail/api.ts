@@ -182,6 +182,39 @@ export async function loadInbox(id: string) {
   return data;
 }
 
+export type InboxCheck = components["schemas"]["InboxCheck"];
+
+function validateCheck(check: InboxCheck) {
+  if (
+    !check ||
+    typeof check.scope !== "string" ||
+    !check.scope ||
+    !version(check.revision) ||
+    !version(check.completed) ||
+    !["idle", "queued", "checking", "delayed", "failed"].includes(
+      check.state,
+    ) ||
+    [check.checked_at, check.retry_at].some(
+      (v) =>
+        v !== null &&
+        (typeof v !== "string" || !Number.isFinite(Date.parse(v))),
+    )
+  )
+    invalid();
+  return check;
+}
+
+export async function requestInboxCheck(id: string, signal: AbortSignal) {
+  return validateCheck(
+    await authRequest<InboxCheck>(
+      `${inboxPath(id)}/mail-refresh`,
+      "POST",
+      {},
+      signal,
+    ),
+  );
+}
+
 export async function loadStatus(id: string, signal?: AbortSignal) {
   const data = await authRequest<MailStatus>(
     `${inboxPath(id)}/mail-status`,
@@ -189,6 +222,8 @@ export async function loadStatus(id: string, signal?: AbortSignal) {
     undefined,
     signal,
   );
+  if (data?.hostinger?.inbox_check !== undefined)
+    validateCheck(data.hostinger.inbox_check);
   if (
     !data ||
     data.inbox_id !== id ||

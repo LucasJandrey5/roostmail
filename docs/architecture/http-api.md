@@ -84,6 +84,12 @@ The browser consumes the real readiness response through the Next.js rewrite. Un
 
 OpenAPI 0.9.0 adds cookie-authenticated `GET /api/v1/inboxes/{id}/mail-events` with `text/event-stream`. [Live mail updates](../features/mail-live-updates.md) owns dirty/unavailable frames, live session/TOTP/inbox checks, deadlines/heartbeat, bounds and polling recovery. This route uses the original request lifetime after bounded initial authentication; ordinary API timeouts and CSRF rules are preserved. It is a local API hint stream, independent of the provider webhook endpoint.
 
+## Manual Inbox check
+
+[`POST /api/v1/inboxes/{id}/mail-refresh`](../../api/mail.yaml) takes no input fields. The [handler](../../backend/internal/mail/handler.go) requires a session and CSRF. The [service](../../backend/internal/mail/refresh.go) locks current read authority, including assigned read-only members, and checks active Inbox, available Hostinger mailbox, connected credentials, feature flags and matching source and connection generations. Unassigned access is concealed with 404. An ineligible source returns 409. Requests for new work are limited to one per user every three seconds and one per mailbox every ten seconds. A rejected repeat returns 429 and `Retry-After: 10`.
+
+A 202 response identifies queued or shared work. A click can request one follow-up after a listing starts. New work wakes the [receiving worker](../platform/mail-receiving.md#priority-inbox-checks) on commit. The authorized `mail-status` response includes `hostinger.inbox_check` only while eligible. Compare decimal revision strings numerically, within the same opaque scope. A check has finished when `checked_at` exists and `completed` covers the accepted revision. The states are `queued`, `checking`, `delayed`, `failed` and `idle`. The last check timestamp and retry deadline may be null. Completion covers the recent Inbox listing and capture work. Conversion and full reconciliation have separate status.
+
 ## Personal inbox navigation
 
 [Personal inbox navigation](../features/inbox-navigation-preferences.md) adds `PUT /api/v1/inboxes/navigation` for the session owner's ordered inbox/color snapshot. Existing list responses include personal colors and apply positions before the UUID cursor tie-breaker. Unknown/inaccessible boxes abort the save. Current session, MFA, CSRF and Origin rules apply.

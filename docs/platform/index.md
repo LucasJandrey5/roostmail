@@ -18,7 +18,7 @@ tags: [platform]
 - [Durable mail capture](mail-capture.md): committed observations, visible unresolved content and independent authorized pagination
 - [Private original mail capture](mail-original-capture.md): streamed raw retention, independent local conversion and larger-source recovery
 - [Hostinger latency and history performance](hostinger-performance.md): historical bottlenecks, synthetic/live comparisons, implemented optimizations and remaining delivery checks
-- [Hostinger receiving latency plan](hostinger-receiving-latency-plan.md) proposes ways to reduce queue delays, handle throttling and request an Inbox check from Refresh.
+- [Hostinger receiving latency plan](hostinger-receiving-latency-plan.md) tracks the implemented priority checks, throttle recovery and explicit Refresh, with synthetic targets and rollout checks.
 - [Resend integration](resend.md): retained notice sender; full mail integration pending
 - [Background jobs](background-jobs.md): running local indexing and sign-in outbox
 - [PostgreSQL](postgresql.md), [Redis](redis.md), [service health](service-health.md) and [private attachment storage/downloads](attachment-storage.md)

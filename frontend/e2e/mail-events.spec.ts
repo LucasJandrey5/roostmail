@@ -75,17 +75,19 @@ test("push refreshes new local mail before the polling interval", async ({
 }, info) => {
   await streams(page);
   await fixture(page, { member: true });
-  let arrived = false;
+  let revision = 1;
+  const subject = () =>
+    revision === 1 ? "Existing message" : `Newly arrived message ${revision}`;
   await page.route("**/threads?*", (route) =>
     route.fulfill({
       json: {
         items: [
           {
             ...threadSummary(),
-            subject: arrived ? "Newly arrived message" : "Existing message",
+            subject: subject(),
           },
         ],
-        list_revision: arrived ? "2" : "1",
+        list_revision: String(revision),
         history_state: "complete",
       },
     }),
@@ -95,11 +97,27 @@ test("push refreshes new local mail before the polling interval", async ({
     page.locator("button[data-thread]").filter({ hasText: /Existing message/ }),
   ).toBeVisible();
   await active(page);
-  arrived = true;
-  await emit(page);
-  await expect(
-    page.locator("button[data-thread]").filter({ hasText: /Newly arrived message/ }),
-  ).toBeVisible({ timeout: 4000 });
+  const measure = process.env.HOSTINGER_LATENCY_TESTS === "1";
+  if (measure) test.setTimeout(240000);
+  const samples: number[] = [];
+  for (let i = 0; i < (measure ? 100 : 1); i++) {
+    revision++;
+    const start = performance.now();
+    await emit(page);
+    await expect(page.getByText(subject(), { exact: true }).first()).toBeVisible({
+      timeout: 4000,
+    });
+    samples.push(Math.ceil(performance.now() - start));
+  }
+  if (measure) {
+    samples.sort((a, b) => a - b);
+    console.log("MAIL_HINT_TO_LIST_MS", info.project.name, {
+      median: samples[49],
+      p95: samples[94],
+      max: samples[99],
+    });
+    expect(samples[94]).toBeLessThanOrEqual(2000);
+  }
   await capture(page, `hostinger-push-${info.project.name}`);
 });
 
@@ -162,11 +180,11 @@ test("revoked stream clears private mail and switching inbox closes the old stre
   await active(page, b);
   await emit(page, "unavailable", a);
   await expect(
-    page.locator("button[data-thread]").filter({ hasText: /Billing question 1 / }),
+    page.getByRole("button", { name: /Alex Morgan Billing question 1\b/ }),
   ).toBeVisible();
   await emit(page, "unavailable", b);
   await expect(
-    page.locator("button[data-thread]").filter({ hasText: /Billing question 1 / }),
+    page.getByRole("button", { name: /Alex Morgan Billing question 1\b/ }),
   ).not.toBeVisible();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
 });

@@ -9,11 +9,12 @@ tags: [features, api, email]
 
 ## Implemented local operations
 
-[api/mail.yaml](../../api/mail.yaml), [attachment previews](../../api/attachment-previews.yaml) and [api/mail-search.yaml](../../api/mail-search.yaml), referenced by [root OpenAPI 0.13.0](../../api/openapi.yaml), describe the running local mail API. Go owns live session/MFA and inbox authorization; browser requests use local data and may queue bounded background recovery of missing attachment previews.
+[api/mail.yaml](../../api/mail.yaml), [attachment previews](../../api/attachment-previews.yaml) and [api/mail-search.yaml](../../api/mail-search.yaml), referenced by [root OpenAPI 0.21.0](../../api/openapi.yaml), describe the running local mail API. Go owns live session/MFA and inbox authorization; browser requests use local data and may queue bounded background recovery of missing attachment previews.
 
 | Operation | Behavior |
 | --- | --- |
 | `GET /api/v1/inboxes/{id}/mail-status` | Authorized folder conversation/message counts, shared favorite-message count, local message counts, local history coverage, shared-read capability and independent connection/history/receiving/sending states. |
+| `POST /api/v1/inboxes/{id}/mail-refresh` | [Request a recent Inbox check](../architecture/http-api.md#manual-inbox-check) with CSRF and current read access. Track the returned revision through `mail-status.hostinger.inbox_check`. |
 | `GET /api/v1/inboxes/{id}/threads` | Inbox/folder-scoped paged conversation summaries. |
 | `GET /api/v1/inboxes/{id}/messages/{message_id}/sender-avatar` | Authorized cached decorative PNG; `202` queues/retries background lookup and `204` retains initials. No external URL input. |
 | `POST /api/v1/inboxes/{id}/messages/{message_id}/attachments/{attachment_id}/download-requests` | CSRF-protected authorized preparation of a local original through coalesced background retrieval. |

@@ -13,15 +13,16 @@ type code string
 func (e code) Error() string { return string(e) }
 
 const (
-	errNotFound  code = "mail_not_found"
-	errForbidden code = "forbidden"
-	errInvalid   code = "mail_invalid_request"
-	errCursor    code = "mail_invalid_cursor"
-	errSnapshot  code = "mail_invalid_snapshot"
-	errStale     code = "mail_cursor_stale"
-	errConflict  code = "mail_state_conflict"
-	errSource    code = "mail_source_unavailable"
-	errLarge     code = "mail_request_too_large"
+	errNotFound     code = "mail_not_found"
+	errForbidden    code = "forbidden"
+	errInvalid      code = "mail_invalid_request"
+	errCursor       code = "mail_invalid_cursor"
+	errSnapshot     code = "mail_invalid_snapshot"
+	errStale        code = "mail_cursor_stale"
+	errConflict     code = "mail_state_conflict"
+	errSource       code = "mail_source_unavailable"
+	errRefreshLimit code = "mail_refresh_limited"
+	errLarge        code = "mail_request_too_large"
 )
 
 var uuid = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -172,6 +173,7 @@ type Status struct {
 }
 
 type HostingerStatus struct {
+	Check          *InboxCheck       `json:"inbox_check,omitempty"`
 	Capture        CaptureHealth     `json:"capture"`
 	Progress       HostingerProgress `json:"progress"`
 	Mode           string            `json:"receiving_mode"`

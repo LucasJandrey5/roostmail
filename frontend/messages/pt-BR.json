@@ -437,6 +437,18 @@
     "messages": "{count, plural, one {# mensagem} other {# mensagens}}",
     "attachments": "Contém anexos",
     "unread": "Não lida",
+    "check": {
+      "starting": "Solicitando verificação da caixa de entrada…",
+      "queued": "Verificação da caixa de entrada na fila.",
+      "checking": "Verificando a caixa de entrada…",
+      "delayed": "A Hostinger limitou as consultas. Nova tentativa a partir das {time}.",
+      "waiting": "A verificação continua pendente. Você pode continuar lendo.",
+      "done": "Caixa de entrada verificada às {time}.",
+      "converting": "Algumas mensagens ainda estão sendo processadas.",
+      "last": "Última verificação às {time}.",
+      "failed": "Não foi possível verificar a caixa de entrada. Tente novamente em instantes.",
+      "limited": "Aguarde alguns segundos antes de verificar novamente."
+    },
     "reloadList": "Recarregar conversas",
     "moreConversations": "Mais conversas",
     "reader": "Leitura da mensagem",

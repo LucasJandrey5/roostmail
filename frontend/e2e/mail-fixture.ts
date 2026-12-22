@@ -16,11 +16,13 @@ export async function fixture(
     empty = false,
     unreadCounts,
     messageCounts,
+    checkStatus,
   }: {
     member?: boolean;
     send?: boolean;
     empty?: boolean;
     unreadCounts?: Record<string, number>;
+    checkStatus?: () => unknown;
     messageCounts?: Record<string, Partial<Record<string, number>>>;
   } = {},
 ) {
@@ -44,6 +46,7 @@ export async function fixture(
   });
   const status = (id: string) => ({
     inbox_id: id,
+    hostinger: id === a ? checkStatus?.() : undefined,
     history_state: id === b ? "partial" : "complete",
     unread_threads: 2,
     unread_messages: unreadCounts?.[id],

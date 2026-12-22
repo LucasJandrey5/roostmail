@@ -55,6 +55,10 @@ func (h *Handler) failure(w http.ResponseWriter, e error) {
 		case errStale, errConflict, errSource:
 			status = 409
 			message = "The state changed. Refresh before trying again."
+		case errRefreshLimit:
+			status = http.StatusTooManyRequests
+			w.Header().Set("Retry-After", "10")
+			message = "Please wait before checking for mail again."
 		case errLarge:
 			status = 413
 			message = "The request exceeds the supported size."
@@ -147,6 +151,21 @@ func (h *Handler) Register(mux *http.ServeMux) {
 			return
 		}
 		respond(w, 200, v)
+	})
+	bind("POST /api/v1/inboxes/{id}/mail-refresh", false, func(w http.ResponseWriter, r *http.Request, u auth.User) {
+		if r.ContentLength != 0 {
+			var body struct{}
+			if e := decode(w, r, &body); e != nil {
+				h.failure(w, e)
+				return
+			}
+		}
+		v, e := h.service.RefreshInbox(r.Context(), u.ID, r.PathValue("id"))
+		if e != nil {
+			h.failure(w, e)
+			return
+		}
+		respond(w, http.StatusAccepted, v)
 	})
 	bind("GET /api/v1/inboxes/{id}/mail-status", false, func(w http.ResponseWriter, r *http.Request, u auth.User) {
 		v, e := h.service.Status(r.Context(), u.ID, r.PathValue("id"))

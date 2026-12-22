@@ -41,7 +41,7 @@ The [history progress and recovery](platform/hostinger-history.md) follow-up sep
 
 The [mail visibility and loss review](platform/mail-visibility-review.md) records observed messages excluded by size limits, a failed search projection and verified receiving/recovery boundaries; current synchronization does not guarantee that every received message appears locally.
 
-The [Hostinger receiving latency plan](platform/hostinger-receiving-latency-plan.md) proposes scheduling and manual refresh changes after a five-minute delay before local capture.
+The [Hostinger receiving latency plan](platform/hostinger-receiving-latency-plan.md) records the five-minute incident, priority Inbox checks, explicit Refresh and validation limits.
 
 The accepted [mail reliability plan](platform/mail-reliability-plan.md) defines durable discovery, raw-message retention, paginated receiving and search recovery. [Durable capture](platform/mail-capture.md) implements visible unresolved observations, and [private originals](platform/mail-original-capture.md) add bounded streaming storage and independent local conversion. [Resumable receiving](platform/mail-receiving.md) drains older arrivals with bounded UID ranges and separate diagnostics. [Partial search recovery](architecture/email-search.md#partial-projection-recovery--2026-12-07) retains supported fields and explicit coverage when content is unavailable or contains unsupported tokens.
 

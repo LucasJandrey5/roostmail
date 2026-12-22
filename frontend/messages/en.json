@@ -437,6 +437,18 @@
     "messages": "{count, plural, one {# message} other {# messages}}",
     "attachments": "Has attachments",
     "unread": "Unread",
+    "check": {
+      "starting": "Requesting an Inbox check…",
+      "queued": "Inbox check queued.",
+      "checking": "Checking the Inbox…",
+      "delayed": "Hostinger is limiting requests. Retrying from {time}.",
+      "waiting": "The check is still pending. You can keep reading.",
+      "done": "Inbox checked at {time}.",
+      "converting": "Some messages are still being processed.",
+      "last": "Last checked at {time}.",
+      "failed": "Could not check the Inbox. Try again shortly.",
+      "limited": "Please wait a few seconds before checking again."
+    },
     "reloadList": "Reload conversations",
     "moreConversations": "More conversations",
     "reader": "Message reader",

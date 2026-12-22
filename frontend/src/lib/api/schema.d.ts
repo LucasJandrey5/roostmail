@@ -881,6 +881,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/inboxes/{id}/mail-refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the worker to check the recent Inbox for new messages.
+     * @description Active, connected Hostinger mailboxes only. Requires inbox read access. Repeated requests share pending work. Poll mail-status for completion in the same scope.
+     */
+    post: operations["requestInboxCheck"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/inboxes/{id}/mail-status": {
     parameters: {
       query?: never;
@@ -1793,7 +1813,20 @@ export interface components {
       /** Format: date-time */
       exception_retry_at: string | null;
     };
+    InboxCheck: {
+      /** Format: uuid */
+      scope: string;
+      revision: string;
+      completed: string;
+      /** @enum {string} */
+      state: "idle" | "queued" | "checking" | "delayed" | "failed";
+      /** Format: date-time */
+      checked_at: string | null;
+      /** Format: date-time */
+      retry_at: string | null;
+    };
     HostingerMailStatus: {
+      inbox_check?: components["schemas"]["InboxCheck"];
       capture?: components["schemas"]["MailCaptureHealth"];
       progress?: components["schemas"]["HostingerHistoryProgress"];
       /** @enum {string} */
@@ -6272,6 +6305,44 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
+    };
+  };
+  requestInboxCheck: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-CSRF-Token": string;
+      };
+      path: {
+        id: components["parameters"]["id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queued or coalesced. Completion is asynchronous. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboxCheck"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      /** @description Wait before starting another check. */
+      429: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      503: components["responses"]["Unavailable"];
     };
   };
   getMailStatus: {
