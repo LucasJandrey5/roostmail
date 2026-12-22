@@ -42,9 +42,23 @@ func listingAddress(a *host.MessageAddress) *string {
 }
 
 func (s *Service) captureFence(ctx context.Context, tx pgx.Tx, j hostingerJob) error {
+	// Serialize source writes before touching any job row. Conversion can
+	// wake history, and history can wake conversion. A single locking join
+	// may acquire a job first and deadlock with the opposite lane.
 	var valid bool
-	err := tx.QueryRow(ctx, `SELECT c.generation=$2 AND s.generation=$3 AND c.status='connected' AND i.active AND h.available AND j.lease_token=$4::uuid AND j.lease_until>now()
- FROM provider_connections c JOIN mail_sources s ON s.connection_id=c.id JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,i,h,j FOR UPDATE OF s`, j.SID, j.Generation, j.SourceGeneration, j.Token, j.ID).Scan(&valid)
+	err := tx.QueryRow(ctx, `SELECT c.generation=$2 AND s.generation=$3 AND c.status='connected'
+ FROM provider_connections c JOIN mail_sources s ON s.connection_id=c.id
+ WHERE s.id=$1::uuid FOR SHARE OF c FOR UPDATE OF s`, j.SID, j.Generation, j.SourceGeneration).Scan(&valid)
+	if err != nil {
+		return err
+	}
+	if !valid {
+		return errCode("provider_connection_changed")
+	}
+	err = tx.QueryRow(ctx, `SELECT i.active AND h.available AND j.lease_token=$2::uuid AND j.lease_until>now()
+ FROM mail_sources s JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id
+ JOIN hostinger_jobs j ON j.source_id=s.id WHERE s.id=$1::uuid AND j.id=$3::uuid
+ FOR SHARE OF i,h,j`, j.SID, j.Token, j.ID).Scan(&valid)
 	if err != nil {
 		return err
 	}
@@ -54,7 +68,7 @@ func (s *Service) captureFence(ctx context.Context, tx pgx.Tx, j hostingerJob) e
 	return nil
 }
 
-func (s *Service) saveHostingerPage(ctx context.Context, j hostingerJob, c hostingerScan, folder host.Folder) error {
+func (s *Service) saveHostingerPage(ctx context.Context, j hostingerJob, c *hostingerScan, folder host.Folder) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -67,6 +81,7 @@ func (s *Service) saveHostingerPage(ctx context.Context, j hostingerJob, c hosti
 		return err
 	}
 	changed := false
+	pending := make([]host.Message, 0, len(c.Items))
 	for _, item := range c.Items {
 		if item.UID < 1 || item.Path != folder.Path || item.Size < 0 {
 			return errCode("provider_response")
@@ -98,6 +113,19 @@ func (s *Service) saveHostingerPage(ctx context.Context, j hostingerJob, c hosti
 			return e
 		}
 		changed = changed || tag.RowsAffected() > 0
+		if j.Quick {
+			// Only defer unchanged, already linked observations. A regular scan
+			// still verifies the digest, even if every listing field is identical.
+			var linked bool
+			if tag.RowsAffected() == 0 {
+				if e = tx.QueryRow(ctx, `SELECT message_id IS NOT NULL FROM mail_capture_items WHERE source_id=$1 AND folder=$2 AND uid=$3`, j.SID, folder.Path, item.UID).Scan(&linked); e != nil {
+					return e
+				}
+			}
+			if !linked {
+				pending = append(pending, item)
+			}
+		}
 	}
 	if changed {
 		if _, err = tx.Exec(ctx, `UPDATE mail_inbox_state SET capture_revision=capture_revision+1 WHERE inbox_id=$1::uuid`, j.Inbox); err != nil {
@@ -107,11 +135,15 @@ func (s *Service) saveHostingerPage(ctx context.Context, j hostingerJob, c hosti
 			return err
 		}
 	}
+	if j.Quick {
+		c.Items = pending
+	}
 	b, err := json.Marshal(c)
 	if err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE hostinger_jobs SET cursor=$3 WHERE id=$1::uuid AND lease_token=$2::uuid`, j.ID, j.Token, b); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE hostinger_jobs SET cursor=CASE WHEN $4 THEN cursor ELSE $3 END,check_cursor=CASE WHEN $4 THEN $3 ELSE check_cursor END,
+ inbox_path=CASE WHEN kind='receiving' AND $5 THEN $6 ELSE inbox_path END WHERE id=$1::uuid AND lease_token=$2::uuid`, j.ID, j.Token, b, j.Quick, localFolder(folder) == "inbox", folder.Path); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

@@ -124,8 +124,14 @@ type Send struct {
 }
 
 func (c *Client) response(ctx context.Context, token, method, path string, in any) (*http.Response, error) {
+	metrics, _ := ctx.Value(timingKey{}).(*RequestTiming)
 	if c.Gate != nil {
-		if e := c.Gate.Wait(ctx, token); e != nil {
+		start := time.Now()
+		e := c.Gate.Wait(ctx, token)
+		if metrics != nil {
+			metrics.WaitMS.Add(time.Since(start).Milliseconds())
+		}
+		if e != nil {
 			return nil, e
 		}
 	}
@@ -143,7 +149,17 @@ func (c *Client) response(ctx context.Context, token, method, path string, in an
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
+	start := time.Now()
 	resp, e := c.HTTP.Do(req)
+	if metrics != nil {
+		metrics.Calls.Add(1)
+		metrics.HTTPMS.Add(time.Since(start).Milliseconds())
+		if strings.HasSuffix(path, "/source") {
+			metrics.Sources.Add(1)
+		} else if strings.Contains(path, "/messages?") || strings.Contains(path, "/messages/search?") {
+			metrics.Listings.Add(1)
+		}
+	}
 	if e != nil {
 		return nil, &Error{Kind: "provider_unavailable"}
 	}
@@ -167,6 +183,9 @@ func (c *Client) response(ctx context.Context, token, method, path string, in an
 			delay = time.Duration(v) * time.Second
 		} else if d, err := http.ParseTime(resp.Header.Get("Retry-After")); err == nil && time.Until(d) > 0 {
 			delay = time.Until(d)
+		}
+		if resp.StatusCode == 429 && metrics != nil {
+			metrics.limited(delay)
 		}
 		if resp.StatusCode == 429 && c.Gate != nil {
 			c.Gate.Cooldown(ctx, token, delay)

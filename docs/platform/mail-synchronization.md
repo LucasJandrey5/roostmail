@@ -11,6 +11,8 @@ tags: [platform, email, providers]
 
 The [independent-provider decision](../decisions/provider-independent-connections.md) requires history, ongoing receiving and sending for each connection, with separate status. The old native Resend scheduler, queues, webhook endpoint and IMAP/Hostinger migration workers have been removed. The [common mapping/ingestion/status foundation](../architecture/provider-connections.md), local reading/search and sign-in notice outbox remain. [Hostinger](hostinger-integration.md) now adds independent persistent receiving/history/sending and automatic callbacks with polling fallback; bounded live read-only Mail API measurements exist; end-to-end callback/send/receive validation remains pending.
 
+[Priority Inbox checks](mail-receiving.md#priority-inbox-checks) handle Hostinger callback hints independently of scheduled all-folder probes. They preserve receiving and history checkpoints and respect generation-specific retry deadlines.
+
 ## Required coordination for the first adapter
 
 After validated automatic discovery, establish ongoing receiving without waiting for history completion. Persist history checkpoints and incoming-event work independently; schedule bounded history pages with a reserved incoming processing lane and a provider-specific request budget. An entire import must never own the connection dispatch lock. Provider calls occur outside database transactions; use the common generation-fenced `Ingest` transaction for both lanes. History/event overlap deduplicates by source and stable remote message identity.

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	host "roostmail/backend/internal/integrations/hostinger"
 )
 
 type hostingerGate struct{ cache *redis.Client }
@@ -22,7 +23,7 @@ if ARGV[2]=='history' then own=KEYS[3] end
 redis.call('ZADD',own,now+2000,ARGV[1])
 redis.call('PEXPIRE',own,3000)
 local wait=redis.call('PTTL',KEYS[1])
-if wait>0 then return math.min(wait,250) end
+if wait>0 then return wait end
 local slot=tonumber(redis.call('GET',KEYS[4]) or '0')%4
 if redis.call('ZCARD',KEYS[2])>0 and redis.call('ZCARD',KEYS[3])>0 then
  if (slot==3 and ARGV[2]~='history') or (slot~=3 and ARGV[2]=='history') then return 50 end
@@ -64,7 +65,11 @@ func (g hostingerGate) Wait(ctx context.Context, token string) error {
 			waiting = false
 			return nil
 		}
-		timer := time.NewTimer(time.Duration(wait) * time.Millisecond)
+		// Only resumable jobs can yield. Never turn a queued send into a retry.
+		if wait > 250 && ctx.Value(resumableKey{}) != nil {
+			return &host.Error{Kind: "provider_throttled", RetryAfter: time.Duration(wait) * time.Millisecond}
+		}
+		timer := time.NewTimer(time.Duration(min(wait, 250)) * time.Millisecond)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

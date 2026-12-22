@@ -92,3 +92,9 @@ Hostinger complete live callback/send/receive validation, off-server backup tran
 ## Original mail retention
 
 [Streamed original capture](../platform/mail-original-capture.md) adds retained RFC822 objects to the existing private file volume and PostgreSQL references. The coordinated backup/restore commands already include both. `MAIL_RAW_MAX_BYTES` defaults to 64 MiB and accepts 25–128 MiB; file quota/free-space reserve and request deadlines remain independent. Reserve capacity for each active bounded download; no existing object is evicted on exhaustion. Apply additive migrations with writers stopped through the ordinary upgrade workflow. Development reset commands remain prohibited for upgrades.
+
+## Priority receiving upgrade
+
+Back up the installation and deploy matching compiled images with migrations through [33](../../backend/db/migrations/00033_hostinger_inbox_checks.sql) using the normal upgrade procedure. A deployment on migration 30 also needs 31 and 32. The first UID interval may be large. Collect queue and throttle counts before the upgrade and compare similar traffic windows after it.
+
+Both `hostinger_connections.priority_checks` and `manual_checks` default to true. For a staged rollout, keep writers stopped after migration and before starting the new images, initially setting both fields false outside the pilot connection through an operator database transaction. The standard uninterrupted `up` procedure enables both everywhere. To suspend new manual checks alone, set `manual_checks` false. Disabling priority checks also removes manual availability and returns callbacks to regular probes. Retained check pages can finish and normal cursor and cooldown data remain intact. Monitor [worker signals](../platform/mail-receiving.md#priority-inbox-checks), queue age, history progress and throttle counts. Never downgrade the schema or use a development reset to turn off a feature.

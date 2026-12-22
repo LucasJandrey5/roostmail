@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"time"
 
@@ -131,7 +132,9 @@ func (s *Service) convertRaw(ctx context.Context, j hostingerJob, token string) 
 	var item host.Message
 	var object mailfiles.Object
 	var attempt int
-	err := s.db.QueryRow(ctx, `SELECT r.id::text,r.folder,r.uid,r.occurred_at,r.file_key,r.digest,r.file_size,r.destination,r.attempts,r.error_code FROM mail_raw_sources r WHERE r.source_id=$1::uuid AND (r.state='pending' OR r.parser_version<>$2 OR r.state='failed' AND r.error_code='raw_storage_invalid' AND r.retry_at<=now() AND EXISTS(SELECT 1 FROM mail_capture_items c WHERE c.raw_id=r.id)) ORDER BY r.created_at,r.id LIMIT 1`, j.SID, hostingerParserVersion).Scan(&rawID, &item.Path, &item.UID, &item.Date, &object.Key, &object.SHA256, &object.Size, &destination, &attempt, &previousError)
+	var savedAt time.Time
+	started := time.Now()
+	err := s.db.QueryRow(ctx, `SELECT r.id::text,r.folder,r.uid,r.occurred_at,r.file_key,r.digest,r.file_size,r.destination,r.attempts,r.error_code,r.created_at FROM mail_raw_sources r WHERE r.source_id=$1::uuid AND (r.state='pending' OR r.parser_version<>$2 OR r.state='failed' AND r.error_code='raw_storage_invalid' AND r.retry_at<=now() AND EXISTS(SELECT 1 FROM mail_capture_items c WHERE c.raw_id=r.id)) ORDER BY r.created_at,r.id LIMIT 1`, j.SID, hostingerParserVersion).Scan(&rawID, &item.Path, &item.UID, &item.Date, &object.Key, &object.SHA256, &object.Size, &destination, &attempt, &previousError, &savedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -144,7 +147,7 @@ func (s *Service) convertRaw(ctx context.Context, j hostingerJob, token string) 
 	}
 	f, err := store.ReadLimit(ctx, object, mailfiles.MaxRawBytes)
 	if err != nil {
-		if previousError == "raw_storage_invalid" {
+		if previousError == "raw_storage_invalid" && !j.Blocked {
 			fetched := s.fetchRaw(ctx, token, j.Remote, item.Path, item.UID)
 			if fetched.err == nil {
 				if fetched.object.SHA256 == object.SHA256 {
@@ -180,6 +183,9 @@ func (s *Service) convertRaw(ctx context.Context, j hostingerJob, token string) 
 			}
 			if err = mail.NewService(s.db, s.key).WithFiles(s.files).Ingest(ctx, j.SID, j.SourceGeneration, j.Generation, thread, message); err != nil {
 				return true, err
+			}
+			if elapsed := time.Since(savedAt); elapsed > time.Second {
+				slog.Info("Hostinger original converted", "saved_to_ingest_ms", elapsed.Milliseconds(), "conversion_ms", time.Since(started).Milliseconds())
 			}
 			reason = message.ContentError
 		}

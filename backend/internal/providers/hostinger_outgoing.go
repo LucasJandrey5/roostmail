@@ -78,7 +78,7 @@ func (s *Service) ProcessHostingerOutgoing(ctx context.Context) (bool, error) {
 	finish := m.FinishOutgoing(ctx, d, state, code)
 	if state == "accepted" {
 		_, _ = s.db.Exec(ctx, `UPDATE mail_sources SET sending_status='ready',sending_error_code='',sending_updated_at=now() WHERE id=$1::uuid AND generation=$2`, d.SID, d.SourceGeneration)
-		_, _ = s.db.Exec(ctx, `UPDATE hostinger_jobs SET due_at=now(),requested=requested+1 WHERE source_id=$1::uuid AND kind='receiving'`, d.SID)
+		_, _ = s.db.Exec(ctx, `UPDATE hostinger_jobs SET due_at=now(),poll_at=now(),requested=requested+1 WHERE source_id=$1::uuid AND kind='receiving'`, d.SID)
 	} else if state == "rejected" && code == "provider_restricted" {
 		_, _ = s.db.Exec(ctx, `UPDATE mail_sources SET sending_status='failed',sending_error_code=$3,sending_updated_at=now() WHERE id=$1::uuid AND generation=$2`, d.SID, d.SourceGeneration, code)
 	}

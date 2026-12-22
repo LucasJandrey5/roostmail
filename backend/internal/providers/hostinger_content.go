@@ -18,6 +18,9 @@ func (s *Service) hostingerRetryContent(ctx context.Context, j hostingerJob, tok
 	if worked, err := s.convertRaw(ctx, j, token); worked || err != nil {
 		return 0, err
 	}
+	if j.Blocked {
+		return 5 * time.Second, nil
+	}
 	var folder, destination string
 	var item host.Message
 	err := s.db.QueryRow(ctx, `SELECT folder,uid,message_date,message_size,destination FROM hostinger_message_errors e
@@ -61,14 +64,8 @@ func (s *Service) hostingerContentFailure(ctx context.Context, j hostingerJob, f
 	defer tx.Rollback(ctx)
 	// Recheck the same source, generation and durable claim before storing any
 	// failure or retry metadata. No provider response is logged or persisted.
-	var valid bool
-	err = tx.QueryRow(ctx, `SELECT c.generation=$2 AND s.generation=$3 AND c.status='connected' AND i.active AND h.available AND j.lease_token=$4::uuid AND j.lease_until>now()
- FROM mail_sources s JOIN provider_connections c ON c.id=s.connection_id JOIN inboxes i ON i.id=s.inbox_id JOIN hostinger_mailboxes h ON h.source_id=s.id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,s,i,h,j`, j.SID, j.Generation, j.SourceGeneration, j.Token, j.ID).Scan(&valid)
-	if err != nil {
+	if err = s.captureFence(ctx, tx, j); err != nil {
 		return err
-	}
-	if !valid {
-		return errCode("provider_connection_changed")
 	}
 	_, err = tx.Exec(ctx, `UPDATE hostinger_message_errors SET active=false WHERE source_id=$1::uuid AND folder=$2 AND uid=$3 AND digest<>$4`, j.SID, folder.Path, item.UID, sum)
 	if err != nil {

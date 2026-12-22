@@ -227,3 +227,27 @@ func TestHostingerBatchFailureResumesAfterItsCommittedItem(t *testing.T) {
 		t.Fatal("partial parallel batch did not converge without duplicates")
 	}
 }
+
+func TestHostingerResumableGateYieldsDuringCooldown(t *testing.T) {
+	url := os.Getenv("PROVIDER_TEST_REDIS_URL")
+	if url == "" {
+		t.Skip("PROVIDER_TEST_REDIS_URL required")
+	}
+	opts, err := redis.ParseURL(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := redis.NewClient(opts)
+	defer cache.Close()
+	token := "cooldown-" + id()
+	key := "roostmail:hostinger:budget:" + fingerprint(token)
+	defer cache.Del(context.Background(), key, key+":foreground")
+	g := hostingerGate{cache}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	g.Cooldown(ctx, token, time.Minute)
+	err = g.Wait(context.WithValue(ctx, resumableKey{}, true), token)
+	if safeCode(err) != "provider_throttled" || cache.ZCard(ctx, key+":foreground").Val() != 0 {
+		t.Fatal("worker retained during cooldown", err)
+	}
+}

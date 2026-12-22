@@ -99,6 +99,8 @@ func localFolder(f host.Folder) string {
 		use = strings.ToLower(*f.SpecialUse)
 	}
 	switch use {
+	case `\inbox`:
+		return "inbox"
 	case `\sent`:
 		return "sent"
 	case `\junk`:
@@ -128,7 +130,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 	// Interrupt at most once per durable receiving page. A fresh all-folder pass
 	// starts with Inbox; the original pending page is retained and resumed, even
 	// under continuous callbacks, so older folders/items cannot starve.
-	if j.Kind == "receiving" && c.Folders != nil && (j.Requested > c.WakeVersion || c.Range && time.Since(c.ProbedAt) >= HostingerPollInterval) && c.Resume == nil && !c.Preempted {
+	if j.Kind == "receiving" && c.Folders != nil && (!j.Priority && j.Requested > c.WakeVersion || c.Range && time.Since(c.ProbedAt) >= HostingerPollInterval) && c.Resume == nil && !c.Preempted {
 		paused := c
 		paused.Preempted = true
 		paused.WakeVersion = j.Requested
@@ -188,7 +190,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 		// Preserve and account for those exact entries before any source GET.
 		if c.Items != nil && !c.PageCaptured {
 			c.PageCaptured = true
-			if e := s.saveHostingerPage(ctx, j, c, folder); e != nil {
+			if e := s.saveHostingerPage(ctx, j, &c, folder); e != nil {
 				return time.Minute, e
 			}
 		}
@@ -235,7 +237,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			c.LastPage = p.Pagination.TotalPages <= c.Page || len(p.Data) == 0
 			// Save the page itself before fetching bodies, so restarts and concurrent
 			// offset changes cannot silently replace unprocessed entries of this page.
-			if e = s.saveHostingerPage(ctx, j, c, folder); e != nil {
+			if e = s.saveHostingerPage(ctx, j, &c, folder); e != nil {
 				return time.Minute, e
 			}
 		}
@@ -307,7 +309,7 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			return 0, s.saveHostingerCursor(ctx, j, c)
 		}
 		delay := HostingerPollInterval
-		if j.Requested > c.WakeVersion {
+		if !j.Priority && j.Requested > c.WakeVersion {
 			delay = 0
 		}
 		return delay, s.saveHostingerCursor(ctx, j, hostingerScan{})
@@ -326,13 +328,8 @@ func (s *Service) hostingerScan(ctx context.Context, j hostingerJob, token strin
 			return time.Minute, e
 		}
 		defer tx.Rollback(ctx)
-		var valid bool
-		e = tx.QueryRow(ctx, `SELECT c.generation=$3 AND s.generation=$2 AND c.status='connected' AND j.lease_token=$4::uuid FROM mail_sources s JOIN provider_connections c ON c.id=s.connection_id JOIN hostinger_jobs j ON j.id=$5::uuid WHERE s.id=$1::uuid FOR SHARE OF c,s,j`, j.SID, j.SourceGeneration, j.Generation, j.Token, j.ID).Scan(&valid)
-		if e != nil {
+		if e = s.captureFence(ctx, tx, j); e != nil {
 			return time.Minute, e
-		}
-		if !valid {
-			return time.Minute, errCode("provider_connection_changed")
 		}
 		// Only a complete enumeration may retire exceptions not observed in this pass.
 		if !c.StartedAt.IsZero() {
@@ -491,6 +488,9 @@ func (s *Service) hostingerMessageKey(ctx context.Context, j hostingerJob, token
 		return "", err
 	}
 	if len(candidates) == 1 {
+		if j.Blocked {
+			return "", &host.Error{Kind: "provider_throttled", RetryAfter: time.Second * 5}
+		}
 		p := candidates[0]
 		err = s.hostinger.SourceStream(ctx, token, j.Remote, p.folder, p.uid, func(io.Reader) error { return nil })
 		if host.Status(err) == 404 {

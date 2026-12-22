@@ -191,15 +191,17 @@ func (h *Handler) hostingerCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(ctx)
+	_, e = tx.Exec(ctx, `UPDATE hostinger_mailboxes SET last_callback_at=now() WHERE source_id=$1::uuid`, sid)
+	if e != nil {
+		w.WriteHeader(503)
+		return
+	}
 	tag, e := tx.Exec(ctx, `UPDATE hostinger_jobs j SET requested=requested+1,due_at=LEAST(due_at,now()) FROM mail_sources s,provider_connections c WHERE j.source_id=$1::uuid AND j.kind='receiving' AND s.id=j.source_id AND s.generation=j.source_generation AND c.id=j.connection_id AND c.generation=j.generation AND c.status='connected'`, sid)
 	if e != nil || tag.RowsAffected() != 1 {
 		w.WriteHeader(503)
 		return
 	}
-	_, e = tx.Exec(ctx, `UPDATE hostinger_mailboxes SET last_callback_at=now() WHERE source_id=$1::uuid`, sid)
-	if e == nil {
-		_, e = tx.Exec(ctx, `SELECT pg_notify('roostmail_hostinger_wake','')`)
-	}
+	_, e = tx.Exec(ctx, `SELECT pg_notify('roostmail_hostinger_wake','')`)
 	if e != nil || tx.Commit(ctx) != nil {
 		w.WriteHeader(503)
 		return

@@ -195,3 +195,7 @@ Apply additive [migration 27](../../backend/db/migrations/00027_hostinger_histor
 ## Retained original mail
 
 [Original capture](../platform/mail-original-capture.md) adds migration 30 and independent local conversion after streamed capture. Apply outstanding additive migrations and rebuild/restart API/worker; preserve the existing files/key volumes. `MAIL_RAW_MAX_BYTES` defaults to 67108864 (64 MiB), with an accepted 25–128 MiB range. Both Compose configurations pass it through. Existing attachment and rendered-body limits remain separate; private originals participate in coordinated backups and cleanup protection. No reset or send is required.
+
+## Priority mail checks
+
+Apply [migration 33](../../backend/db/migrations/00033_hostinger_inbox_checks.sql) and outstanding earlier migrations with `make migrate` before `make restart-backend`. Existing original storage, credentials and regular cursors remain in place. No reset, new key, dependency or environment variable is needed. See [receiving behavior](../platform/mail-receiving.md#priority-inbox-checks) and [verification](testing.md#hostinger-receiving-latency).

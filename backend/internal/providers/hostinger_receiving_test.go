@@ -170,6 +170,18 @@ func TestHostingerReceivingRangeRateLimitRetainsCursor(t *testing.T) {
 	if after.RangeAfter[0] != before.RangeAfter[0] || after.Item != before.Item {
 		t.Fatal("rate limit discarded interval")
 	}
+	// A new hint and restart must respect the persisted connection deadline.
+	ctx := context.Background()
+	if _, err := s.db.Exec(ctx, `UPDATE hostinger_jobs SET requested=requested+1 WHERE kind='receiving'`); err != nil {
+		t.Fatal(err)
+	}
+	restarted := *s
+	if worked, err := restarted.ProcessHostingerOne(ctx, "receiving", ""); worked || err != nil {
+		t.Fatal("cooldown bypassed", err)
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE hostinger_connections SET cooldown_until=now()-interval '1 second'`); err != nil {
+		t.Fatal(err)
+	}
 	for step := 0; step < 40 && countSQL(t, s, `SELECT count(*) FROM mail_messages`) < 21; step++ {
 		runHostinger(t, s, "receiving")
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +20,13 @@ type hostingerJob struct {
 	Generation, SourceGeneration, Requested  int64
 	Cursor                                   []byte
 	Attempts                                 int
+	Priority, Quick                          bool
+	CheckCursor                              []byte
+	InboxPath                                string
+	Due                                      time.Time
+	Hinted                                   *time.Time
+	Blocked                                  bool
+	Pace                                     float64
 }
 
 // ProcessHostingerOne uses one short durable claim. No transaction or connection
@@ -46,16 +54,31 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 		return false, nil
 	}
 	err = claim.QueryRow(ctx, `WITH candidate AS (
- SELECT j.id FROM hostinger_jobs j JOIN provider_connections c ON c.id=j.connection_id
+ SELECT j.id,policy.priority_checks,
+ (j.kind='receiving' AND NOT j.yield_poll AND
+    (j.check_cursor IS NOT NULL OR (policy.priority_checks AND j.requested>j.check_done))) AS quick,
+ COALESCE(policy.cooldown_generation=j.generation AND policy.cooldown_until>now(),false) AS blocked,
+ CASE WHEN j.kind='history' AND policy.cooldown_generation=j.generation AND policy.cooldown_until>now()-interval '5 minutes'
+ THEN (least(5,policy.throttle_count) +
+   CASE WHEN EXISTS(SELECT 1 FROM hostinger_connections other JOIN provider_connections pc ON pc.id=other.connection_id
+     WHERE other.connection_id<>j.connection_id AND pc.generation=other.cooldown_generation
+     AND other.cooldown_until>now()-interval '1 minute') THEN 2 ELSE 0 END)
+   *greatest(0,1-extract(epoch FROM now()-policy.cooldown_until)/300)
+ ELSE 0 END::float8 AS pace
+ FROM hostinger_jobs j JOIN provider_connections c ON c.id=j.connection_id
+ JOIN hostinger_connections policy ON policy.connection_id=c.id
  LEFT JOIN mail_sources m ON m.id=j.source_id LEFT JOIN inboxes i ON i.id=m.inbox_id
  LEFT JOIN hostinger_mailboxes h ON h.source_id=m.id
  WHERE j.kind=$1 AND j.due_at<=now() AND (j.lease_until IS NULL OR j.lease_until<now())
- AND c.credential IS NOT NULL AND c.status<>'disconnected'
+ AND c.credential IS NOT NULL AND c.status<>'disconnected' AND c.generation=j.generation
+ AND (j.kind='discovery' OR m.generation=j.source_generation)
+ AND (j.kind='content' OR policy.cooldown_generation IS DISTINCT FROM j.generation OR policy.cooldown_until<=now())
  AND (j.kind='discovery' OR (c.status='connected' AND i.active AND h.available))
- ORDER BY j.due_at,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
- UPDATE hostinger_jobs j SET lease_token=$2::uuid,lease_until=now()+interval '90 seconds'
+ ORDER BY j.due_at - CASE WHEN j.kind='receiving' AND policy.priority_checks AND j.requested>j.check_done AND NOT j.yield_poll THEN interval '5 seconds' ELSE interval '0' END,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 1)
+ UPDATE hostinger_jobs j SET lease_token=$2::uuid,lease_until=now()+interval '90 seconds',
+ check_started=CASE WHEN x.quick AND j.check_cursor IS NULL THEN j.requested ELSE j.check_started END
  FROM candidate x WHERE j.id=x.id
- RETURNING j.id::text,j.connection_id::text,COALESCE(j.source_id::text,''),j.kind,j.generation,j.source_generation,j.requested,j.cursor,j.attempts`, kind, j.Token).Scan(&j.ID, &j.CID, &j.SID, &j.Kind, &j.Generation, &j.SourceGeneration, &j.Requested, &j.Cursor, &j.Attempts)
+ RETURNING j.id::text,j.connection_id::text,COALESCE(j.source_id::text,''),j.kind,j.generation,j.source_generation,j.requested,j.cursor,j.attempts,x.priority_checks,x.quick,j.check_cursor,COALESCE(j.inbox_path,''),j.due_at,j.hinted_at,x.blocked,x.pace`, kind, j.Token).Scan(&j.ID, &j.CID, &j.SID, &j.Kind, &j.Generation, &j.SourceGeneration, &j.Requested, &j.Cursor, &j.Attempts, &j.Priority, &j.Quick, &j.CheckCursor, &j.InboxPath, &j.Due, &j.Hinted, &j.Blocked, &j.Pace)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -65,8 +88,11 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 	if err = claim.Commit(ctx); err != nil {
 		return false, err
 	}
+	started := time.Now()
+	metrics := &host.RequestTiming{}
 	workCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
+	workCtx = host.WithTiming(context.WithValue(workCtx, resumableKey{}, true), metrics)
 	lane := kind
 	if lane == "content" {
 		lane = "history"
@@ -93,7 +119,12 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 		case "content":
 			delay, e = s.hostingerRetryContent(workCtx, j, token)
 		case "history", "receiving":
-			delay, e = s.hostingerScan(workCtx, j, token, mail.NewService(s.db, s.key).WithFiles(s.files))
+			m := mail.NewService(s.db, s.key).WithFiles(s.files)
+			if j.Quick {
+				delay, e = s.checkInbox(workCtx, j, token, m)
+			} else {
+				delay, e = s.hostingerScan(workCtx, j, token, m)
+			}
 		}
 	}
 	code := ""
@@ -107,7 +138,7 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 			delay = 5 * time.Minute
 		}
 		var remote *host.Error
-		if errors.As(e, &remote) && remote.Status == 429 {
+		if errors.As(e, &remote) && remote.Kind == "provider_throttled" {
 			delay = remote.RetryAfter
 		}
 		if code == "provider_credentials" {
@@ -123,9 +154,40 @@ func (s *Service) ProcessHostingerOne(ctx context.Context, kind, origin string) 
 			_, _ = s.db.Exec(ctx, `UPDATE mail_sources SET `+column+`_status=$3,`+column+`_error_code=$4,`+column+`_updated_at=now() WHERE id=$1::uuid AND generation=$2`, j.SID, j.SourceGeneration, state, code)
 		}
 	}
-	// Callback arriving while work is running increments requested; it must not be
-	// overwritten by the normal interval when the claim finishes.
-	_, finish := s.db.Exec(ctx, `UPDATE hostinger_jobs SET due_at=CASE WHEN requested>$3 THEN now() ELSE now()+$4*interval '1 second' END,lease_token=NULL,lease_until=NULL,error_code=$5,attempts=CASE WHEN $5='' THEN 0 ELSE LEAST(attempts+1,20) END WHERE id=$1::uuid AND lease_token=$2::uuid`, j.ID, j.Token, j.Requested, delay.Seconds(), code)
+	// Count real HTTP responses only. A concurrent waiter that yielded to
+	// Redis shares the deadline and must not amplify the backoff.
+	if metrics.Limited.Load() > 0 {
+		cooldown, err := s.recordThrottle(ctx, j, time.Duration(metrics.RetryMS.Load())*time.Millisecond)
+		if err != nil {
+			// The Redis gate already saw the provider response. Release this
+			// lease even if persisting the extended window failed.
+			cooldown = time.Duration(metrics.RetryMS.Load()) * time.Millisecond
+			e = err
+			code = "provider_throttled"
+		}
+		if s.hostinger.Gate != nil {
+			s.hostinger.Gate.Cooldown(ctx, token, cooldown)
+		}
+		delay = max(delay, cooldown)
+	}
+	if metrics.Calls.Load() > 0 && j.Pace > 0 {
+		delay = max(delay, time.Duration(j.Pace*float64(time.Second)))
+	}
+	if e != nil || j.Quick || time.Since(j.Due) > 5*time.Second || metrics.WaitMS.Load() > 500 {
+		var age int64
+		if j.Hinted != nil {
+			age = time.Since(*j.Hinted).Milliseconds()
+		}
+		slog.Info("Hostinger job step", "lane", kind, "priority", j.Quick, "queue_ms", started.Sub(j.Due).Milliseconds(), "hint_age_ms", age, "elapsed_ms", time.Since(started).Milliseconds(), "requests", metrics.Calls.Load(), "listings", metrics.Listings.Load(), "sources", metrics.Sources.Load(), "wait_ms", metrics.WaitMS.Load(), "http_ms", metrics.HTTPMS.Load(), "limited", metrics.Limited.Load(), "result", code, "delay_ms", delay.Milliseconds())
+	}
+	// While a check owns the job, poll_at preserves the normal schedule.
+	// A new revision always survives a concurrent claim. A due regular step
+	// can run between checks even under an unbroken stream of hints.
+	_, finish := s.db.Exec(ctx, `UPDATE hostinger_jobs SET
+ due_at=CASE WHEN requested>$3 OR (kind='receiving' AND $6 AND requested>check_done AND $5='') THEN now() ELSE now()+$4*interval '1 second' END,
+ yield_poll=CASE WHEN $7 AND $5<>'' THEN COALESCE(poll_at<=now(),true) WHEN $7 THEN yield_poll ELSE false END,
+ poll_at=CASE WHEN $7 AND requested>check_done THEN poll_at WHEN kind='receiving' AND requested>check_done AND $6 THEN now()+$4*interval '1 second' END,
+ lease_token=NULL,lease_until=NULL,error_code=$5,attempts=CASE WHEN $5='' THEN 0 ELSE LEAST(attempts+1,20) END WHERE id=$1::uuid AND lease_token=$2::uuid`, j.ID, j.Token, j.Requested, delay.Seconds(), code, j.Priority, j.Quick)
 	if e != nil {
 		return true, e
 	}
@@ -227,15 +289,17 @@ func (s *Service) saveHostingerCursor(ctx context.Context, j hostingerJob, c any
 		return e
 	}
 	scan, isScan := c.(hostingerScan)
-	tag, e := s.db.Exec(ctx, `WITH saved AS (
- UPDATE hostinger_jobs j SET cursor=$3 FROM provider_connections p,mail_sources s WHERE j.id=$1::uuid AND j.lease_token=$2::uuid AND p.id=j.connection_id AND p.generation=j.generation AND p.status='connected' AND j.generation=$4 AND s.id=j.source_id AND s.generation=j.source_generation AND j.source_generation=$5 RETURNING j.source_id), source_state AS (
+	// Keep the same source-before-job lock order as captureFence.
+	tag, e := s.db.Exec(ctx, `WITH locked AS MATERIALIZED (
+ SELECT id,generation FROM mail_sources WHERE id=$10::uuid FOR UPDATE), saved AS (
+ UPDATE hostinger_jobs j SET cursor=$3 FROM provider_connections p,locked s WHERE j.id=$1::uuid AND j.lease_token=$2::uuid AND p.id=j.connection_id AND p.generation=j.generation AND p.status='connected' AND j.generation=$4 AND s.id=j.source_id AND s.generation=j.source_generation AND j.source_generation=$5 RETURNING j.source_id), source_state AS (
  UPDATE mail_sources s SET history_status='running',history_error_code='',history_updated_at=now() FROM saved WHERE s.id=saved.source_id AND $6 RETURNING s.id)
  UPDATE hostinger_mailboxes h SET
  history_processed=CASE WHEN $6 THEN $7 ELSE h.history_processed END,
  history_total=CASE WHEN $6 THEN $8 ELSE h.history_total END,
  history_passes=CASE WHEN $6 THEN $9 ELSE h.history_passes END,
  history_progress_at=CASE WHEN $6 THEN now() ELSE h.history_progress_at END
- FROM saved WHERE h.source_id=saved.source_id`, j.ID, j.Token, b, j.Generation, j.SourceGeneration, isScan && j.Kind == "history" && scan.Folders != nil, scan.Processed, scan.Total, scan.Pass)
+ FROM saved WHERE h.source_id=saved.source_id`, j.ID, j.Token, b, j.Generation, j.SourceGeneration, isScan && j.Kind == "history" && scan.Folders != nil, scan.Processed, scan.Total, scan.Pass, j.SID)
 	if e == nil && tag.RowsAffected() != 1 {
 		return errCode("provider_connection_changed")
 	}

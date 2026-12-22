@@ -8,6 +8,24 @@ tags:
 
 # Testing Strategy
 
+## Hostinger receiving latency
+
+The [receiving implementation](../platform/mail-receiving.md#priority-inbox-checks) adds [coalescing and isolation tests](../../backend/internal/providers/hostinger_check_test.go), [cooldown and cursor recovery](../../backend/internal/providers/hostinger_receiving_test.go) and opt-in [load scenarios](../../backend/internal/providers/hostinger_performance_test.go). Run the scenarios from the backend with isolated `PROVIDER_TEST_DATABASE_URL` and `PROVIDER_TEST_REDIS_URL`, both `HOSTINGER_PERFORMANCE_TESTS=1` and `HOSTINGER_LATENCY_TESTS=1`, and `go test -count=1 -timeout 12m -v -run '^TestHostinger(LatencyUnderLoad|LatencyWhileThrottled|PollingUnderLoad)$' ./internal/providers`. The first test creates a disposable schema and synthetic tokens, injects 500 ms per HTTP request, runs two receiving loops, conversion and history, and checks 100 sequential arrivals on one of eleven mailboxes across two connections. It advances the same durable request counter as two coalesced hints. Idle fixture loops check every 50 ms. Timing includes local detection of the committed message and excludes webhook transport and rendering.
+
+On 2026-12-22 isolated PostgreSQL/Redis checks covered retry headers, Redis yield, source isolation, pending hints, cursor recovery, migration rebuild, ingestion and authorized events. An early continuous-hint test exposed insufficient progress for older folders. The corrected scheduler yields a due regular step between checks. The reuse test also failed on the unchanged pre-task snapshot because fourteen worker iterations no longer implied a fresh recent probe during a 100-entry UID range. Its fixture now explicitly advances the saved probe age past 60 seconds while retaining that page. Both regression cases passed.
+
+Identical synthetic hint replays on v0.1.1 and the pre-change development code stopped on PostgreSQL deadlocks after 56.21 and 145.74 seconds respectively. An early implementation also hit the conflict after 50.39 seconds. History and conversion could lock the source and each other's jobs in opposite orders. The worker now locks the source before job rows. A deterministic blocked-writer regression and the final load scenarios passed. An interrupted rerun is excluded. Neither baseline produced a valid comparative percentile.
+
+| Scenario | Readable / expected | Median | p95 | Maximum | Total HTTP / original requests |
+| --- | --- | --- | --- | --- | --- |
+| Duplicate hints | 100 / 100 | 1.788 s | 2.580 s | 9.015 s | 872 / 633 |
+| Duplicate hints while the other connection receives a 429 | 100 / 100 | 1.804 s | 2.577 s | 8.699 s | 681 / 438 |
+| No hints, staggered polls | 100 / 100 | 35.258 s | 67.758 s | 73.883 s | 342 / 282 |
+
+Totals include overlapping history and polling work. In the 429 run the first request on the blocked connection started 10 ms after its persisted deadline. The pending check completed. The poll run uses ten messages per mailbox on ten mailboxes, due times staggered from zero through 54 seconds and history only on mailbox eleven. The fixtures run on shared, bounded test resources and results vary with contention. They establish synthetic targets for these runs only. No public callback, live traffic measurement, production upgrade or external send was performed.
+
+The complete non-opt-in provider and Hostinger client package runs passed in 446.395 and 0.030 seconds, including 11/101/1,001-message bursts, UID reuse, generation changes, deletion and resume. The three timings above were run separately. The earlier opt-in history scheduler comparisons were outside this run. Whole-backend build and `go vet` passed.
+
 ## Selected Hostinger add action
 
 On 2026-12-07 the owner selected [1 · Ação à direita](../product/add-mailbox-button-proposals.md#selected-application-layout). The mailbox title/count are now grouped at the left, with a compact filled Plus/Add mailbox link at the right. Narrow layouts wrap; coarse pointers retain a 44px minimum target.

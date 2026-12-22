@@ -178,3 +178,25 @@ func TestMessagesRangeUsesBoundedAscendingUIDSearch(t *testing.T) {
 		t.Fatal("invalid range reached provider")
 	}
 }
+
+func TestThrottleTimingPreservesRetryDeadline(t *testing.T) {
+	for _, header := range []string{"", "broken", time.Now().Add(90 * time.Second).UTC().Format(http.TimeFormat)} {
+		g := &gate{}
+		c := New(g)
+		timing := &RequestTiming{}
+		c.HTTP.Transport = transportFunc(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 429, Header: http.Header{"Retry-After": {header}}, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+		})
+		_, err := c.Account(WithTiming(context.Background(), timing), "synthetic")
+		if Status(err) != 429 || timing.Limited.Load() != 1 || timing.Calls.Load() != 1 || timing.RetryMS.Load() != g.delay.Milliseconds() {
+			t.Fatal("missing throttle timing")
+		}
+		if header == "" || header == "broken" {
+			if g.delay != time.Minute {
+				t.Fatal("incorrect fallback", g.delay)
+			}
+		} else if g.delay < 80*time.Second || g.delay > 90*time.Second {
+			t.Fatal("dated deadline", g.delay)
+		}
+	}
+}

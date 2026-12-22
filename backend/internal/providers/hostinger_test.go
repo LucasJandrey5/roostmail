@@ -345,6 +345,13 @@ func TestHostingerHistoryReceivingRestartAndIdentity(t *testing.T) {
 	}
 	// Reused UID with changed raw content must retain both messages.
 	f.messages["ACone/INBOX"][126] = hostingerRaw(999)
+	// The independent range scan is still reading the first 100 older UIDs.
+	// Make the next periodic probe due without sleeping or discarding the cursor.
+	tag, err := s.db.Exec(ctx, `UPDATE hostinger_jobs SET cursor=jsonb_set(cursor,'{probed_at}',to_jsonb(now()-interval '61 seconds'))
+ WHERE source_id=$1 AND kind='receiving' AND cursor->>'range'='true'`, b.SourceID)
+	if err != nil || tag.RowsAffected() != 1 {
+		t.Fatal("expected ongoing UID catch-up", err)
+	}
 	for i := 0; i < 14; i++ {
 		runHostinger(t, s, "receiving")
 	}
