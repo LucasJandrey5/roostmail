@@ -32,6 +32,18 @@ Run `node_modules/.bin/playwright test --config playwright.mail-refresh.config.t
 
 With `HOSTINGER_LATENCY_TESTS=1` and `-g 'push refreshes new local'`, 100 synthetic local dirty hints per viewport reached visible first-page text in 300/499/814 ms on desktop and 292/470/626 ms on mobile (median/p95/maximum). Playwright injects the event and mocks local data. The separate Go tests cover the stream and authorization. This excludes the production proxy and network and cannot be added to the worker percentiles to derive an end-to-end percentile.
 
+## 0.1.1 release verification
+
+The release uses committed baseline `4ebfdc8`, the 24 completed commits after 0.1.0, plus release metadata and the backup ownership correction. The owner's explicit selection excludes the subsequent receiving/search work, including migrations 31 and 32, even after that work was committed separately on `main`.
+
+Both production Docker images built with version 0.1.1 metadata. Full frontend ESLint, TypeScript/production build, catalog parity/ICU and eight formatting/date tests passed. The whole Go suite passed with PostgreSQL/Redis integration enabled for authentication, inboxes, mail and providers; whole-backend vet passed. Representative package times were 34.204 s, 5.927 s, 93.256 s and 143.801 s respectively. These checks used isolated disposable services, read-only source/dependencies and synthetic provider transports, without real email sends.
+
+An isolated database received migrations through 24 from the 0.1.0 image, then migrations 25–30 from 0.1.1; reapplication reported no outstanding migration. A fresh production project passed readiness, HTML/static asset loading, first-administrator setup, login, Secure cookies and foreign-Origin rejection. A coordinated backup restored into a separate fresh project; the same login/health checks, a synthetic retained original and both 32-byte encryption keys survived restoration. The first backup attempt exposed root ownership of the bind-mounted private archive for non-root Docker operators; it failed checksum generation and retained its `INCOMPLETE` marker. Streaming archive output through the operator shell corrected ownership; the repeated backup and restore passed with mode 0600 and operator ownership.
+
+Evidence is retained under ignored `.cache/release-0.1.1/`. Full live Hostinger delivery/callback behavior, large/slow ingress traffic, off-server backup transport and the excluded receiving/search changes are not established by these checks. The restored project also passed the same smoke checks after restarting API, worker and frontend.
+
+The authorized Neway rollout on 2026-12-07 took a complete 0.1.0 backup before switching source/environment selection, applied migrations 25–30 and reached public HTTPS readiness with PostgreSQL, Redis and worker healthy. All pre-upgrade canonical IDs remained: 4,959 messages, 11 inboxes/sources, two users and two connections. Both encryption-key hashes matched. All 56 unrelated containers remained running with start times before the update. The scheduled backup timer was resumed. Public HTTPS login/session/logout, Secure cookie, foreign-Origin rejection, closed setup and HTTP-to-HTTPS redirection passed. The backup is retained privately on the server; no secret, account identity or message contents enter release assets. This does not establish full provider delivery or an off-server recovery copy.
+
 ## Selected Hostinger add action
 
 On 2026-12-07 the owner selected [1 · Ação à direita](../product/add-mailbox-button-proposals.md#selected-application-layout). The mailbox title/count are now grouped at the left, with a compact filled Plus/Add mailbox link at the right. Narrow layouts wrap; coarse pointers retain a 44px minimum target.

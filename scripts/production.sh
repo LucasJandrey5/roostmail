@@ -90,7 +90,7 @@ CONFIG
     trap 'compose start --wait --wait-timeout 180 api worker frontend >/dev/null' EXIT HUP INT TERM
     compose exec -T postgres pg_dump -U roostmail -d roostmail -Fc > "$destination/database.dump"
     compose run --rm --no-deps -T --user 0 --entrypoint /bin/sh \
-      -v "$destination:/backup" init -ec 'umask 077; tar -czf /backup/private-files.tar.gz -C / keys files'
+      init -ec 'tar -czf - -C / keys files' > "$destination/private-files.tar.gz"
     cp "$env_file" "$destination/production.env"
     cp "$root/VERSION" "$destination/VERSION"
     (cd "$destination" && sha256sum database.dump private-files.tar.gz production.env VERSION > SHA256SUMS)
